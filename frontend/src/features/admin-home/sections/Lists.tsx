@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
-import { api } from '../../../lib/api';
+import { api, ApiError } from '../../../lib/api';
 import { HomePreview } from '../components/HomePreview';
 import { Card, Image, ImageInput, OrderButtons, TextField, Toggle } from '../components/Controls';
 import { field, orderedRecords } from '../types';
@@ -24,7 +24,8 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
   const fields=(p:ManagedPlan)=>({nome:p.nome,descricao:p.descricao,precoAtual:p.precoAtual,periodicidade:p.periodicidade,limiteAcessosSemana:p.limiteAcessosSemana,ativo:p.ativo,publico:p.publico,beneficios:benefits(p).join('\n'),revisao:p.revisao});
   const snapshot=(p:ManagedPlan)=>({id:p.id,nome:p.nome,valor:p.precoAtual,periodo:p.periodicidade,descricao:p.descricao,beneficios:benefits(p),ativo:p.ativo&&p.publico});
   async function load(){const next:ManagedPlan[]=[];for(let page=0;;page++){const r=await api<{items:ManagedPlan[];total:number}>('/admin/planos?size=100&page='+page);next.push(...r.items);if(!r.items.length||next.length>=r.total)break;}setAll(next);setReady(true);return next}
-  useEffect(()=>{load().catch(()=>setError('Não foi possível carregar o catálogo real. Confira a sessão e o backend.'));},[]);
+  function reload(){setError('');setReady(false);if(location.pathname.endsWith('/demo')){setError('Você está no modo demonstração. Acesse o Admin Home real para gerenciar os planos do banco.');return;}load().catch(e=>setError(e instanceof ApiError ? 'Erro HTTP '+e.status+': '+(e.detail || (e.status===401||e.status===403?'Entre novamente com a conta administrativa.':'Falha na API de planos.')) : 'Falha ao conectar com o backend: '+String(e)));}
+  useEffect(()=>{reload();},[]);
   const write=(plans:Fields[])=>update(c=>({...c,planos:plans.map((p,ordem)=>({...p,ordem}))}));
   async function mutate(id:string|null, data:typeof blankPlan, archive=false){
     setBusy(true);setError('');
@@ -41,7 +42,7 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
   const preview={...content,planos:items.flatMap(p=>{const live=available.find(x=>x.id===p.id);return live?.ativo&&live.publico?[{...p,...snapshot(live)}]:[]})};
   return <div className="ah-grid"><div>
     <Card title="Gerenciar planos">
-      {error&&<p className="ah-alert" role="alert">{error}</p>}
+      {error&&<div role="alert"><p className="ah-alert">{error}</p>{location.pathname.endsWith("/demo")?<a href="/admin/home">Abrir Admin Home real</a>:<button type="button" onClick={reload}>Tentar novamente</button>}</div>}
       <button type="button" className="ah-primary" disabled={!ready||busy} onClick={()=>{setForm({...blankPlan});setEditing('new')}}>+ Cadastrar plano</button>
       {available.map(p=><div className="ah-row" key={p.id}><strong>{p.nome}</strong><p>{Number(p.precoAtual).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} · {p.periodicidade} · {p.ativo?'Ativo':'Inativo'} · {p.publico?'Público':'Oculto'}</p>
         <div className="ah-actions">
