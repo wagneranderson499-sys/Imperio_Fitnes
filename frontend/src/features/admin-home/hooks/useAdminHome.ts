@@ -134,7 +134,8 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
       setDraft(baseline);
       setContent(baseline.conteudo);
       setHistory([]);
-      setFeedback(demo ? 'Simulação concluída. Nenhum site foi alterado.' : 'Versão publicada.');
+      if (!demo) { try { localStorage.setItem('imperio-home-publicada', String(Date.now())); } catch { /* atualização por foco continua disponível */ } }
+      setFeedback(demo ? 'Simulação concluída. Nenhum site foi alterado.' : 'Versão publicada. A Home pública foi atualizada.');
     }, 'A publicação não foi confirmada. Confira o estado atual antes de tentar novamente.', true);
   }
 
