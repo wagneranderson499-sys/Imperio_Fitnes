@@ -147,3 +147,24 @@
 @media (max-width: 420px) {
   .admin-home .ah-gallery-row { grid-template-columns: 1fr; }
 }
+
+/* Tema administrativo claro, independente da identidade da Home pública */
+.admin-home{--ah-bg:#f1f2f6;--ah-panel:#fff;--ah-surface:#f8f9fb;--ah-text:#182333;--ah-muted:#697581;--ah-border:#dfe3e8;color-scheme:light}
+.admin-home .ah-sidebar{background:#141518;color:#f7f5ef;border-color:#292b30}
+.admin-home .ah-sidebar .ah-brand small{color:#a5a5aa}
+.admin-home .ah-sidebar-footer{border-color:#303238}
+.admin-home .ah-sidebar-footer a{color:#dce0e6}
+.admin-home .ah-sidebar-footer button,.admin-home .ah-menu-toggle{background:#24262a;color:#fff;border-color:#45474d}
+.admin-home .ah-header,.admin-home .ah-card,.admin-home .ah-workflow{box-shadow:0 5px 18px #18233308}
+.admin-home .ah-header small,.admin-home .ah-stats strong,.admin-home .ah-management [aria-hidden="true"]{color:#182333}
+.admin-home .ah-status{background:#fff6d7;color:#715300;border-color:#ead69a}
+.admin-home .ah-field input,.admin-home .ah-field textarea,.admin-home .ah-field select{background:#fff;border-color:#dfe3e8}
+.admin-home button:not(:disabled):hover,.admin-home button[aria-pressed="true"]:not(:disabled){background:#fff5d6}
+.admin-home button:disabled{background:#eef0f3;color:#747d88;border-color:#dfe3e8}
+.admin-home button.ah-danger{color:#a32935;border-color:#e6b5ba}
+.admin-home button.ah-danger:not(:disabled):hover{background:#fff0f1;color:#a32935}
+.admin-home .ah-alert{color:#a32935;background:#fff0f1;border-color:#e6b5ba}
+.admin-home .ah-feedback{color:#22643a;background:#edf8ef;border-color:#b8dec2}
+.admin-home .ah-sidebar .ah-area-label{font-size:10px;letter-spacing:1.4px;color:#a5a5aa;font-weight:800;margin:18px 10px 8px}
+.admin-home .ah-sidebar .ah-area-link{display:block;padding:10px 12px;margin:4px 0;border-radius:8px;border:1px solid #56585e;color:#e6e8ed;font-size:12px;font-weight:700;text-decoration:none}
+.admin-home .ah-sidebar .ah-area-link.active{background:#353122;color:#ffc21a;border-color:transparent}
