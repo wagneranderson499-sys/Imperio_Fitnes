@@ -42,10 +42,21 @@ public class BootstrapAdmin implements ApplicationRunner {
     Path path = Path.of(passwordFile);
     if (Files.isSymbolicLink(path) || Files.size(path) > 512)
       throw new IllegalStateException("Invalid bootstrap password file");
-    var permissions = Files.getPosixFilePermissions(path);
-    if (permissions.stream()
-        .anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_")))
-      throw new IllegalStateException("Bootstrap file must be owner-only");
+    if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
+      var permissions = Files.getPosixFilePermissions(path);
+      if (permissions.stream()
+          .anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_")))
+        throw new IllegalStateException("Bootstrap file must be owner-only");
+    } else {
+      var view = Files.getFileAttributeView(path, java.nio.file.attribute.AclFileAttributeView.class);
+      if (view == null) throw new IllegalStateException("Unsupported password file permissions");
+      var owner = view.getOwner();
+      for (var entry : view.getAcl()) {
+        if (entry.type() == java.nio.file.attribute.AclEntryType.ALLOW
+            && !entry.principal().equals(owner))
+          throw new IllegalStateException("Bootstrap file must be owner-only");
+      }
+    }
     String password = Files.readString(path).stripTrailing();
     AuthService.checkPassword(password, password);
     if (!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
