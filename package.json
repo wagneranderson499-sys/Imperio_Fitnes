@@ -5,8 +5,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "setup": "npm --prefix admin-home ci && npm --prefix admin-portal ci",
-    "build": "npm --prefix admin-home exec -- vite build --base /_adminhome/ && npm --prefix admin-portal exec -- vite build --base /_adminportal/",
+    "setup": "npm --prefix admin-home install && npm --prefix admin-portal install",
+    "build": "npm --prefix admin-home run build -- --base /_adminhome/ && npm --prefix admin-portal run build -- --base /_adminportal/",
     "start": "node integracao/server.mjs",
     "dev": "npm run build && npm start"
   }
