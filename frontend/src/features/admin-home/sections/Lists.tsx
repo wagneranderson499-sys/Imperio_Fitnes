@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
+import { api } from '../../../lib/api';
 import { HomePreview } from '../components/HomePreview';
 import { Card, Image, ImageInput, OrderButtons, TextField, Toggle } from '../components/Controls';
 import { field, orderedRecords } from '../types';
@@ -9,50 +10,60 @@ import type { EditorProps } from './ContentEditors';
 
 const itemKey = (item: Fields, index: number) => field(item.id) || 'item-' + index;
 
+type ManagedPlan = CatalogPlan & {ativo:boolean;publico:boolean;revisao:number;limiteAcessosSemana:number|null};
+const blankPlan = {nome:'',descricao:'',precoAtual:0,periodicidade:'MENSAL',limiteAcessosSemana:null as number|null,ativo:true,publico:true,beneficios:'',revisao:0};
 export function Plans({ content, update, confirm, catalog }: EditorProps & { catalog: CatalogPlan[] }) {
-  const items = orderedRecords(content.planos);
-  const [selection, select] = useState('');
-  const available = catalog.filter(plan => !items.some(item => item.id === plan.id));
-  const write = (plans: Fields[]) => update(current => ({
-    ...current, planos: plans.map((item, ordem) => ({ ...item, ordem })),
-  }));
-
+  const [all,setAll]=useState<ManagedPlan[]>([]);
+  const [editing,setEditing]=useState<string|null>(null);
+  const [form,setForm]=useState(blankPlan);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [ready,setReady]=useState(false);
+  const items=orderedRecords(content.planos);
+  const benefits=(p:ManagedPlan)=>Array.isArray(p.beneficiosJson)?p.beneficiosJson:[];
+  const fields=(p:ManagedPlan)=>({nome:p.nome,descricao:p.descricao,precoAtual:p.precoAtual,periodicidade:p.periodicidade,limiteAcessosSemana:p.limiteAcessosSemana,ativo:p.ativo,publico:p.publico,beneficios:benefits(p).join('\n'),revisao:p.revisao});
+  const snapshot=(p:ManagedPlan)=>({id:p.id,nome:p.nome,valor:p.precoAtual,periodo:p.periodicidade,descricao:p.descricao,beneficios:benefits(p),ativo:p.ativo&&p.publico});
+  async function load(){const next:ManagedPlan[]=[];for(let page=0;;page++){const r=await api<{items:ManagedPlan[];total:number}>('/admin/planos?size=100&page='+page);next.push(...r.items);if(!r.items.length||next.length>=r.total)break;}setAll(next);setReady(true);return next}
+  useEffect(()=>{load().catch(()=>setError('Não foi possível carregar o catálogo real. Confira a sessão e o backend.'));},[]);
+  const write=(plans:Fields[])=>update(c=>({...c,planos:plans.map((p,ordem)=>({...p,ordem}))}));
+  async function mutate(id:string|null, data:typeof blankPlan, archive=false){
+    setBusy(true);setError('');
+    try{
+      const csrf=await api<{headerName:string;token:string}>('/auth/csrf');
+      await api('/admin/planos'+(id?'/'+encodeURIComponent(id):''),{method:archive?'DELETE':id?'PUT':'POST',headers:{[csrf.headerName]:csrf.token},body:archive?undefined:JSON.stringify({...data,beneficios:data.beneficios.split('\n').map(x=>x.trim()).filter(Boolean)})});
+      const next=await load();
+      update(c=>({...c,planos:orderedRecords(c.planos).flatMap(p=>{const live=next.find(x=>x.id===p.id);return live?.ativo&&live.publico?[{...p,...snapshot(live)}]:[];})}));
+      try{localStorage.setItem('imperio-home-publicada',String(Date.now()));}catch{}
+      setEditing(null);
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o plano.');}finally{setBusy(false)}
+  }
+  const available=ready?all:catalog.map(p=>({...p,ativo:true,publico:true,revisao:0,limiteAcessosSemana:null}));
+  const preview={...content,planos:items.flatMap(p=>{const live=available.find(x=>x.id===p.id);return live?.ativo&&live.publico?[{...p,...snapshot(live)}]:[]})};
   return <div className="ah-grid"><div>
-    <Card title="Planos na Home">
-      {!items.length && <p className="ah-muted">Nenhum plano selecionado.</p>}
-      {items.map((item, index) => <div className="ah-row ah-list-row" key={itemKey(item, index)}>
-        <div>
-          <strong>{field(item.nome)}</strong>
-          <p className="ah-muted">R$ {field(item.valor)} · {field(item.periodo)}</p>
-          <Toggle label="Plano em destaque" value={item.destaque}
-            change={destaque => write(items.map((plan, i) => i === index ? { ...plan, destaque } : plan))} />
-        </div>
+    <Card title="Gerenciar planos">
+      {error&&<p className="ah-alert" role="alert">{error}</p>}
+      <button type="button" className="ah-primary" disabled={!ready||busy} onClick={()=>{setForm({...blankPlan});setEditing('new')}}>+ Cadastrar plano</button>
+      {available.map(p=><div className="ah-row" key={p.id}><strong>{p.nome}</strong><p>{Number(p.precoAtual).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} · {p.periodicidade} · {p.ativo?'Ativo':'Inativo'} · {p.publico?'Público':'Oculto'}</p>
         <div className="ah-actions">
-          <OrderButtons index={index} length={items.length} move={step => write(move(items, index, step))} />
-          <button type="button" className="ah-danger" onClick={() => confirm('Retirar plano da Home?',
-            'O plano comercial continua disponível no catálogo.', () => write(items.filter((_, i) => i !== index)))}>Retirar</button>
-        </div>
-      </div>)}
+          <button type="button" disabled={!ready||busy} onClick={()=>{setForm(fields(p));setEditing(p.id)}}>Editar</button>
+          <button type="button" disabled={!ready||busy} onClick={()=>void mutate(p.id,{...fields(p),ativo:!p.ativo,publico:!p.ativo?true:p.publico})}>{p.ativo?'Desativar':'Ativar'}</button>
+          <button type="button" className="ah-danger" disabled={!ready||busy} onClick={()=>confirm('Arquivar plano?','O plano será desativado e retirado da oferta pública. Contratos existentes são protegidos.',()=>void mutate(p.id,fields(p),true))}>Excluir (arquivar)</button>
+          {p.ativo&&p.publico&&!items.some(x=>x.id===p.id)&&<button type="button" onClick={()=>write([...items,snapshot(p)])}>Adicionar à Home</button>}
+        </div></div>)}
+      {ready&&!all.length&&<p>Nenhum plano cadastrado.</p>}
+      {editing!==null&&<form onSubmit={e=>{e.preventDefault();void mutate(editing==='new'?null:editing,form)}} className="ah-row">
+        <TextField label="Nome" value={form.nome} change={nome=>setForm(f=>({...f,nome}))}/>
+        <TextField label="Descrição" multiline value={form.descricao} change={descricao=>setForm(f=>({...f,descricao}))}/>
+        <label className="ah-field">Preço (R$)<input required type="number" min="0" step="0.01" value={form.precoAtual} onChange={e=>setForm(f=>({...f,precoAtual:Number(e.target.value)}))}/></label>
+        <label className="ah-field">Periodicidade<select value={form.periodicidade} onChange={e=>setForm(f=>({...f,periodicidade:e.target.value}))}>{['MENSAL','TRIMESTRAL','ANUAL'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label className="ah-field">Limite semanal (vazio = livre)<input type="number" min="1" max="7" value={form.limiteAcessosSemana??''} onChange={e=>setForm(f=>({...f,limiteAcessosSemana:e.target.value?Number(e.target.value):null}))}/></label>
+        <TextField label="Benefícios (um por linha)" multiline value={form.beneficios} change={beneficios=>setForm(f=>({...f,beneficios}))}/>
+        <Toggle label="Ativo" value={form.ativo} change={ativo=>setForm(f=>({...f,ativo}))}/><Toggle label="Público" value={form.publico} change={publico=>setForm(f=>({...f,publico}))}/>
+        <button className="ah-primary" disabled={busy} type="submit">Salvar plano</button><button type="button" onClick={()=>setEditing(null)}>Cancelar</button>
+      </form>}
     </Card>
-    <Card title="Catálogo comercial">
-      <p>Selecione um plano público e ativo. Nome, preço e condições são geridos no catálogo.</p>
-      {available.length > 0 ? <>
-        <label className="ah-field">Plano disponível
-          <select value={selection} onChange={event => select(event.target.value)}>
-            <option value="">Selecione um plano</option>
-            {available.map(plan => <option key={plan.id} value={plan.id}>{plan.nome}</option>)}
-          </select>
-        </label>
-        <button type="button" className="ah-primary" disabled={!selection || items.length >= 30} onClick={() => {
-          const plan = available.find(item => item.id === selection);
-          if (!plan) return;
-          write([...items, { id: plan.id, nome: plan.nome, valor: plan.precoAtual, periodo: plan.periodicidade,
-            descricao: plan.descricao, beneficios: plan.beneficiosJson, ativo: true, destaque: false }]);
-          select('');
-        }}>Adicionar à Home</button>
-      </> : <p className="ah-muted">Nenhum plano disponível para adicionar.</p>}
-    </Card></div><Card title="Pré-visualização"><HomePreview content={content} only="planos" /></Card>
-  </div>;
+    <Card title="Planos selecionados para a Home">{items.map((p,i)=><div className="ah-row" key={itemKey(p,i)}><strong>{field(p.nome)}</strong><Toggle label="Destaque" value={p.destaque} change={destaque=>write(items.map((x,j)=>i===j?{...x,destaque}:x))}/><OrderButtons index={i} length={items.length} move={step=>write(move(items,i,step))}/><button type="button" onClick={()=>write(items.filter((_,j)=>i!==j))}>Retirar da Home</button></div>)}<p>Salve o rascunho e publique para alterar a seleção da Home.</p></Card>
+  </div><Card title="Pré-visualização"><HomePreview content={preview} only="planos"/></Card></div>
 }
 
 export function Gallery({ content, update, upload, confirm }: EditorProps) {
