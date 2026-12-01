@@ -103,31 +103,6 @@ function getMapEmbedUrl(value, address) {
   return address ? `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed` : '';
 }
 
-// Lê os dados provisórios publicados no navegador.
-function getData(key) {
-  try {
-    const savedData = localStorage.getItem(key);
-    return savedData ? JSON.parse(savedData) : clone(DEFAULT);
-  } catch (error) {
-    console.warn(`Não foi possível carregar os dados de ${key}.`, error);
-    return clone(DEFAULT);
-  }
-}
-
-// Carrega uma prévia quando a Home é aberta em modo de demonstração.
-function getPageData() {
-  const publishedData = getData('imperio_published');
-  if (!location.search.includes('preview=1')) return publishedData;
-
-  try {
-    const previewData = sessionStorage.getItem('imperio_preview');
-    return previewData ? JSON.parse(previewData) : publishedData;
-  } catch (error) {
-    console.warn('Não foi possível carregar os dados de prévia.', error);
-    return publishedData;
-  }
-}
-
 let data = {...clone(DEFAULT), plans: []};
 const $ = selector => document.querySelector(selector);
 const CONTACT_ICONS = {
@@ -158,13 +133,14 @@ function openDataLink(value) {
 // Atualiza os textos e o fundo do banner.
 function renderBanner() {
   const banner = data.banner;
-  $('#heroBody').hidden = !banner.active;
+  $('.hero').hidden = !banner.active;
   $('#heroTitle').textContent = banner.title;
   $('#heroDesc').textContent = banner.description;
   $('#heroButton').textContent = `${banner.button} →`;
   $('#heroButton').href = /^#[\w-]+$/.test(banner.target) ? banner.target : /^\/cadastro-login\.html(?:\?plano=[0-9a-f-]{36})?$/i.test(banner.target) ? banner.target : /^\?plano=[0-9a-f-]{36}$/i.test(banner.target) ? '/cadastro.html'+banner.target : '#planos';
 
-  const imageUrl = safeUrl(banner.image);
+  const imageUrl = safeImageUrl(banner.image);
+  $('.hero').style.backgroundImage = '';
   if (imageUrl) {
     $('.hero').style.backgroundImage =
       `linear-gradient(90deg, #08090bf5, #08090b7c), url("${imageUrl}")`;
@@ -216,18 +192,6 @@ function renderPlans() {
 function renderGallery() {
   const savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
   const galleryItems = savedGallery; /* published gallery is authoritative */
-  /* const oldGallery = DEFAULT.gallery.map((fallback, index) => {
-    const saved = savedGallery[index] || {};
-    const savedCaption = String(saved.caption ?? '');
-    const image = safeImageUrl(saved.image) ? saved.image : fallback.image;
-
-    return {
-      ...fallback,
-      ...saved,
-      caption: savedCaption && !/^foto\s*\d+$/i.test(savedCaption) ? savedCaption : fallback.caption,
-      image
-    };
-  }).concat(savedGallery.slice(DEFAULT.gallery.length)); */
 
   $('#gallery').innerHTML = galleryItems
     .filter(item => item.visible)
@@ -249,7 +213,7 @@ function renderContact() {
     ? `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`
     : '');
   const phone = (contact.whatsapp || '').replace(/\D/g, '');
-  const whatsappUrl = contact.waLink || (phone.length >= 10 ? `https://wa.me/55${phone}` : '');
+  const whatsappUrl = contact.waLink || (phone.length >= 10 ? `https://wa.me/${phone.length<=11?'55'+phone:phone}` : '');
   const instagramName = (contact.instagram || '').replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
   const instagramUrl = contact.igLink || (instagramName ? `https://www.instagram.com/${instagramName}/` : '');
 
@@ -278,6 +242,7 @@ function renderContact() {
       </div>
     </div>
   `;
+  if(contact.other) $('#contactDetails').insertAdjacentHTML('beforeend', `<p class="muted">${safe(contact.other)}</p>`);
   $('#footerInfo').textContent = [contact.address, contact.whatsapp].filter(Boolean).join(' · ');
 }
 
@@ -348,9 +313,7 @@ function initHome() {
   renderPlans();
   renderGallery();
   renderContact();
-  setupPlanCarousel();
-  setupMenu();
-  setupContactActions();
+  if(!window.homeInitialized){setupPlanCarousel();setupMenu();setupContactActions();window.homeInitialized=true;}
   setupEntranceAnimation();
 }
 
@@ -364,9 +327,12 @@ async function loadPublishedHome() {
     const h=await get('/public/home');
     if(h.conteudo && h.publicada!==false){
       const c=h.conteudo,b=c.banner,a=c.apresentacao,k=c.contato;
-      data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.map(p=>({id:p.planoId,name:p.nomeExibicao,description:p.descricao,price:price(p.precoExibicao),period:period(p.periodicidade),benefits:benefits(p.beneficiosJson),active:true,featured:p.destaque})),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros}};
+      const catalog=[];for(let page=0;;page++){const p=await get('/public/planos?size=100&page='+page);catalog.push(...p.items);if(!p.items.length||catalog.length>=p.total)break;}
+      const live=new Map(catalog.map(p=>[p.id,p]));
+      data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.filter(p=>live.has(p.planoId)).map(p=>{const x=live.get(p.planoId);return {id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true,featured:p.destaque}}),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros}};
       for(const [key,value] of Object.entries(c.identidade||{}))if(['bg','panel','panel2','gold','gold2','text','muted','border'].includes(key)&&/^#[0-9a-f]{6}$/i.test(value))document.documentElement.style.setProperty('--'+key,value);
     }else{
+      data={...clone(DEFAULT),plans:[]};
       for(let page=0;page<10000;page++){const p=await get('/public/planos?size=100&page='+page);data.plans.push(...p.items.map(x=>({id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true})));if(!p.items.length||data.plans.length>=p.total)break;}
     }
     document.querySelector('.notice-plans').textContent='Confira as condições antes de contratar.';
@@ -374,3 +340,5 @@ async function loadPublishedHome() {
   initHome();
 }
 loadPublishedHome();
+window.addEventListener('pageshow',e=>{if(e.persisted)loadPublishedHome()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadPublishedHome()});
