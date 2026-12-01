@@ -21,13 +21,17 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
 
   return <div className="ah-preview" style={style}>
     {!hasContent && <p>Nenhum conteúdo para mostrar.</p>}
-    {(!only || only === 'banner') && (banner.ativo === true
-      ? <section className="ah-preview-banner">
-        {imageUrl(banner.imagem) && <Image value={banner.imagem} alt="Imagem principal" />}
-        <small>IMPÉRIO ACADEMIA</small>
-        <h3>{field(banner.titulo)}</h3><p>{field(banner.descricao)}</p>
-        {Boolean(banner.texto_botao) && <span className="ah-preview-cta">{field(banner.texto_botao)}</span>}
-      </section> : only === 'banner' && <p>Banner inativo na Home.</p>)}
+    {(!only || only === 'banner') && (banner.ativo === true || only === 'banner') && <>
+      {only === 'banner' && <div className="ah-preview-state" role="status">{banner.ativo === true ? 'Banner ativo · aparece na Home após publicação' : 'Banner inativo · visível apenas nesta edição'}</div>}
+      <section className="ah-preview-banner ah-preview-hero" style={{backgroundImage: 'linear-gradient(90deg, #08090bf5 0%, #08090bd6 45%, #08090b35 100%), url(' + JSON.stringify(imageUrl(banner.imagem) || '/img/hero.jpg') + ')'}}>
+        <div className="ah-preview-hero-copy">
+          <small>IMPÉRIO ACADEMIA</small>
+          <h3>{field(banner.titulo) || 'Título do banner'}</h3>
+          <p>{field(banner.descricao) || (only === 'banner' ? 'A descrição aparecerá aqui.' : '')}</p>
+          {Boolean(banner.texto_botao) && <span className="ah-preview-cta">{field(banner.texto_botao)} →</span>}
+        </div>
+      </section>
+    </>}
     {(!only || only === 'apresentacao') && (only || Object.keys(apresentacao).length > 0) && <section>
       {imageUrl(apresentacao.imagem) && <Image value={apresentacao.imagem} alt="Imagem institucional" />}
       <small>A ACADEMIA</small>
