@@ -151,10 +151,7 @@ function renderBanner() {
 function renderAcademy() {
   $('#aboutTitle').textContent = data.about.title;
   $('#aboutDesc').textContent = data.about.description;
-  if (data.about.image) {
-    const imageUrl = safeUrl(data.about.image);
-    if (imageUrl) $('#aboutImage').src = imageUrl;
-  }
+  $('#aboutImage').src = safeImageUrl(data.about.image) || '/img/hero.jpg';
 
   $('#features').innerHTML = data.about.features
     .filter(feature => feature.active)
@@ -317,7 +314,11 @@ function initHome() {
   setupEntranceAnimation();
 }
 
+let homeLoading = false;
+let homeReloadPending = false;
 async function loadPublishedHome() {
+  if(homeLoading){homeReloadPending=true;return;}
+  homeLoading=true;
   const get=async path=>{const r=await fetch('/api'+path,{cache:'no-store'});if(!r.ok)throw Error('API indisponível');return r.json()};
   const media=id=>id?'/api/public/midias/'+id:'';
   const benefits=v=>{try{return Array.isArray(v)?v:JSON.parse(v||'[]')}catch{return []}};
@@ -332,13 +333,15 @@ async function loadPublishedHome() {
       data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.filter(p=>live.has(p.planoId)).map(p=>{const x=live.get(p.planoId);return {id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true,featured:p.destaque}}),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros}};
       for(const [key,value] of Object.entries(c.identidade||{}))if(['bg','panel','panel2','gold','gold2','text','muted','border'].includes(key)&&/^#[0-9a-f]{6}$/i.test(value))document.documentElement.style.setProperty('--'+key,value);
     }else{
+      for(const key of ['bg','panel','panel2','gold','gold2','text','muted','border'])document.documentElement.style.removeProperty('--'+key);
       data={...clone(DEFAULT),plans:[]};
       for(let page=0;page<10000;page++){const p=await get('/public/planos?size=100&page='+page);data.plans.push(...p.items.map(x=>({id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true})));if(!p.items.length||data.plans.length>=p.total)break;}
     }
     document.querySelector('.notice-plans').textContent='Confira as condições antes de contratar.';
   }catch(e){data.plans=[];document.querySelector('.notice-plans').textContent='Não foi possível consultar os planos agora.';}
-  initHome();
+  try { initHome(); } finally { homeLoading=false; if(homeReloadPending){homeReloadPending=false;loadPublishedHome();} }
 }
+window.addEventListener('storage',e=>{if(e.key==='imperio-home-publicada')loadPublishedHome()});
 loadPublishedHome();
 window.addEventListener('pageshow',e=>{if(e.persisted)loadPublishedHome()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadPublishedHome()});
