@@ -181,7 +181,7 @@
                         <h2 class="text-4xl sm:text-5xl font-black uppercase">Bem-vindo <span class="text-amber-400">de
                                 volta.</span></h2>
                         <p class="text-zinc-400 mt-2 mb-7 text-sm">Acesse sua conta para entrar no sistema.</p>
-                        <form id="form-login" method="post" action="/login" class="space-y-5">
+                        <form id="form-login" onsubmit="event.preventDefault()" method="post" action="/login" class="space-y-5">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                             <div><label for="login-email" class="block text-sm font-semibold mb-2">E-mail</label><input
                                     class="auth-field" id="login-email" name="username" type="email"
@@ -214,10 +214,10 @@
             document.getElementById('tab-login').setAttribute('aria-selected', String(login));
         }
         function togglePassword(id, button) { const el = document.getElementById(id); const visible = el.type === 'password'; el.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar'; button.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha') }
-        switchMode(location.pathname === '/login.html' || new URLSearchParams(location.search).get('modo') === 'login' ? 'login' : initialMode);
+        switchMode(['/login','/login.html'].includes(location.pathname) || new URLSearchParams(location.search).get('modo') === 'login' ? 'login' : initialMode);
     </script>
 <script type="module">
-import {api,list,login} from '/integracao/api.js';
+import {api,list,login} from './src/shared/api.js';
 const el=id=>document.getElementById(id);
 let config;
 function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent=t;m.style.color=ok?'#86efac':'#fca5a5';}
