@@ -64,7 +64,9 @@ function safe(value) {
 // Mantém apenas endereços web seguros vindos dos dados.
 function safeUrl(value) {
   try {
-    const url = new URL(String(value ?? ''));
+    const raw = String(value ?? '');
+    if (/^\/api\/public\/midias\/[0-9a-f-]{36}$/i.test(raw)) return location.origin + raw;
+    const url = new URL(raw);
     return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
   } catch (error) {
     return '';
@@ -126,7 +128,7 @@ function getPageData() {
   }
 }
 
-const data = getPageData();
+let data = {...clone(DEFAULT), plans: []};
 const $ = selector => document.querySelector(selector);
 const CONTACT_ICONS = {
   whatsapp: '<svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a8.4 8.4 0 0 1-12.4 7.4L4 20l1.2-3.5A8.4 8.4 0 1 1 20 11.5Z"></path><path d="M9 8.5c.3 2.5 2 4.2 4.5 5l1-1 2 1c-.2 1.4-1.1 2.1-2.5 2-3.8-.4-6.7-3.4-7-7.1C7 7 7.8 6 9.2 6l.9 2Z"></path></svg>',
@@ -160,7 +162,7 @@ function renderBanner() {
   $('#heroTitle').textContent = banner.title;
   $('#heroDesc').textContent = banner.description;
   $('#heroButton').textContent = `${banner.button} →`;
-  $('#heroButton').href = /^#[\w-]+$/.test(banner.target) ? banner.target : '#planos';
+  $('#heroButton').href = /^#[\w-]+$/.test(banner.target) ? banner.target : /^\/cadastro-login\.html(?:\?plano=[0-9a-f-]{36})?$/i.test(banner.target) ? banner.target : /^\?plano=[0-9a-f-]{36}$/i.test(banner.target) ? '/cadastro.html'+banner.target : '#planos';
 
   const imageUrl = safeUrl(banner.image);
   if (imageUrl) {
@@ -213,7 +215,8 @@ function renderPlans() {
 // Renderiza a galeria com imagens carregadas sob demanda.
 function renderGallery() {
   const savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
-  const galleryItems = DEFAULT.gallery.map((fallback, index) => {
+  const galleryItems = savedGallery; /* published gallery is authoritative */
+  /* const oldGallery = DEFAULT.gallery.map((fallback, index) => {
     const saved = savedGallery[index] || {};
     const savedCaption = String(saved.caption ?? '');
     const image = safeImageUrl(saved.image) ? saved.image : fallback.image;
@@ -224,7 +227,7 @@ function renderGallery() {
       caption: savedCaption && !/^foto\s*\d+$/i.test(savedCaption) ? savedCaption : fallback.caption,
       image
     };
-  }).concat(savedGallery.slice(DEFAULT.gallery.length));
+  }).concat(savedGallery.slice(DEFAULT.gallery.length)); */
 
   $('#gallery').innerHTML = galleryItems
     .filter(item => item.visible)
@@ -351,4 +354,23 @@ function initHome() {
   setupEntranceAnimation();
 }
 
-initHome();
+async function loadPublishedHome() {
+  const get=async path=>{const r=await fetch('/api'+path,{cache:'no-store'});if(!r.ok)throw Error('API indisponível');return r.json()};
+  const media=id=>id?'/api/public/midias/'+id:'';
+  const benefits=v=>{try{return Array.isArray(v)?v:JSON.parse(v||'[]')}catch{return []}};
+  const period=v=>({MENSAL:'/mês',TRIMESTRAL:'/trimestre',ANUAL:'/ano'}[v]||'');
+  const price=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  try {
+    const h=await get('/public/home');
+    if(h.conteudo && h.publicada!==false){
+      const c=h.conteudo,b=c.banner,a=c.apresentacao,k=c.contato;
+      data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.map(p=>({id:p.planoId,name:p.nomeExibicao,description:p.descricao,price:price(p.precoExibicao),period:period(p.periodicidade),benefits:benefits(p.beneficiosJson),active:true,featured:p.destaque})),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros}};
+      for(const [key,value] of Object.entries(c.identidade||{}))if(['bg','panel','panel2','gold','gold2','text','muted','border'].includes(key)&&/^#[0-9a-f]{6}$/i.test(value))document.documentElement.style.setProperty('--'+key,value);
+    }else{
+      for(let page=0;page<10000;page++){const p=await get('/public/planos?size=100&page='+page);data.plans.push(...p.items.map(x=>({id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true})));if(!p.items.length||data.plans.length>=p.total)break;}
+    }
+    document.querySelector('.notice-plans').textContent='Confira as condições antes de contratar.';
+  }catch(e){data.plans=[];document.querySelector('.notice-plans').textContent='Não foi possível consultar os planos agora.';}
+  initHome();
+}
+loadPublishedHome();
