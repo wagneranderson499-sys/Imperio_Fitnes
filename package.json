@@ -1,13 +1,10 @@
 {
-  "name": "imperio-fitness-integrado",
+  "name": "imperio-fitness",
   "private": true,
-  "engines": {
-    "node": ">=22.12.0"
-  },
   "scripts": {
-    "setup": "npm --prefix admin-home install && npm --prefix admin-portal install",
-    "build": "npm --prefix admin-home run build -- --base /_adminhome/ && npm --prefix admin-portal run build -- --base /_adminportal/",
-    "start": "node integracao/server.mjs",
-    "dev": "npm run build && npm start"
+    "setup": "npm --prefix frontend install",
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend run dev"
   }
 }
