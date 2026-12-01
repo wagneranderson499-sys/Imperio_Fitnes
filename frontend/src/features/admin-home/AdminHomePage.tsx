@@ -77,6 +77,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     </>,
   };
 
+  useEffect(() => { if (model.phase === 'login') window.location.replace('/login.html?modo=login'); }, [model.phase]);
   if (model.phase !== 'ready') return <div className="admin-home ah-entry">
     <main className="ah-entry-main">
       <Brand />
@@ -84,16 +85,8 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
       {model.error && <p className="ah-alert" role="alert">{model.error}</p>}
       {model.phase === 'load' && <p role="status">Carregando a Admin Home…</p>}
       {model.phase === 'error' && <button className="ah-primary" type="button" onClick={() => void model.load()}>Tentar novamente</button>}
-      {model.phase === 'login' && <form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        model.login(String(data.get('email')), String(data.get('password')));
-      }}>
-        <label className="ah-field">E-mail administrativo<input required type="email" name="email" autoComplete="username" /></label>
-        <label className="ah-field">Senha<input required type="password" name="password" autoComplete="current-password" /></label>
-        <button className="ah-primary" disabled={busy} type="submit">{busy ? 'Entrando…' : 'Entrar'}</button>
-      </form>}
-      {import.meta.env.DEV && !demo && <p><a href="/admin/home/demo">Abrir demonstração local</a></p>}
+      {model.phase === 'login' && <p><a href="/login.html?modo=login">Entrar na conta</a></p>}
+
     </main>
   </div>;
 
