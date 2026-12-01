@@ -1,5 +1,5 @@
 import './admin-portal.css';
-import {api,list,identity,logout} from '/integracao/api.js';
+import {api,list,identity,logout} from '../shared/api.js';
 const sections={visao:'Visão geral',cadastrar:'Gerenciar alunos',treinos:'Gestão de treinos',biblioteca:'Biblioteca de exercícios',planos:'Planos e mensalidades',notificacoes:'Notificações'};
 const plans=['2 acessos por semana','3 acessos por semana','Acesso livre'];
 const statuses=['AGUARDANDO','ATIVO','VENCIDO','SUSPENSO','CANCELADO'];
