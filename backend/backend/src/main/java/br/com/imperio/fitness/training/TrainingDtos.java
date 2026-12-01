@@ -1,0 +1,54 @@
+package br.com.imperio.fitness.training;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.*;
+
+public final class TrainingDtos {
+  public record SheetEdit(
+      @NotBlank @Size(max = 160) String nome,
+      @NotNull @Size(min = 1, max = 100) List<@Valid Prescription> exercicios,
+      @Min(0) long revisao) {}
+
+  private TrainingDtos() {}
+
+  public record Exercise(
+      @NotBlank @Size(max = 160) String nome,
+      @NotBlank @Size(max = 80) String grupoMuscular,
+      @NotNull @Size(max = 2000) String instrucoes,
+      UUID midiaId,
+      boolean ativo) {}
+
+  public record Prescription(
+      @NotNull UUID exercicioId,
+      @NotBlank @Pattern(regexp = "[A-Z0-9]{1,10}") String diaTreino,
+      @Min(0) @Max(200) int ordem,
+      @Min(1) @Max(30) int series,
+      @NotBlank @Size(max = 40) String repeticoes) {}
+
+  public record Template(
+      @NotBlank @Size(max = 160) String nome,
+      @NotBlank @Size(max = 20) String divisao,
+      @NotNull @Size(max = 2000) String descricao,
+      @NotBlank @Pattern(regexp = "RASCUNHO|APROVADO|ARQUIVADO") String status,
+      @NotNull @Size(min = 1, max = 100) List<@Valid Prescription> exercicios,
+      @Min(0) long revisao) {}
+
+  public record Sheet(
+      @NotBlank @Size(max = 160) String nome,
+      UUID modeloId,
+      @NotNull @Size(max = 100) List<@Valid Prescription> exercicios) {}
+
+  public record Rename(@NotBlank @Size(max = 160) String nome, @Min(0) long revisao) {}
+
+  public record Assignment(
+      @NotNull UUID alunoId, @NotNull UUID modeloId, @NotBlank @Size(max = 160) String nome) {}
+
+  public record Review(boolean aprovar, @NotBlank @Size(max = 500) String observacao) {}
+
+  public record Load(
+      @NotNull UUID fichaExercicioId,
+      @NotNull @DecimalMin("0") @Digits(integer = 5, fraction = 2) BigDecimal cargaKg,
+      @Size(max = 300) String observacao) {}
+}

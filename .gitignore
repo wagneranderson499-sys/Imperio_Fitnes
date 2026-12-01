@@ -4,3 +4,15 @@ backend/target/
 .env
 .env.*
 !.env.example
+
+# Arquivos de integração local
+*.zip
+node_modules/
+dist/
+target/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key

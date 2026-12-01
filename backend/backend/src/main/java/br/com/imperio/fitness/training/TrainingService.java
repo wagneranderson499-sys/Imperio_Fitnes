@@ -1,0 +1,325 @@
+package br.com.imperio.fitness.training;
+
+import static br.com.imperio.fitness.shared.ApiException.require;
+
+import br.com.imperio.fitness.security.Actor;
+import br.com.imperio.fitness.shared.*;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class TrainingService {
+  private final SqlRepository sql;
+  private final AuditService audit;
+  private final boolean approval;
+  private final BusinessClock clock;
+
+  public TrainingService(
+      SqlRepository sql,
+      AuditService audit,
+      BusinessClock clock,
+      @Value("${app.training-approval}") boolean approval) {
+    this.sql = sql;
+    this.audit = audit;
+    this.approval = approval;
+    this.clock = clock;
+  }
+
+  public SqlRepository.Page exercises(int page, int size) {
+    return sql.page("SELECT * FROM exercicio WHERE ativo ORDER BY nome,id", page, size);
+  }
+
+  @Transactional
+  public Map<String, Object> exercise(Actor actor, UUID id, TrainingDtos.Exercise input) {
+    if (input.midiaId() != null)
+      sql.one("SELECT id FROM arquivo_midia WHERE id=? AND ativo", input.midiaId());
+    if (id == null)
+      id =
+          sql.id(
+              "INSERT INTO exercicio(nome,grupo_muscular,instrucoes,midia_id,ativo) VALUES(?,?,?,?,?) RETURNING id",
+              input.nome(),
+              input.grupoMuscular(),
+              input.instrucoes(),
+              input.midiaId(),
+              input.ativo());
+    else {
+      sql.one("SELECT id FROM exercicio WHERE id=? FOR UPDATE", id);
+      sql.update(
+          "UPDATE exercicio SET nome=?,grupo_muscular=?,instrucoes=?,midia_id=?,ativo=? WHERE id=?",
+          input.nome(),
+          input.grupoMuscular(),
+          input.instrucoes(),
+          input.midiaId(),
+          input.ativo(),
+          id);
+    }
+    audit.record(actor.id(), "exercicio", id, "SALVAR", null, Map.of("ativo", input.ativo()));
+    return sql.one("SELECT * FROM exercicio WHERE id=?", id);
+  }
+
+  public SqlRepository.Page templates(boolean admin, int page, int size) {
+    return sql.page(
+        "SELECT * FROM modelo_treino"
+            + (admin ? "" : " WHERE status='APROVADO'")
+            + " ORDER BY nome,id",
+        page,
+        size);
+  }
+
+  public Map<String, Object> template(UUID id, boolean admin) {
+    var result =
+        sql.one(
+            "SELECT * FROM modelo_treino WHERE id=?" + (admin ? "" : " AND status='APROVADO'"), id);
+    result.put(
+        "exercicios",
+        sql.list(
+            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
+            id));
+    return result;
+  }
+
+  @Transactional
+  public Map<String, Object> saveTemplate(Actor actor, UUID id, TrainingDtos.Template input) {
+    validatePrescriptions(input.exercicios());
+    if (id == null)
+      id =
+          sql.id(
+              "INSERT INTO modelo_treino(nome,divisao,descricao,status,criado_por) VALUES(?,?,?,?,?) RETURNING id",
+              input.nome(),
+              input.divisao(),
+              input.descricao(),
+              input.status(),
+              actor.id());
+    else {
+      int n =
+          sql.update(
+              "UPDATE modelo_treino SET nome=?,divisao=?,descricao=?,status=?,revisao=revisao+1 WHERE id=? AND revisao=?",
+              input.nome(),
+              input.divisao(),
+              input.descricao(),
+              input.status(),
+              id,
+              input.revisao());
+      if (n != 1) throw ApiException.conflict("Modelo alterado por outra operação.");
+      sql.update("DELETE FROM modelo_exercicio WHERE modelo_id=?", id);
+    }
+    for (var p : input.exercicios())
+      sql.update(
+          "INSERT INTO modelo_exercicio(modelo_id,exercicio_id,dia_treino,ordem,series,repeticoes) VALUES(?,?,?,?,?,?)",
+          id,
+          p.exercicioId(),
+          p.diaTreino(),
+          p.ordem(),
+          p.series(),
+          p.repeticoes());
+    audit.record(
+        actor.id(),
+        "modelo_treino",
+        id,
+        "SALVAR",
+        null,
+        Map.of("status", input.status(), "exercicios", input.exercicios().size()));
+    return template(id, true);
+  }
+
+  @Transactional
+  public void archive(Actor actor, UUID id) {
+    sql.one("SELECT id FROM modelo_treino WHERE id=? FOR UPDATE", id);
+    sql.update("UPDATE modelo_treino SET status='ARQUIVADO',revisao=revisao+1 WHERE id=?", id);
+    audit.record(actor.id(), "modelo_treino", id, "ARQUIVAR", null, Map.of("status", "ARQUIVADO"));
+  }
+
+  public SqlRepository.Page sheets(UUID student, int page, int size) {
+    return sql.page(
+        "SELECT * FROM ficha_treino WHERE (?::uuid IS NULL OR aluno_id=?) ORDER BY vigencia_inicio DESC,id",
+        page,
+        size,
+        student,
+        student);
+  }
+
+  public Map<String, Object> sheet(UUID student, UUID id) {
+    var result =
+        sql.one(
+            "SELECT * FROM ficha_treino WHERE id=? AND (?::uuid IS NULL OR aluno_id=?)",
+            id,
+            student,
+            student);
+    result.put(
+        "exercicios",
+        sql.list(
+            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
+            id));
+    return result;
+  }
+
+  @Transactional
+  public Map<String, Object> createSheet(
+      Actor actor, UUID student, TrainingDtos.Sheet input, boolean admin) {
+    sql.one("SELECT id FROM aluno WHERE id=?", student);
+    List<TrainingDtos.Prescription> exercises = input.exercicios();
+    if (input.modeloId() != null) {
+      require(exercises.isEmpty(), "Envie modelo ou exercícios, não ambos.");
+      sql.one(
+          "SELECT id FROM modelo_treino WHERE id=? AND status='APROVADO' FOR SHARE",
+          input.modeloId());
+      exercises =
+          sql
+              .list(
+                  "SELECT * FROM modelo_exercicio WHERE modelo_id=? ORDER BY dia_treino,ordem",
+                  input.modeloId())
+              .stream()
+              .map(
+                  e ->
+                      new TrainingDtos.Prescription(
+                          (UUID) e.get("exercicioId"),
+                          (String) e.get("diaTreino"),
+                          ((Number) e.get("ordem")).intValue(),
+                          ((Number) e.get("series")).intValue(),
+                          (String) e.get("repeticoes")))
+              .toList();
+    }
+    require(!exercises.isEmpty(), "Ficha deve conter exercícios.");
+    validatePrescriptions(exercises);
+    String status = admin || input.modeloId() != null || !approval ? "APROVADO" : "RASCUNHO";
+    UUID id =
+        sql.id(
+            "INSERT INTO ficha_treino(aluno_id,modelo_id,nome,origem,status,vigencia_inicio) VALUES(?,?,?,?,?,?) RETURNING id",
+            student,
+            input.modeloId(),
+            input.nome(),
+            admin ? "ADMIN" : input.modeloId() != null ? "MODELO" : "ALUNO",
+            status,
+            clock.today());
+    insertPrescriptions(id, student, exercises);
+    audit.record(actor.id(), "ficha_treino", id, "CRIAR", null, Map.of("status", status));
+    return sheet(student, id);
+  }
+
+  private void insertPrescriptions(
+      UUID id, UUID student, List<TrainingDtos.Prescription> exercises) {
+    for (var p : exercises)
+      sql.update(
+          "INSERT INTO ficha_exercicio(ficha_id,aluno_id,exercicio_id,dia_treino,ordem,series,repeticoes) VALUES(?,?,?,?,?,?,?)",
+          id,
+          student,
+          p.exercicioId(),
+          p.diaTreino(),
+          p.ordem(),
+          p.series(),
+          p.repeticoes());
+  }
+
+  @Transactional
+  public void rename(Actor actor, UUID student, UUID id, TrainingDtos.Rename input) {
+    sheet(student, id);
+    int n =
+        sql.update(
+            "UPDATE ficha_treino SET nome=?,revisao=revisao+1 WHERE id=? AND aluno_id=? AND revisao=?",
+            input.nome(),
+            id,
+            student,
+            input.revisao());
+    if (n != 1) throw ApiException.conflict("Ficha alterada por outra operação.");
+    audit.record(
+        actor.id(), "ficha_treino", id, "RENOMEAR", null, Map.of("revisao", input.revisao() + 1));
+  }
+
+  @Transactional
+  public void submit(UUID student, UUID id) {
+    var sheet =
+        sql.one(
+            "SELECT status FROM ficha_treino WHERE id=? AND aluno_id=? FOR UPDATE", id, student);
+    require(
+        Set.of("RASCUNHO", "REJEITADO").contains(sheet.get("status")),
+        "Ficha não pode ser enviada.");
+    sql.update("UPDATE ficha_treino SET status='PENDENTE',revisao=revisao+1 WHERE id=?", id);
+  }
+
+  @Transactional
+  public Map<String, Object> editSheet(
+      Actor actor, UUID student, UUID id, TrainingDtos.SheetEdit input) {
+    var current =
+        sql.one(
+            "SELECT status,revisao FROM ficha_treino WHERE id=? AND aluno_id=? FOR UPDATE",
+            id,
+            student);
+    require(
+        Set.of("RASCUNHO", "REJEITADO").contains(current.get("status")),
+        "Edite somente fichas em rascunho ou rejeitadas.");
+    if (((Number) current.get("revisao")).longValue() != input.revisao())
+      throw ApiException.conflict("Ficha alterada por outra operação.");
+    validatePrescriptions(input.exercicios());
+    sql.update("DELETE FROM ficha_exercicio WHERE ficha_id=?", id);
+    insertPrescriptions(id, student, input.exercicios());
+    sql.update(
+        "UPDATE ficha_treino SET nome=?,status='RASCUNHO',revisao=revisao+1 WHERE id=?",
+        input.nome(),
+        id);
+    audit.record(
+        actor.id(),
+        "ficha_treino",
+        id,
+        "EDITAR",
+        null,
+        Map.of("revisao", input.revisao() + 1, "exercicios", input.exercicios().size()));
+    return sheet(student, id);
+  }
+
+  @Transactional
+  public void review(Actor actor, UUID id, TrainingDtos.Review input) {
+    var sheet = sql.one("SELECT status FROM ficha_treino WHERE id=? FOR UPDATE", id);
+    require(sheet.get("status").equals("PENDENTE"), "Ficha não está pendente.");
+    sql.update(
+        "UPDATE ficha_treino SET status=?,observacao_revisao=?,revisada_por=?,revisao=revisao+1 WHERE id=?",
+        input.aprovar() ? "APROVADO" : "REJEITADO",
+        input.observacao(),
+        actor.id(),
+        id);
+    audit.record(
+        actor.id(),
+        "ficha_treino",
+        id,
+        "REVISAR",
+        sheet,
+        Map.of("aprovar", input.aprovar(), "observacao", input.observacao()));
+  }
+
+  @Transactional
+  public UUID load(UUID student, TrainingDtos.Load input) {
+    sql.one(
+        "SELECT e.id FROM ficha_exercicio e JOIN ficha_treino f ON f.id=e.ficha_id WHERE e.id=? AND e.aluno_id=? AND f.status='APROVADO' AND f.vigencia_inicio<=? AND (f.vigencia_fim IS NULL OR f.vigencia_fim>=?) FOR SHARE OF f",
+        input.fichaExercicioId(),
+        student,
+        clock.today(),
+        clock.today());
+    return sql.id(
+        "INSERT INTO evolucao_carga(ficha_exercicio_id,aluno_id,carga_kg,observacao) VALUES(?,?,?,?) RETURNING id",
+        input.fichaExercicioId(),
+        student,
+        input.cargaKg(),
+        input.observacao());
+  }
+
+  public SqlRepository.Page loads(UUID student, UUID exercise, int page, int size) {
+    if (exercise != null)
+      sql.one("SELECT id FROM ficha_exercicio WHERE id=? AND aluno_id=?", exercise, student);
+    return sql.page(
+        "SELECT * FROM evolucao_carga WHERE aluno_id=? AND (?::uuid IS NULL OR ficha_exercicio_id=?) ORDER BY registrado_em DESC,id",
+        page,
+        size,
+        student,
+        exercise,
+        exercise);
+  }
+
+  private void validatePrescriptions(List<TrainingDtos.Prescription> list) {
+    var positions = new HashSet<String>();
+    for (var p : list) {
+      require(positions.add(p.diaTreino() + ":" + p.ordem()), "Ordem duplicada no mesmo dia.");
+      sql.one("SELECT id FROM exercicio WHERE id=? AND ativo", p.exercicioId());
+    }
+  }
+}

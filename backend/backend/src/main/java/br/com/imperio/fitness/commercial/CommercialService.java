@@ -1,0 +1,437 @@
+package br.com.imperio.fitness.commercial;
+
+import static br.com.imperio.fitness.shared.ApiException.require;
+
+import br.com.imperio.fitness.security.Actor;
+import br.com.imperio.fitness.shared.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CommercialService {
+  private final SqlRepository sql;
+  private final AuditService audit;
+  private final BusinessClock clock;
+
+  public CommercialService(SqlRepository sql, AuditService audit, BusinessClock clock) {
+    this.sql = sql;
+    this.audit = audit;
+    this.clock = clock;
+  }
+
+  public SqlRepository.Page plans(boolean publicOnly, int page, int size) {
+    return sql.page(
+        "SELECT * FROM plano"
+            + (publicOnly ? " WHERE ativo AND publico" : "")
+            + " ORDER BY nome,id",
+        page,
+        size);
+  }
+
+  @Transactional
+  public Map<String, Object> savePlan(Actor actor, UUID id, CommercialDtos.Plan p) {
+    if (id == null) {
+      id =
+          sql.id(
+              """
+          INSERT INTO plano(nome,descricao,preco_atual,periodicidade,limite_acessos_semana,ativo,publico,beneficios_json)
+          VALUES(?,?,?,?,?,?,?,?::jsonb) RETURNING id
+          """,
+              p.nome().trim(),
+              p.descricao(),
+              p.precoAtual(),
+              p.periodicidade(),
+              p.limiteAcessosSemana(),
+              p.ativo(),
+              p.publico(),
+              sql.json(p.beneficios()));
+    } else {
+      int changed =
+          sql.update(
+              """
+          UPDATE plano SET nome=?,descricao=?,preco_atual=?,periodicidade=?,limite_acessos_semana=?,ativo=?,publico=?,beneficios_json=?::jsonb,revisao=revisao+1
+          WHERE id=? AND revisao=?
+          """,
+              p.nome().trim(),
+              p.descricao(),
+              p.precoAtual(),
+              p.periodicidade(),
+              p.limiteAcessosSemana(),
+              p.ativo(),
+              p.publico(),
+              sql.json(p.beneficios()),
+              id,
+              p.revisao());
+      if (changed != 1) throw ApiException.conflict("Plano alterado por outra operação.");
+    }
+    audit.record(
+        actor.id(),
+        "plano",
+        id,
+        "SALVAR",
+        null,
+        Map.of("preco", p.precoAtual(), "ativo", p.ativo()));
+    return sql.one("SELECT * FROM plano WHERE id=?", id);
+  }
+
+  @Transactional
+  public void archivePlan(Actor actor, UUID id) {
+    sql.one("SELECT id FROM plano WHERE id=? FOR UPDATE", id);
+    if (sql.count("SELECT count(*) FROM contrato WHERE plano_id=?", id) > 0)
+      throw ApiException.conflict(
+          "Plano com contratos: edite sua disponibilidade, preservando o histórico.");
+    sql.update("UPDATE plano SET ativo=false,publico=false,revisao=revisao+1 WHERE id=?", id);
+    audit.record(actor.id(), "plano", id, "ARQUIVAR", null, Map.of("ativo", false));
+  }
+
+  @Transactional
+  public UUID enroll(UUID student, UUID plan) {
+    sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    sql.one("SELECT id FROM plano WHERE id=? AND ativo AND publico FOR SHARE", plan);
+    if (sql.count(
+            "SELECT count(*) FROM contrato WHERE aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO')",
+            student)
+        > 0) throw ApiException.conflict("Use a solicitação de troca do contrato vigente.");
+    return sql.id(
+        "INSERT INTO matricula(aluno_id,plano_id,origem) VALUES(?,?,'PUBLICO') RETURNING id",
+        student,
+        plan);
+  }
+
+  public SqlRepository.Page enrollments(UUID student, String status, int page, int size) {
+    require(
+        Set.of("TODOS", "PENDENTE", "APROVADA", "REJEITADA").contains(status), "Status inválido.");
+    return sql.page(
+        "SELECT * FROM matricula WHERE (?::uuid IS NULL OR aluno_id=?) AND (?='TODOS' OR status=?) ORDER BY solicitada_em DESC,id",
+        page,
+        size,
+        student,
+        student,
+        status,
+        status);
+  }
+
+  @Transactional
+  public Map<String, Object> decideEnrollment(Actor actor, UUID id, CommercialDtos.Decision input) {
+    var enrollment = sql.one("SELECT * FROM matricula WHERE id=? FOR UPDATE", id);
+    if (!enrollment.get("status").equals("PENDENTE"))
+      throw ApiException.conflict("Matrícula já decidida.");
+    UUID student = (UUID) enrollment.get("alunoId");
+    sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    UUID contract = null;
+    if (input.aprovar()) {
+      require(
+          !input.inicioEm().isAfter(clock.today()), "Início futuro não é permitido neste fluxo.");
+      var plan =
+          sql.one("SELECT * FROM plano WHERE id=? AND ativo FOR SHARE", enrollment.get("planoId"));
+      contract =
+          newContract(
+              student, (UUID) plan.get("id"), id, plan, input.inicioEm(), input.diaVencimento());
+    }
+    sql.update(
+        "UPDATE matricula SET status=?,decidida_em=now(),decidida_por=?,motivo=? WHERE id=?",
+        input.aprovar() ? "APROVADA" : "REJEITADA",
+        actor.id(),
+        input.motivo(),
+        id);
+    audit.record(
+        actor.id(),
+        "matricula",
+        id,
+        "DECIDIR",
+        Map.of("status", "PENDENTE"),
+        Map.of("aprovada", input.aprovar(), "motivo", input.motivo()));
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("id", id);
+    result.put("contratoId", contract);
+    return result;
+  }
+
+  private UUID newContract(
+      UUID student,
+      UUID planId,
+      UUID enrollment,
+      Map<String, Object> plan,
+      LocalDate start,
+      int dueDay) {
+    var price = (BigDecimal) plan.get("precoAtual");
+    UUID id =
+        sql.id(
+            """
+        INSERT INTO contrato(aluno_id,plano_id,matricula_id,preco_contratado,periodicidade,limite_acessos_semana,status,inicio_em,dia_vencimento)
+        VALUES(?,?,?,?,?,?,?,?,?) RETURNING id
+        """,
+            student,
+            planId,
+            enrollment,
+            price,
+            plan.get("periodicidade"),
+            plan.get("limiteAcessosSemana"),
+            price.signum() == 0 ? "ATIVO" : "AGUARDANDO",
+            start,
+            dueDay);
+    if (price.signum() > 0) {
+      LocalDate due = start.withDayOfMonth(Math.min(dueDay, start.lengthOfMonth()));
+      if (due.isBefore(start))
+        due = due.plusMonths(1).withDayOfMonth(Math.min(dueDay, due.plusMonths(1).lengthOfMonth()));
+      sql.update(
+          "INSERT INTO cobranca(contrato_id,competencia,valor,vencimento) VALUES(?,?,?,?)",
+          id,
+          start.withDayOfMonth(1),
+          price,
+          due);
+    }
+    return id;
+  }
+
+  public SqlRepository.Page contracts(UUID student, int page, int size) {
+    return sql.page(
+        "SELECT c.*,p.nome AS plano_nome FROM contrato c JOIN plano p ON p.id=c.plano_id WHERE (?::uuid IS NULL OR c.aluno_id=?) ORDER BY c.criado_em DESC,c.id",
+        page,
+        size,
+        student,
+        student);
+  }
+
+  public SqlRepository.Page charges(
+      UUID student, int page, int size, LocalDate from, LocalDate until, String status) {
+    validatePeriod(from, until);
+    require(
+        Set.of("TODOS", "ABERTA", "PAGA", "CANCELADA", "VENCIDA").contains(status),
+        "Status inválido.");
+    return sql.page(
+        """
+        SELECT b.*,c.aluno_id,CASE WHEN b.status='ABERTA' AND b.vencimento<? THEN 'VENCIDA' ELSE b.status END AS situacao,
+        b.valor-coalesce((SELECT sum(p.valor) FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO'),0) AS saldo
+        FROM cobranca b JOIN contrato c ON c.id=b.contrato_id
+        WHERE (?::uuid IS NULL OR c.aluno_id=?)
+        AND (?::date IS NULL OR b.vencimento>=?) AND (?::date IS NULL OR b.vencimento<=?)
+        AND (?='TODOS' OR CASE WHEN b.status='ABERTA' AND b.vencimento<? THEN 'VENCIDA' ELSE b.status END=?)
+        ORDER BY b.vencimento DESC,b.id
+        """,
+        page,
+        size,
+        clock.today(),
+        student,
+        student,
+        from,
+        from,
+        until,
+        until,
+        status,
+        clock.today(),
+        status);
+  }
+
+  public SqlRepository.Page payments(
+      UUID student, int page, int size, LocalDate from, LocalDate until, String status) {
+    validatePeriod(from, until);
+    require(
+        Set.of("TODOS", "PENDENTE", "CONFIRMADO", "ESTORNADO").contains(status),
+        "Status inválido.");
+    return sql.page(
+        """
+        SELECT p.*,c.aluno_id FROM pagamento p JOIN cobranca b ON b.id=p.cobranca_id JOIN contrato c ON c.id=b.contrato_id
+        WHERE (?::uuid IS NULL OR c.aluno_id=?)
+        AND (?::date IS NULL OR (p.pago_em AT TIME ZONE ?)::date>=?)
+        AND (?::date IS NULL OR (p.pago_em AT TIME ZONE ?)::date<=?)
+        AND (?='TODOS' OR p.status=?) ORDER BY p.pago_em DESC,p.id
+        """,
+        page,
+        size,
+        student,
+        student,
+        from,
+        clock.zone().getId(),
+        from,
+        until,
+        clock.zone().getId(),
+        until,
+        status,
+        status);
+  }
+
+  private void validatePeriod(LocalDate from, LocalDate until) {
+    if (from != null && until != null)
+      require(
+          !until.isBefore(from) && !until.isAfter(from.plusYears(5)),
+          "Período inválido ou superior a cinco anos.");
+  }
+
+  @Transactional
+  public UUID charge(Actor actor, CommercialDtos.Charge input) {
+    var contract = sql.one("SELECT * FROM contrato WHERE id=? FOR UPDATE", input.contratoId());
+    require(
+        Set.of("ATIVO", "AGUARDANDO", "SUSPENSO").contains(contract.get("status")),
+        "Contrato encerrado.");
+    require(
+        input.competencia().getDayOfMonth() == 1, "Competência deve ser o primeiro dia do mês.");
+    UUID id =
+        sql.id(
+            "INSERT INTO cobranca(contrato_id,competencia,valor,vencimento) VALUES(?,?,?,?) RETURNING id",
+            input.contratoId(),
+            input.competencia(),
+            input.valor(),
+            input.vencimento());
+    audit.record(
+        actor.id(),
+        "cobranca",
+        id,
+        "CRIAR",
+        null,
+        Map.of("valor", input.valor(), "vencimento", input.vencimento()));
+    return id;
+  }
+
+  @Transactional
+  public Map<String, Object> pay(Actor actor, CommercialDtos.Payment input) {
+    sql.list(
+        "SELECT pg_advisory_xact_lock(hashtextextended(?,0))",
+        "pagamento:" + input.referenciaExterna());
+    var prior =
+        sql.optional(
+            "SELECT * FROM pagamento WHERE referencia_externa=?", input.referenciaExterna());
+    if (prior.isPresent()) {
+      var p = prior.get();
+      if (!p.get("cobrancaId").equals(input.cobrancaId())
+          || ((BigDecimal) p.get("valor")).compareTo(input.valor()) != 0
+          || !p.get("forma").equals(input.forma()))
+        throw ApiException.conflict("Referência já utilizada com dados diferentes.");
+      return p;
+    }
+    UUID contractId =
+        (UUID)
+            sql.one("SELECT contrato_id FROM cobranca WHERE id=?", input.cobrancaId())
+                .get("contratoId");
+    sql.one("SELECT id FROM contrato WHERE id=? FOR UPDATE", contractId);
+    var bill = sql.one("SELECT * FROM cobranca WHERE id=? FOR UPDATE", input.cobrancaId());
+    require(bill.get("status").equals("ABERTA"), "Cobrança não está aberta.");
+    BigDecimal paid =
+        (BigDecimal)
+            sql.one(
+                    "SELECT coalesce(sum(valor),0) AS total FROM pagamento WHERE cobranca_id=? AND status='CONFIRMADO'",
+                    input.cobrancaId())
+                .get("total");
+    BigDecimal balance = ((BigDecimal) bill.get("valor")).subtract(paid);
+    require(input.valor().compareTo(balance) <= 0, "Pagamento excede o saldo.");
+    UUID id =
+        sql.id(
+            "INSERT INTO pagamento(cobranca_id,valor,forma,referencia_externa,registrado_por) VALUES(?,?,?,?,?) RETURNING id",
+            input.cobrancaId(),
+            input.valor(),
+            input.forma(),
+            input.referenciaExterna(),
+            actor.id());
+    if (input.valor().compareTo(balance) == 0) {
+      sql.update("UPDATE cobranca SET status='PAGA' WHERE id=?", input.cobrancaId());
+      sql.update(
+          """
+          UPDATE contrato SET status='ATIVO' WHERE id=? AND status='AGUARDANDO'
+          AND NOT EXISTS(SELECT 1 FROM cobranca WHERE contrato_id=? AND status='ABERTA' AND vencimento<=?)
+          """,
+          contractId,
+          contractId,
+          clock.today());
+    }
+    audit.record(
+        actor.id(),
+        "pagamento",
+        id,
+        "REGISTRAR",
+        null,
+        Map.of(
+            "valor", input.valor(), "cobrancaId", input.cobrancaId(), "origem", "REGISTRO_ADMIN"));
+    return sql.one("SELECT * FROM pagamento WHERE id=?", id);
+  }
+
+  @Transactional
+  public UUID request(UUID student, CommercialDtos.Request input) {
+    sql.one(
+        "SELECT id FROM contrato WHERE id=? AND aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO') FOR UPDATE",
+        input.contratoId(),
+        student);
+    require(
+        input.tipo().equals("TROCA") == (input.planoDestinoId() != null),
+        "Plano de destino obrigatório somente na troca.");
+    if (input.planoDestinoId() != null)
+      sql.one("SELECT id FROM plano WHERE id=? AND ativo AND publico", input.planoDestinoId());
+    return sql.id(
+        "INSERT INTO solicitacao_contrato(contrato_id,tipo,plano_destino_id,motivo) VALUES(?,?,?,?) RETURNING id",
+        input.contratoId(),
+        input.tipo(),
+        input.planoDestinoId(),
+        input.motivo());
+  }
+
+  public SqlRepository.Page requests(UUID student, int page, int size) {
+    return sql.page(
+        "SELECT s.* FROM solicitacao_contrato s JOIN contrato c ON c.id=s.contrato_id WHERE (?::uuid IS NULL OR c.aluno_id=?) ORDER BY s.criada_em DESC,s.id",
+        page,
+        size,
+        student,
+        student);
+  }
+
+  @Transactional
+  public void decideRequest(Actor actor, UUID id, CommercialDtos.RequestDecision input) {
+    var request = sql.one("SELECT * FROM solicitacao_contrato WHERE id=? FOR UPDATE", id);
+    if (!request.get("status").equals("PENDENTE"))
+      throw ApiException.conflict("Solicitação já decidida.");
+    var contract =
+        sql.one("SELECT * FROM contrato WHERE id=? FOR UPDATE", request.get("contratoId"));
+    if (input.aprovar()) {
+      require(
+          Set.of("ATIVO", "AGUARDANDO", "SUSPENSO").contains(contract.get("status")),
+          "Contrato encerrado.");
+      sql.update(
+          "UPDATE contrato SET status=?,fim_em=? WHERE id=?",
+          request.get("tipo").equals("TROCA") ? "ENCERRADO" : "CANCELADO",
+          clock.today(),
+          contract.get("id"));
+      if (request.get("tipo").equals("TROCA")) {
+        var plan =
+            sql.one(
+                "SELECT * FROM plano WHERE id=? AND ativo FOR SHARE",
+                request.get("planoDestinoId"));
+        newContract(
+            (UUID) contract.get("alunoId"),
+            (UUID) plan.get("id"),
+            null,
+            plan,
+            clock.today(),
+            ((Number) contract.get("diaVencimento")).intValue());
+      }
+    }
+    sql.update(
+        "UPDATE solicitacao_contrato SET status=?,decidida_por=?,decidida_em=now() WHERE id=?",
+        input.aprovar() ? "APROVADA" : "NEGADA",
+        actor.id(),
+        id);
+    audit.record(
+        actor.id(),
+        "solicitacao_contrato",
+        id,
+        "DECIDIR",
+        null,
+        Map.of("aprovar", input.aprovar(), "motivo", input.motivo()));
+  }
+
+  @Transactional
+  public void status(Actor actor, UUID id, CommercialDtos.ContractStatus input) {
+    var contract = sql.one("SELECT status FROM contrato WHERE id=? FOR UPDATE", id);
+    require(
+        Set.of("ATIVO", "SUSPENSO").contains(contract.get("status")),
+        "Transição não permitida; ativação inicial depende de pagamento.");
+    sql.update("UPDATE contrato SET status=? WHERE id=?", input.status(), id);
+    audit.record(
+        actor.id(),
+        "contrato",
+        id,
+        "ALTERAR_STATUS",
+        contract,
+        Map.of("status", input.status(), "motivo", input.motivo()));
+  }
+}

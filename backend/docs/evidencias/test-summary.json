@@ -1,0 +1,339 @@
+{
+  "exportedAt": "2026-11-17T19:29:20.245821+00:00",
+  "environment": "Java 21; PostgreSQL 17.7-alpine via Testcontainers; real HTTP and sessions",
+  "mockedIntegration": "SecurityDelivery only; SMTP provider not exercised",
+  "suites": [
+    {
+      "name": "br.com.imperio.fitness.RulesTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.163",
+      "cases": [
+        {
+          "name": "uploadRejectsWrongExtension",
+          "seconds": "0.136"
+        },
+        {
+          "name": "emailUsesLocaleIndependentNormalization",
+          "seconds": "0.005"
+        },
+        {
+          "name": "uploadRejectsSpoofedMime",
+          "seconds": "0.002"
+        },
+        {
+          "name": "passwordRejectsShortAndMismatched",
+          "seconds": "0.001"
+        },
+        {
+          "name": "uploadReencodesImageAndPreservesDimensions",
+          "seconds": "0.007"
+        },
+        {
+          "name": "passwordRejectsBcryptTruncation",
+          "seconds": "0.0"
+        }
+      ]
+    },
+    {
+      "name": "br.com.imperio.fitness.ApiIT",
+      "tests": "48",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "69.897",
+      "cases": [
+        {
+          "name": "administrativeInvitationRequiresActivation",
+          "seconds": "2.799"
+        },
+        {
+          "name": "concurrentDuplicatePaymentCreatesOneReceipt",
+          "seconds": "1.37"
+        },
+        {
+          "name": "uploadIsPrivateUntilReferencedByPublishedVersion",
+          "seconds": "0.95"
+        },
+        {
+          "name": "weeklyRoutineValidatesCardinalityAndExceptionIsIndependent",
+          "seconds": "1.346"
+        },
+        {
+          "name": "financialHistoryFiltersByDateAndStatus",
+          "seconds": "1.31"
+        },
+        {
+          "name": "unavailablePlanRollsBackWholeRegistration",
+          "seconds": "0.954"
+        },
+        {
+          "name": "profileDashboardAndConsentsUsePersistedData",
+          "seconds": "1.508"
+        },
+        {
+          "name": "absencesCreateDeduplicatedCampaignsWithoutInventingAttendance",
+          "seconds": "1.444"
+        },
+        {
+          "name": "approvalSnapshotsPriceAndWaitsForPayment",
+          "seconds": "1.415"
+        },
+        {
+          "name": "bootsWithPostgresAndAllMigrations",
+          "seconds": "0.726"
+        },
+        {
+          "name": "draftSheetExercisesCanBeEditedBeforeReview",
+          "seconds": "1.358"
+        },
+        {
+          "name": "studentsCannotReadOrModifyOthersSheetsLoadsAndNotifications",
+          "seconds": "1.992"
+        },
+        {
+          "name": "planChangeClosesOldContractAndSnapshotsNewConditions",
+          "seconds": "1.358"
+        },
+        {
+          "name": "paginationAndSortRejectUnboundedOrInjectedValues",
+          "seconds": "0.661"
+        },
+        {
+          "name": "notificationOptOutIsRecordedAsIgnored",
+          "seconds": "1.326"
+        },
+        {
+          "name": "cancellationRequiresDecisionAndKeepsFinancialHistory",
+          "seconds": "1.364"
+        },
+        {
+          "name": "registrationCannotEscalateRoleAndInvalidBirthIsRejected",
+          "seconds": "0.699"
+        },
+        {
+          "name": "leastPrivilegeRoleCannotChangeSchemaOrAudit",
+          "seconds": "0.665"
+        },
+        {
+          "name": "recoveryUsesHashedSingleUseTokenAndRevokesOldSessions",
+          "seconds": "1.876"
+        },
+        {
+          "name": "missingProviderIsFailureNotSuccessfulDelivery",
+          "seconds": "1.279"
+        },
+        {
+          "name": "databaseRejectsDraftPublicPointer",
+          "seconds": "0.653"
+        },
+        {
+          "name": "uploadRejectsActiveContentAndNonAdmin",
+          "seconds": "1.26"
+        },
+        {
+          "name": "templateEditsDoNotRewriteAssignedSheets",
+          "seconds": "1.289"
+        },
+        {
+          "name": "administrativeEditsHaveOptimisticLockAndAudit",
+          "seconds": "1.279"
+        },
+        {
+          "name": "staleDraftCannotOverwriteOrPublish",
+          "seconds": "0.686"
+        },
+        {
+          "name": "registrationCreatesAccountStudentEnrollmentAndConsentAtomically",
+          "seconds": "1.227"
+        },
+        {
+          "name": "homeDraftIsPrivateAndPublishingPreservesHistory",
+          "seconds": "0.752"
+        },
+        {
+          "name": "notificationsRespectPreferencesTrackReadsAndDeduplicate",
+          "seconds": "1.313"
+        },
+        {
+          "name": "paymentsAreIdempotentAndActivateOnlyAfterSettlement",
+          "seconds": "1.329"
+        },
+        {
+          "name": "csrfRejectsAuthenticatedMutationWithoutHeader",
+          "seconds": "0.652"
+        },
+        {
+          "name": "suspensionCannotBypassInitialPaymentAndPreservesFinancialAccess",
+          "seconds": "1.348"
+        },
+        {
+          "name": "corsRejectsUnapprovedOriginsAndCookiesAreHttpOnly",
+          "seconds": "0.659"
+        },
+        {
+          "name": "publicContractsExposeNoCredentialsAndOpenApiIsGenerated",
+          "seconds": "0.968"
+        },
+        {
+          "name": "expiredRecoveryTokenIsRejected",
+          "seconds": "1.336"
+        },
+        {
+          "name": "templateAssignmentAndLoadPersist",
+          "seconds": "1.358"
+        },
+        {
+          "name": "loginRateLimitIsPersistentAndBounded",
+          "seconds": "0.657"
+        },
+        {
+          "name": "duplicateEmailIsGenericAndDoesNotDuplicateRows",
+          "seconds": "1.227"
+        },
+        {
+          "name": "concurrentPublicationHasOneWinnerAndOnePublicVersion",
+          "seconds": "0.652"
+        },
+        {
+          "name": "passwordChangeRequiresCurrentSecretAndInvalidatesSession",
+          "seconds": "2.562"
+        },
+        {
+          "name": "emailChangeRequiresReauthenticationAndProofOfNewAddress",
+          "seconds": "2.259"
+        },
+        {
+          "name": "anonymousAndStudentCannotAccessAdministrativeEndpoints",
+          "seconds": "1.284"
+        },
+        {
+          "name": "frequencyOnlyUsesStoredIdempotentEvents",
+          "seconds": "1.283"
+        },
+        {
+          "name": "relationalConstraintsRejectOrphansNegativeValuesAndSecondContract",
+          "seconds": "1.258"
+        },
+        {
+          "name": "publicationFailureRollsBackPointerAndAllStatuses",
+          "seconds": "0.79"
+        },
+        {
+          "name": "ownSheetNeedsApprovalBeforeLoads",
+          "seconds": "1.488"
+        },
+        {
+          "name": "sessionIsPersistedLogoutInvalidatesCapturedCookie",
+          "seconds": "1.222"
+        },
+        {
+          "name": "invalidLoginAndAdminLoginAreGeneric",
+          "seconds": "1.825"
+        },
+        {
+          "name": "overpaymentAndDuplicateCompetenceAreRejected",
+          "seconds": "1.309"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "tests": 54,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jacoco": {
+    "INSTRUCTION": {
+      "covered": 8869,
+      "missed": 1342
+    },
+    "BRANCH": {
+      "covered": 309,
+      "missed": 191
+    },
+    "LINE": {
+      "covered": 1478,
+      "missed": 195
+    },
+    "COMPLEXITY": {
+      "covered": 388,
+      "missed": 225
+    },
+    "METHOD": {
+      "covered": 298,
+      "missed": 64
+    },
+    "CLASS": {
+      "covered": 86,
+      "missed": 7
+    }
+  },
+  "sourceSha256": {
+    "backend/src/main/java/br/com/imperio/fitness/FitnessApplication.java": "acf176da677771349fb9d4d1f3084d63a8ec6f359b0d0ce9b81addeb26ab187c",
+    "backend/src/main/java/br/com/imperio/fitness/attendance/AttendanceController.java": "0d1157d64d8904b68047d6ef6685f1e4bc04a13cd63b3ef6473fe5e837f38304",
+    "backend/src/main/java/br/com/imperio/fitness/attendance/AttendanceService.java": "f34b8b254b19166a541ae866d04cce6cde546396936de00fbcd5cb5c934b2dbf",
+    "backend/src/main/java/br/com/imperio/fitness/attendance/GatePort.java": "533478733ffcda5b703fc57b0605ac19f3aeefd058033f81db58e76842883555",
+    "backend/src/main/java/br/com/imperio/fitness/commercial/CommercialController.java": "2f62f474255bd2348d913d7f9a1b06659c0af63e783674441b949722dea603f7",
+    "backend/src/main/java/br/com/imperio/fitness/commercial/CommercialDtos.java": "07af57c4900dbc8edcd8d910145005969e598f56e007dfc3503d77817d1b85d6",
+    "backend/src/main/java/br/com/imperio/fitness/commercial/CommercialService.java": "ad8be181e21c1a8485318fb18a8b7049f79f702215410c01ac6d0745d45c3efe",
+    "backend/src/main/java/br/com/imperio/fitness/config/AdminAuditController.java": "1ae76c53bc71db7f688a4d2d3b179246d9b2ac891357a4ab1e2bbe718e1b1ff4",
+    "backend/src/main/java/br/com/imperio/fitness/config/BootstrapAdmin.java": "5ccf9d370b87434895aa25d8a5b4de4244f1a53301e5f228d59543ea48c7da87",
+    "backend/src/main/java/br/com/imperio/fitness/config/OpenApiConfig.java": "7086835792327b0aeb984bf9902aa837cefb5c17b53dfd1ec2fa01af30031550",
+    "backend/src/main/java/br/com/imperio/fitness/config/ProductionGuard.java": "a712b7221859d6f836386aecb4d4aca24654c75602cb194a28238fad5470b5c5",
+    "backend/src/main/java/br/com/imperio/fitness/config/PublicConfigController.java": "a32b9d398365649f03fff413814f119a4bd7582467eeb47b55c08db49b0eafff",
+    "backend/src/main/java/br/com/imperio/fitness/config/RequestLoggingFilter.java": "6271b9c10d9607f1f4d820c522287beb289fe87a46c9e2f56bac41a42ad1f845",
+    "backend/src/main/java/br/com/imperio/fitness/home/HomeController.java": "f20b04da2809995a7ea9fd2010e690e872b7e91a1fbaf5be1a9d9c0a0d8b5d82",
+    "backend/src/main/java/br/com/imperio/fitness/home/HomeDtos.java": "76806025bd99bfcd4f38663037e47c8c750733c430fe570ac5f4f723694f32e5",
+    "backend/src/main/java/br/com/imperio/fitness/home/HomeService.java": "87f9a373e7fbe19a44db4ca8b2a5038f139a041c6e461d1687f11ad0cce42c84",
+    "backend/src/main/java/br/com/imperio/fitness/identity/AuthController.java": "55178f53cbc9794d08e884817aba95a13ed3c466f55aee262643fc3db15fbcd6",
+    "backend/src/main/java/br/com/imperio/fitness/identity/AuthDtos.java": "44a6118cb8769000c7684be40be8f513e7de642147a7dd0cb8a387ec6a757b1b",
+    "backend/src/main/java/br/com/imperio/fitness/identity/AuthService.java": "ac54022708268066f74182cef0c118a4b70d6c7fd583432634ac81b315064b93",
+    "backend/src/main/java/br/com/imperio/fitness/identity/SecurityDelivery.java": "ef4fd6c449c48f2d5af10f2be44d486362f727de84beccbfa94543a9b5398c39",
+    "backend/src/main/java/br/com/imperio/fitness/identity/SecurityDeliveryRecorder.java": "55b26df59233b1623ac3bc48e5a856e528b3aa93cf6317f055c3a8ce42cce4dc",
+    "backend/src/main/java/br/com/imperio/fitness/identity/SmtpSecurityDelivery.java": "04d490379f31dd07ccf084438f0b0289d9e4b670bda275d5ed7439eda90f2454",
+    "backend/src/main/java/br/com/imperio/fitness/identity/UserEntity.java": "b5a4d3fbbf4df8440714edb532beb67236c050903f32ec006143f7048362f425",
+    "backend/src/main/java/br/com/imperio/fitness/identity/UserRepository.java": "4e5ba3341bc36d4163e685706bcb9283733741fd81fadac6cf32df13612adb5b",
+    "backend/src/main/java/br/com/imperio/fitness/media/MediaController.java": "cbaabf8cf9ac6ceac4a95d10a33c4da098962d0db6c66bd829f1f53dc7c7f880",
+    "backend/src/main/java/br/com/imperio/fitness/media/MediaService.java": "454e6cb6f433b8628f768766a0edbe4fcacd28e94e304bcdfb9805efb866e555",
+    "backend/src/main/java/br/com/imperio/fitness/notification/ConfiguredNotificationDelivery.java": "46e98315355d7f890e8842bdc081f60abe67449fee342b6cccc892402e944546",
+    "backend/src/main/java/br/com/imperio/fitness/notification/NotificationController.java": "03aa1368c239999bada965f07cca52add725536d06ce3f3c84742410889859f7",
+    "backend/src/main/java/br/com/imperio/fitness/notification/NotificationDelivery.java": "37412182e29a6c7501df00e11aa391ecdd260f720fc95e560997660d9a2f552a",
+    "backend/src/main/java/br/com/imperio/fitness/notification/NotificationDtos.java": "e04e902dcc19ff28cf3ea1a0cdb23337cbf276fd96b7851d0cf70b8a41d15424",
+    "backend/src/main/java/br/com/imperio/fitness/notification/NotificationService.java": "df1455983c857226526259b167dd99920290656f446c74ceb27b4583de146abf",
+    "backend/src/main/java/br/com/imperio/fitness/routine/RoutineController.java": "9c40242ade0356508d351750180a9bee51eb5b66ef21139dbc86deec1b58f495",
+    "backend/src/main/java/br/com/imperio/fitness/routine/RoutineDtos.java": "1b8ef2992499536eb4e5c0bba4e04be1a64a13a238e47bd50e56a69535484aba",
+    "backend/src/main/java/br/com/imperio/fitness/routine/RoutineService.java": "4c53eadd208afa2e406f0e491ad69a318ccb1d52bb88dce73c192d97e6c2eb37",
+    "backend/src/main/java/br/com/imperio/fitness/security/ActiveAccountFilter.java": "6b4202156bc0ba6e7ad38268c969ef1c08bab0a2b060dad43906d9b1db27e1e3",
+    "backend/src/main/java/br/com/imperio/fitness/security/Actor.java": "45aeef1a47c8a53b22351c458ba11c4535c6f51b78497ad7849fefc6d46fa612",
+    "backend/src/main/java/br/com/imperio/fitness/security/RateLimiter.java": "8216128198273e963a7ba1b8a9d32e38d424f972ea6abe973e05954f53c2acae",
+    "backend/src/main/java/br/com/imperio/fitness/security/SecurityConfig.java": "aeeb1c68b6b8f8c162f7db4460b3c591c14b524ff642e72d7dced6391e2c38d5",
+    "backend/src/main/java/br/com/imperio/fitness/shared/ApiErrors.java": "331b083d244ef2dee6d331017d353b45023761271a337d68d232c72d8045416c",
+    "backend/src/main/java/br/com/imperio/fitness/shared/ApiException.java": "72ceba0043cc2565c3b9ce380af4b3be67b7f7ccffc22d9735ac622595b1c66d",
+    "backend/src/main/java/br/com/imperio/fitness/shared/AuditService.java": "92cff2a5fc4493b52f4cee27dd9dc68d7bf34f57e1dcfe42c9c3ac2b3c6219a3",
+    "backend/src/main/java/br/com/imperio/fitness/shared/BusinessClock.java": "e96be32df27d598a3d8044602d9860c97b5f2608dab20015c5f2262902d4773b",
+    "backend/src/main/java/br/com/imperio/fitness/shared/SqlRepository.java": "40fb5cf006ee7d5e3d91ba7d292e89ff7ef3fd35a5a4c414b5d736bd4c06f426",
+    "backend/src/main/java/br/com/imperio/fitness/student/StudentController.java": "5778232356f5ece764bd16c3ad72287655f999c60993d5e4db8c5ca204affc44",
+    "backend/src/main/java/br/com/imperio/fitness/student/StudentDtos.java": "44b20557fcc01846e3b0edddc1eacc9fdf1a08060be774f2bd7675adbb889048",
+    "backend/src/main/java/br/com/imperio/fitness/student/StudentService.java": "7eac987fb207a15b4f715287bf56524ef5442339554da3411927537c399a1afc",
+    "backend/src/main/java/br/com/imperio/fitness/training/TrainingController.java": "f001af01da5263cbfa9830eaf4af2d3e078a5bce772fbecaad8f59d2416b1044",
+    "backend/src/main/java/br/com/imperio/fitness/training/TrainingDtos.java": "f4ae37b2228815df28bddc333a0c50ee367b0903a00128067049bf840458bc64",
+    "backend/src/main/java/br/com/imperio/fitness/training/TrainingService.java": "41afd8f1efd80bcfde4e630cbd1829d68839dcd1f5ecdadce81082066039df8b",
+    "backend/src/main/resources/application-dev.yml": "feaccf492f75637d1dd95cb9d5b6252ad38c78f6e6711c813454842bf29a0735",
+    "backend/src/main/resources/application-prod.yml": "792ac8100b9debb0c1a62f1db0ad802092cf587ab2967d3bf2b43106c060670e",
+    "backend/src/main/resources/application.yml": "5a7198fe9eb549819847d2240862dd9c351ca9bdca2071940978953db37dd026",
+    "backend/src/main/resources/db/migration/V1__identidade_comercial.sql": "6299c5ef857bee0cc37dabc62b38ec873b486661545d8e7577fb42ea8aa8a134",
+    "backend/src/main/resources/db/migration/V2__treinos_rotinas_notificacoes.sql": "89cb4cd4e0a299b2ac9efa7767238499167932c3a8ef87d46eac6626e381d8cd",
+    "backend/src/main/resources/db/migration/V3__home_versionada_sessoes.sql": "282a960f7ce235fb2295b0ff51459243729cc487110aa242b92226b109e7cc83",
+    "backend/src/main/resources/db/migration/V4__restricoes_temporais.sql": "91201bf88f384ba909c6fac50b6c952f1ea62172633594603e3628273766c01a",
+    "backend/src/main/resources/db/migration/V5__deduplicacao_notificacoes.sql": "f104efd77ff38fe74434c2f807764f391daa5baa0cb65fa44c1f78c8d60622c7",
+    "backend/src/main/resources/db/migration/V6__email_e_integridade_matricula.sql": "7a5fff9a37e02f0258ec5199fc06d45f01523d9be94b8d81194e212ed65dbe78",
+    "backend/src/main/resources/db/migration/V7__ponteiro_home_e_auditoria.sql": "f7a528910ad173726484b78c9f0a773b425b8da828f11154ef8b4d07a80f3a03",
+    "backend/src/test/java/br/com/imperio/fitness/ApiIT.java": "6cfc187edb29a12e0bf164e37cbc992564e126cce9215a1e3d9f28a87916053a",
+    "backend/src/test/java/br/com/imperio/fitness/RulesTest.java": "b7562c3ae195cb394aab883fc45f7577fa59e4e27b8830ce4c5b36f377664795",
+    "backend/pom.xml": "c9411800f9007e513fb7581884d5cef7756fcf6726780dba4c3d64e5976bda73"
+  }
+}

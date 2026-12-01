@@ -1,0 +1,106 @@
+# Inventário de endpoints
+
+Gerado por `scripts/export-backend-evidence.py` do OpenAPI obtido por HTTP na suíte.
+Permissões efetivas em `SecurityConfig`; CSRF obrigatório nas mutações, inclusive anônimas.
+Requests/responses detalhados em [API_SPRING_BOOT.md](API_SPRING_BOOT.md) e [openapi.json](openapi.json).
+
+| Método | Rota | Acesso | Request/schema | Sucesso |
+|---|---|---|---|---|
+| GET | `/api/admin/alunos` | ADMIN | — | 200 |
+| POST | `/api/admin/alunos` | ADMIN | Invite | 201 |
+| GET | `/api/admin/alunos/{id}` | ADMIN | — | 200 |
+| PATCH | `/api/admin/alunos/{id}` | ADMIN | AdminProfile | 200 |
+| GET | `/api/admin/auditoria` | ADMIN | — | 200 |
+| GET | `/api/admin/cobrancas` | ADMIN | — | 200 |
+| POST | `/api/admin/cobrancas` | ADMIN | Charge | 201 |
+| GET | `/api/admin/contratos` | ADMIN | — | 200 |
+| PATCH | `/api/admin/contratos/{id}/status` | ADMIN | ContractStatus | 204 |
+| GET | `/api/admin/dashboard` | ADMIN | — | 200 |
+| GET | `/api/admin/exercicios` | ADMIN | — | 200 |
+| POST | `/api/admin/exercicios` | ADMIN | Exercise | 201 |
+| PUT | `/api/admin/exercicios/{id}` | ADMIN | Exercise | 200 |
+| POST | `/api/admin/frequencia/ajustes` | ADMIN | Adjustment | 200 |
+| GET | `/api/admin/home/previa` | ADMIN | — | 200 |
+| POST | `/api/admin/home/publicar` | ADMIN | Publish | 200 |
+| GET | `/api/admin/home/rascunho` | ADMIN | — | 200 |
+| PUT | `/api/admin/home/rascunho` | ADMIN | Draft | 200 |
+| GET | `/api/admin/home/versoes` | ADMIN | — | 200 |
+| GET | `/api/admin/home/versoes/{id}` | ADMIN | — | 200 |
+| POST | `/api/admin/home/versoes/{id}/restaurar` | ADMIN | Restore | 200 |
+| GET | `/api/admin/matriculas` | ADMIN | — | 200 |
+| POST | `/api/admin/matriculas/{id}/decisao` | ADMIN | Decision | 200 |
+| GET | `/api/admin/midias/{id}` | ADMIN | — | 200 |
+| GET | `/api/admin/modelos` | ADMIN | — | 200 |
+| POST | `/api/admin/modelos` | ADMIN | Template | 201 |
+| DELETE | `/api/admin/modelos/{id}` | ADMIN | — | 204 |
+| GET | `/api/admin/modelos/{id}` | ADMIN | — | 200 |
+| PUT | `/api/admin/modelos/{id}` | ADMIN | Template | 200 |
+| GET | `/api/admin/notificacoes` | ADMIN | — | 200 |
+| POST | `/api/admin/notificacoes` | ADMIN | Campaign | 200 |
+| POST | `/api/admin/notificacoes/ausencias` | ADMIN | — | 200 |
+| POST | `/api/admin/notificacoes/processamento` | ADMIN | — | 200 |
+| GET | `/api/admin/notificacoes/{id}/entregas` | ADMIN | — | 200 |
+| GET | `/api/admin/pagamentos` | ADMIN | — | 200 |
+| POST | `/api/admin/pagamentos` | ADMIN | Payment | 200 |
+| GET | `/api/admin/planos` | ADMIN | — | 200 |
+| POST | `/api/admin/planos` | ADMIN | Plan | 201 |
+| DELETE | `/api/admin/planos/{id}` | ADMIN | — | 204 |
+| PUT | `/api/admin/planos/{id}` | ADMIN | Plan | 200 |
+| GET | `/api/admin/solicitacoes` | ADMIN | — | 200 |
+| POST | `/api/admin/solicitacoes/{id}/decisao` | ADMIN | RequestDecision | 204 |
+| GET | `/api/admin/treinos` | ADMIN | — | 200 |
+| POST | `/api/admin/treinos/atribuicoes` | ADMIN | Assignment | 201 |
+| GET | `/api/admin/treinos/{id}` | ADMIN | — | 200 |
+| POST | `/api/admin/treinos/{id}/decisao` | ADMIN | Review | 204 |
+| POST | `/api/admin/uploads` | ADMIN | multipart | 201 |
+| POST | `/api/auth/activate` | Público | TokenPassword | 204 |
+| POST | `/api/auth/admin/login` | Público | Login | 200 |
+| POST | `/api/auth/confirm-email` | Público | Token | 204 |
+| GET | `/api/auth/csrf` | Público | — | 200 |
+| POST | `/api/auth/email-change` | Autenticado | EmailChange | 202 |
+| POST | `/api/auth/forgot-password` | Público | EmailRequest | 202 |
+| POST | `/api/auth/login` | Público | Login | 200 |
+| POST | `/api/auth/logout` | Autenticado | — | 204 |
+| GET | `/api/auth/me` | Autenticado | — | 200 |
+| POST | `/api/auth/password` | Autenticado | PasswordChange | 204 |
+| POST | `/api/auth/register` | Público | Register | 202 |
+| POST | `/api/auth/reset-password` | Público | TokenPassword | 204 |
+| GET | `/api/me` | ALUNO | — | 200 |
+| PATCH | `/api/me` | ALUNO | Profile | 200 |
+| GET | `/api/me/cargas` | ALUNO | — | 200 |
+| POST | `/api/me/cargas` | ALUNO | Load | 201 |
+| GET | `/api/me/cobrancas` | ALUNO | — | 200 |
+| GET | `/api/me/consentimentos` | ALUNO | — | 200 |
+| POST | `/api/me/consentimentos` | ALUNO | Consent | 204 |
+| GET | `/api/me/contratos` | ALUNO | — | 200 |
+| GET | `/api/me/dashboard` | ALUNO | — | 200 |
+| GET | `/api/me/exercicios` | ALUNO | — | 200 |
+| GET | `/api/me/frequencia` | ALUNO | — | 200 |
+| GET | `/api/me/matriculas` | ALUNO | — | 200 |
+| POST | `/api/me/matriculas` | ALUNO | Enrollment | 201 |
+| GET | `/api/me/midias/{id}` | ALUNO | — | 200 |
+| GET | `/api/me/modelos` | ALUNO | — | 200 |
+| GET | `/api/me/modelos/{id}` | ALUNO | — | 200 |
+| GET | `/api/me/notificacoes` | ALUNO | — | 200 |
+| GET | `/api/me/notificacoes/entregas` | ALUNO | — | 200 |
+| POST | `/api/me/notificacoes/{id}/leitura` | ALUNO | — | 204 |
+| GET | `/api/me/pagamentos` | ALUNO | — | 200 |
+| GET | `/api/me/preferencias` | ALUNO | — | 200 |
+| PUT | `/api/me/preferencias` | ALUNO | Preferences | 204 |
+| GET | `/api/me/rotina` | ALUNO | — | 200 |
+| PUT | `/api/me/rotina` | ALUNO | Days | 204 |
+| POST | `/api/me/rotina/excecoes` | ALUNO | ExceptionDays | 204 |
+| GET | `/api/me/solicitacoes` | ALUNO | — | 200 |
+| POST | `/api/me/solicitacoes` | ALUNO | Request | 201 |
+| GET | `/api/me/treinos` | ALUNO | — | 200 |
+| POST | `/api/me/treinos` | ALUNO | Sheet | 201 |
+| GET | `/api/me/treinos/{id}` | ALUNO | — | 200 |
+| PATCH | `/api/me/treinos/{id}` | ALUNO | Rename | 204 |
+| PUT | `/api/me/treinos/{id}` | ALUNO | SheetEdit | 200 |
+| POST | `/api/me/treinos/{id}/aprovacao` | ALUNO | — | 204 |
+| GET | `/api/public/config` | Público | — | 200 |
+| GET | `/api/public/home` | Público | — | 200 |
+| GET | `/api/public/midias/{id}` | Público | — | 200 |
+| GET | `/api/public/planos` | Público | — | 200 |
+
+Total: **96 operações**. Health operacional: `GET /actuator/health` (fora do OpenAPI).

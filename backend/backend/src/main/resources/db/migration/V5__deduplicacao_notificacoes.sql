@@ -1,0 +1,13 @@
+ALTER TABLE notificacao ADD COLUMN payload_hash varchar(64) NOT NULL;
+CREATE INDEX entrega_pendente ON entrega_notificacao(status,id) WHERE status IN ('PENDENTE','FALHOU');
+CREATE INDEX token_expiracao ON token_seguranca(expira_em) WHERE usado_em IS NULL;
+CREATE INDEX seguranca_envio_usuario ON envio_seguranca(usuario_id,criado_em);
+CREATE INDEX matricula_decisor ON matricula(decidida_por);
+CREATE INDEX solicitacao_destino ON solicitacao_contrato(plano_destino_id);
+CREATE INDEX pagamento_registrador ON pagamento(registrado_por);
+CREATE INDEX midia_autor ON arquivo_midia(enviado_por);
+CREATE INDEX exercicio_midia ON exercicio(midia_id);
+CREATE INDEX modelo_autor ON modelo_treino(criado_por);
+CREATE INDEX banner_imagem ON banner_home(imagem_id);
+CREATE INDEX secao_imagem ON secao_home(imagem_id);
+CREATE INDEX notificacao_autor ON notificacao(criada_por);

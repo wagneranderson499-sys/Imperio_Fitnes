@@ -1,0 +1,9 @@
+{
+  "environment": "ephemeral Docker PostgreSQL 17.7 on local macOS; not Debian VM",
+  "checks": [
+    "Seven migrations as NOINHERIT migrator SET ROLE owner; all tables owned by owner",
+    "Production-profile JAR boots as restricted fitness_app; bootstrap audited; session cookie Secure/HttpOnly",
+    "pg_dump, upload archive, SHA-256 verification and isolated pg_restore preserve data and files"
+  ],
+  "result": "PASS"
+}

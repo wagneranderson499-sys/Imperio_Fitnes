@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090b">
+  <title>Império Fitness Academia — Home demonstrativa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container top-inner">
+      <a href="#inicio" class="brand">
+        <img src="img/logo.png" alt="Logomarca Império Fitness">
+        <span>IMPÉRIO<small>FITNESS ACADEMIA</small></span>
+      </a>
+      <nav class="navlinks" id="nav" aria-label="Navegação principal">
+        <a href="#academia">A academia</a>
+        <a href="#planos">Planos</a>
+        <a href="#galeria">Galeria</a>
+        <a href="#contato">Contato</a>
+        <a href="login.html" class="nav-login">Entrar</a>
+        <a href="cadastro.html" class="btn btn-gold btn-small" data-cadastro>Matricule-se →</a>
+      </nav>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="inicio" class="hero">
+      <div class="container hero-content">
+        <div class="hero-copy reveal" id="heroBody">
+          <div class="eyebrow hero-kicker">IMPÉRIO ACADEMIA</div>
+          <h1 id="heroTitle">TREINE NO<br>SEU RITMO.<br>CONQUISTE<br>SEU IMPÉRIO.</h1>
+          <p id="heroDesc">Estrutura, orientação e um ambiente feito para você evoluir todos os dias.</p>
+          <div class="hero-buttons">
+            <a id="heroButton" class="btn btn-gold" href="#planos">Matricule-se agora →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="academia" class="section">
+      <div class="container grid2">
+        <div class="photo-frame reveal">
+          <img id="aboutImage" src="img/hero.jpg" alt="Fachada da Império Fitness Academia">
+          <span>CONHEÇA A NOSSA ESTRUTURA</span>
+        </div>
+        <div class="reveal">
+          <div class="eyebrow">A ACADEMIA</div>
+          <h2 id="aboutTitle">SOBRE A IMPÉRIO ACADEMIA</h2>
+          <p class="muted" id="aboutDesc"></p>
+          <div id="features"></div>
+          <div class="hours-panel">
+            <span class="eyebrow">HORÁRIOS DE FUNCIONAMENTO</span>
+            <p id="aboutHours"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="planos" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="eyebrow">PLANOS E MATRÍCULAS</div>
+          <h2>ESCOLHA SEU PLANO</h2>
+          <p class="muted">Escolha o plano ideal e faça sua matrícula online.</p>
+        </div>
+        <div class="plan-carousel">
+          <button class="carousel-arrow prev" type="button" aria-label="Plano anterior" data-scroll="-1">‹</button>
+          <div class="plans" id="plans"></div>
+          <button class="carousel-arrow next" type="button" aria-label="Próximo plano" data-scroll="1">›</button>
+        </div>
+        <p class="carousel-hint">Deslize para ver os planos disponíveis →</p>
+        <p class="notice notice-plans">Valores ilustrativos. Confira os valores e condições antes de contratar.</p>
+      </div>
+    </section>
+
+    <section id="galeria" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="eyebrow">GALERIA</div>
+          <h2>CONHEÇA O ESPAÇO</h2>
+          <p class="muted">Veja a fachada, os equipamentos e os ambientes de treino da Império Fitness.</p>
+        </div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+
+    <section id="contato" class="section section-alt">
+      <div class="container contact-layout">
+        <div class="reveal">
+          <div class="eyebrow">CONTATO</div>
+          <h2>FALE COM A GENTE</h2>
+          <div id="contactDetails"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="brand">
+          <img src="img/logo.png" alt="Logo Império Fitness">
+          <span>IMPÉRIO<small>FITNESS ACADEMIA</small></span>
+        </div>
+        <div class="muted footer-info" id="footerInfo"></div>
+      </div>
+      <p>© 2026 Império Academia · Protótipo demonstrativo · dados ilustrativos</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>

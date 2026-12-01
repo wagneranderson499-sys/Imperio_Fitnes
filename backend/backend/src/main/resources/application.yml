@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: imperio-fitness
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/imperio_fitness?currentSchema=fitness}
+    username: ${DB_USER:fitness_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 10000
+      connection-init-sql: SET search_path TO fitness
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: fitness
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    default-schema: fitness
+    schemas: fitness
+    clean-disabled: true
+  session:
+    timeout: 30m
+    jdbc:
+      initialize-schema: never
+      table-name: fitness.spring_session
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  address: ${HOST:127.0.0.1}
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: none
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      cookie:
+        name: FITNESS_SESSION
+        http-only: true
+        secure: ${COOKIE_SECURE:true}
+        same-site: lax
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-details: never
+springdoc:
+  api-docs.enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui.enabled: ${OPENAPI_ENABLED:false}
+app:
+  origin: ${PUBLIC_ORIGIN:https://localhost}
+  media-dir: ${MEDIA_DIR:./data/uploads}
+  terms-version: ${TERMS_VERSION:2026-11}
+  require-activation: ${REQUIRE_ACTIVATION:true}
+  training-approval: ${TRAINING_APPROVAL:true}
+  routine-default-days: ${ROUTINE_DEFAULT_DAYS:3}
+  zone: ${BUSINESS_ZONE:America/Belem}
+  mail-from: ${MAIL_FROM:}
+  absence-enabled: ${ABSENCE_ENABLED:false}
+  absence-thresholds: ${ABSENCE_THRESHOLDS:3,7,14}
+  demo-gate: false
+logging:
+  structured.format.console: logstash
+  level:
+    org.hibernate: WARN

@@ -1,0 +1,5 @@
+server.servlet.session.cookie.secure: false
+app.origin: ${PUBLIC_ORIGIN:http://localhost:5173}
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true

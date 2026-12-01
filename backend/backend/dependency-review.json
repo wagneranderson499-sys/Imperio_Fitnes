@@ -1,0 +1,18 @@
+{
+  "reviewedAt": "2026-11-17",
+  "scope": "Exact package/version; reassess whenever web rendering features or dependencies change",
+  "notApplicable": [
+    {
+      "purl": "pkg:maven/org.springframework/spring-webmvc@6.2.19?type=jar",
+      "id": "GHSA-j9f9-w8pj-32f8",
+      "reason": "REST JSON API has no SSE streams or fragment rendering. No SseEmitter, FragmentsRendering or view-returning controller is present.",
+      "source": "https://osv.dev/vulnerability/GHSA-j9f9-w8pj-32f8"
+    },
+    {
+      "purl": "pkg:maven/org.springframework/spring-webmvc@6.2.19?type=jar",
+      "id": "GHSA-pc63-qcmh-9cmg",
+      "reason": "REST JSON API has no XsltView, XSLT view resolver or wildcard view-rendering controller. Security denies unmatched routes.",
+      "source": "https://osv.dev/vulnerability/GHSA-pc63-qcmh-9cmg"
+    }
+  ]
+}

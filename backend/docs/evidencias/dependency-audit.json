@@ -1,0 +1,26 @@
+{
+  "consultedAt": "2026-11-17T19:24:47.479819+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "scope": "Maven runtime SBOM; excludes OS, JDK, build plugins and legacy Node",
+  "componentsQueried": 97,
+  "findings": [
+    {
+      "purl": "pkg:maven/org.springframework/spring-webmvc@6.2.19?type=jar",
+      "vulns": [
+        {
+          "id": "GHSA-j9f9-w8pj-32f8",
+          "modified": "2026-10-07T13:30:04.802772Z",
+          "assessment": "REST JSON API has no SSE streams or fragment rendering. No SseEmitter, FragmentsRendering or view-returning controller is present.",
+          "status": "NOT_APPLICABLE_TO_CURRENT_CODE"
+        },
+        {
+          "id": "GHSA-pc63-qcmh-9cmg",
+          "modified": "2026-10-05T23:30:04.884745Z",
+          "assessment": "REST JSON API has no XsltView, XSLT view resolver or wildcard view-rendering controller. Security denies unmatched routes.",
+          "status": "NOT_APPLICABLE_TO_CURRENT_CODE"
+        }
+      ]
+    }
+  ],
+  "unreviewedFindings": []
+}
