@@ -63,6 +63,11 @@ export function toSpring(content: Content): ContentDto {
 }
 
 export const initialContent: Content = {
-  banner: { titulo: 'Império Academia', descricao: '', texto_botao: 'Conheça os planos', destino: '#planos', ativo: false },
-  apresentacao: { titulo: 'Sobre a academia', descricao: '', diferenciais: [] },
+  banner: { titulo: 'TREINE NO SEU RITMO. CONQUISTE SEU IMPÉRIO.', descricao: 'Estrutura, orientação e um ambiente feito para você evoluir todos os dias.', texto_botao: 'Matricule-se agora', destino: '#planos', ativo: true },
+  apresentacao: { titulo: 'SOBRE A IMPÉRIO ACADEMIA', descricao: 'Um espaço pensado para quem leva o treino a sério e também para quem está começando. Aqui você encontra acolhimento, orientação e estrutura para alcançar seus objetivos.', diferenciais: [
+    {titulo:'Equipamentos',descricao:'Aparelhos e áreas para todos os tipos de treino.',ativo:true},
+    {titulo:'Profissionais',descricao:'Equipe pronta para orientar o seu treino.',ativo:true},
+    {titulo:'Ambiente',descricao:'Espaço organizado e confortável para treinar.',ativo:true}
+  ] },
+  contato: { whatsapp:'+559185855804',link_whatsapp:'https://wa.me/559185855804',instagram:'@imperiofitnesssco',link_instagram:'https://www.instagram.com/imperiofitnesssco/',endereco:'Tv. Quintino Bocaiúva, 12 - São Caetano de Odivelas, PA, 68775-000',horarios:'Seg a sex · 06h às 22h\nSáb · 08h às 14h',outros:'' }
 };
