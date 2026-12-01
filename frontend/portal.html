@@ -1634,7 +1634,7 @@
             <div class="card"><span class="tag gold"><i data-lucide="gift"></i> BENEFÍCIO</span>
               <h3 style="margin-top:12px">Seu mês de aniversário tem vantagens</h3>
               <p class="muted">Acompanhe os cupons e campanhas disponíveis para sua conta.</p><button
-                class="btn outline sm" onclick="navigate('beneficios')">Ver benefícios</button>
+                class="btn outline sm" onclick="navigate('plano')">Ver benefícios</button>
             </div>
             <div class="card"><span class="tag gray"><i data-lucide="bell"></i> NOVIDADES</span>
               <h3 style="margin-top:12px">Tudo em um só lugar</h3>
@@ -1895,7 +1895,7 @@
   </div>
   <div class="toast" id="toast"></div>
   <script type="module">
-import {api,list,identity,logout} from '/integracao/api.js';
+import {api,list,identity,logout} from './src/shared/api.js';
     const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['biblioteca', '<i data-lucide="play"></i>', 'Biblioteca'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
 
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1909,7 +1909,7 @@ function icons(){window.lucide?.createIcons()}
 function toggleMenu(){$('sidebar').classList.toggle('open');$('shade').classList.toggle('show')}
 function closeMenu(){$('sidebar').classList.remove('open');$('shade').classList.remove('show')}
 function renderNav(){$('nav').innerHTML=sections.map(([id,ico,name])=>'<button class="nav '+(current===id?'active':'')+'" onclick="navigate(\''+id+'\')"><span class="ico">'+ico+'</span>'+name+'</button>').join('');$('mobileBottom').innerHTML=[sections[0],sections[1],sections[3],sections[5],sections[7]].map(([id,ico,name])=>'<button onclick="navigate(\''+id+'\')">'+ico+esc(name)+'</button>').join('');icons()}
-function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));$('crumb').textContent=sections.find(x=>x[0]===id)?.[2]||'Início';renderNav();closeMenu();window.scrollTo(0,0);render()}
+function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));$('crumb').textContent=sections.find(x=>x[0]===id)?.[2]||'Início';renderNav();closeMenu();window.scrollTo(0,0);if(connected)render()}
 const row=(a,b)=>'<div class="mini-row"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong></div>';
 const card=(title,body)=>'<div class="card" style="margin-bottom:12px"><h3>'+esc(title)+'</h3>'+body+'</div>';
 const contract=()=>contracts.find(c=>['ATIVO','AGUARDANDO','SUSPENSO'].includes(c.status));
@@ -1921,8 +1921,8 @@ $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titul
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
 function renderLibrary(){const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
 async function refresh(){[profile,dashboard,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
-async function action(fn){try{await fn();await refresh();toast('Alteração registrada no servidor.')}catch(e){toast(e.message)}}
-function showBuilder(mode){selected.clear();$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>card(m.nome,'<button class="btn" onclick="useModel('+i+')">Usar modelo</button>')).join('')||'<p>Nenhum modelo disponível.</p>':'<input id="newWorkoutName" placeholder="Nome do treino">'+exercises.map((e,i)=>'<label class="mini-row">'+esc(e.nome)+'<input type="checkbox" onchange="chooseExercise('+i+',this.checked)"></label>').join('')+'<button class="btn" onclick="createWorkout()">Salvar ficha</button>'}
+async function action(fn){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}try{await fn();await refresh();toast('Alteração registrada no servidor.')}catch(e){toast(e.message)}}
+function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML='<p>Visualização: entre como aluno para criar ou selecionar treinos reais.</p>';return;}$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>card(m.nome,'<button class="btn" onclick="useModel('+i+')">Usar modelo</button>')).join('')||'<p>Nenhum modelo disponível.</p>':'<input id="newWorkoutName" placeholder="Nome do treino">'+exercises.map((e,i)=>'<label class="mini-row">'+esc(e.nome)+'<input type="checkbox" onchange="chooseExercise('+i+',this.checked)"></label>').join('')+'<button class="btn" onclick="createWorkout()">Salvar ficha</button>'}
 function chooseExercise(i,on){on?selected.add(i):selected.delete(i)}
 function createWorkout(){action(()=>put('/me/treinos',{nome:$('newWorkoutName').value,exercicios:[...selected].map((i,ordem)=>({exercicioId:exercises[i].id,diaTreino:'A',ordem,series:3,repeticoes:'12'}))}))}
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}
@@ -1934,8 +1934,10 @@ function addLoad(){action(()=>put('/me/cargas',{fichaExercicioId:$('loadExercise
 function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm))await put('/me/notificacoes/'+n.id+'/leitura',undefined)})}
 function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
 function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
-async function resetDemo(){await logout();location.href='/login.html'}
+async function resetDemo(){try{await logout()}finally{location.href='/login.html'}}
 Object.assign(window,{navigate,toggleMenu,closeMenu,openModal,closeModal,renderLibrary,showBuilder,chooseExercise,createWorkout,useModel,submitSheet,requestPlan,saveProfile,openGoalModal,addLoad,markRead,uploadPhoto,openAcademyWhatsApp,resetDemo});
-try{const u=await identity();if(u.papel==='ADMIN')throw Error('Use uma conta de aluno.');await refresh();renderNav();api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){document.querySelectorAll('.section').forEach(x=>x.hidden=true);$('inicio').hidden=false;$('inicio').innerHTML='<div class="card"><h2>Portal indisponível</h2><p>'+esc(e.message)+'</p><a class="btn" href="/login.html">Entrar</a></div>';toast(e.message)}
+renderNav();
+let connected=false;
+try{const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');await refresh();connected=true;api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){const notice=document.createElement('div');notice.className='alert';notice.textContent='Visualização do portal — dados ilustrativos. Entre com uma conta de aluno para carregar seus dados reais.'; $('inicio').prepend(notice);renderNav();}
 </script>
 </body></html>
