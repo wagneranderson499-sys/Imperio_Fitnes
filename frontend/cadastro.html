@@ -216,6 +216,14 @@
         function togglePassword(id, button) { const el = document.getElementById(id); const visible = el.type === 'password'; el.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar'; button.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha') }
         switchMode(['/login','/login.html'].includes(location.pathname) || new URLSearchParams(location.search).get('modo') === 'login' ? 'login' : initialMode);
     </script>
+<script>
+if(new URLSearchParams(location.search).get('real')!=='1'){
+ for(const [id,url] of [['form-login','/portal.html?demo=1'],['form-cadastro','/admin-home.html?demo=1']]){
+ const f=document.getElementById(id);f.noValidate=true;f.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();location.assign(url)},true);
+ }
+ const p=document.createElement('div');p.className='mt-5 text-center text-xs text-zinc-400';p.innerHTML='<span>Modo apresentação · dados fictícios</span><br><a class="inline-block mt-2 text-amber-400 underline" href="/admin-portal.html?demo=1">Admin do Portal</a> · <a class="underline" href="/login.html?real=1">Acesso real</a>';document.getElementById('painel-login').after(p);
+}
+</script>
 <script type="module">
 import {api,list,login} from './src/shared/api.js';
 const el=id=>document.getElementById(id);
