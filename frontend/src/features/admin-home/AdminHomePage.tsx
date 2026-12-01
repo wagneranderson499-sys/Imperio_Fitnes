@@ -106,7 +106,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           {menu ? 'Fechar menu' : 'Abrir menu'}
         </button>
         <div className={menu ? 'ah-menu ah-menu-open' : 'ah-menu'} id="ah-navigation">
-          <nav aria-label="Admin da Home">
+          <div className="ah-area-label">ÁREAS DO ADMIN</div><a className="ah-area-link active" href="/admin/home" aria-current="page">Admin da Home</a><a className="ah-area-link" href="/admin/portal">Admin do Portal</a><div className="ah-area-label">HOME PÚBLICA</div><nav aria-label="Admin da Home">
             {sectionIds.map(id => <a href={'#' + id} key={id} aria-current={section === id ? 'page' : undefined}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -115,7 +115,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
               }}>{sections[id]}</a>)}
           </nav>
           <div className="ah-sidebar-footer">
-            <a href="/portal.html">Visualizar Portal do Aluno ↗</a>
+            <a href="/" target="_blank" rel="noopener noreferrer">Visualizar Home pública ↗</a>
             {!demo && <button type="button" disabled={busy} onClick={() => {
               if (dirty) confirm('Sair da sessão?', 'As alterações não salvas serão descartadas.', model.logout);
               else model.logout();
@@ -173,6 +173,6 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
 function Brand() {
   return <div className="ah-brand">
     <img src="/logo.jpeg" alt="" width="52" height="52" />
-    <div><strong>IMPÉRIO <span>ACADEMIA</span></strong><small>Painel administrativo</small></div>
+    <div><strong>IMPÉRIO <span>FITNESS</span></strong><small>Painel administrativo</small></div>
   </div>;
 }
