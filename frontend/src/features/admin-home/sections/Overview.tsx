@@ -46,9 +46,7 @@ export function Identity({ content, update, confirm }: EditorProps) {
     </Card>
     <Card title="Identidade visual">
       <img className="ah-logo-sample" src="/logo.jpeg" alt="Logotipo da Império Academia" />
-      <HomePreview content={{ config_visual: colors, banner: {
-        ativo: true, titulo: 'Treine no seu ritmo.', descricao: 'Conquiste seu Império.', texto_botao: 'Conheça nossos planos',
-      } }} only="banner" />
+      <HomePreview content={content} />
     </Card>
   </div>;
 }
