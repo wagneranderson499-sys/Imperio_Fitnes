@@ -6,5 +6,5 @@ function App(){return <main><h1>IMPÉRIO ACADEMIA</h1><p>Base compartilhada — 
 const path = window.location.pathname.replace(/\/$/, '');
 const demo = import.meta.env.DEV && path === '/admin/home/demo';
 createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>{path === '/admin/home' || demo ? <AdminHomePage demo={demo} /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{path === '/admin/home' || path === '/admin-home.html' || demo ? <AdminHomePage demo={demo} /> : <App />}</React.StrictMode>,
 );
