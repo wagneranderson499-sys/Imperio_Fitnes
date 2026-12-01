@@ -888,3 +888,6 @@ h3 {
     transform: none;
   }
 }
+
+/* Identidade publicada pelo painel */
+.hero[hidden]{display:none!important}.section-alt{background:var(--panel)}.topbar{background:var(--bg)}.btn-ghost{background:var(--panel2);color:var(--text)}.menu-btn{color:var(--text)}
