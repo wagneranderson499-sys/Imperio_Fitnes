@@ -8,14 +8,14 @@ export function themeValue(theme: Fields | undefined, key: keyof typeof palette)
   return /^#[\da-f]{6}$/i.test(value) ? value : palette[key][1];
 }
 
-export function HomePreview({ content, only }: { content: Content; only?: 'banner' | 'apresentacao' | 'contato' }) {
+export function HomePreview({ content, only }: { content: Content; only?: 'banner' | 'apresentacao' | 'contato' | 'planos' | 'galeria' }) {
   const { banner = {}, apresentacao = {}, contato = {}, config_visual } = content;
   const style = Object.fromEntries(Object.keys(palette).map(key => [
     '--preview-' + key, themeValue(config_visual, key as keyof typeof palette),
   ])) as CSSProperties;
   const hasContent = only || Object.keys(content).length > 0;
-  const plans = only ? [] : orderedRecords(content.planos).filter(plan => plan.ativo === true);
-  const photos = only ? [] : orderedRecords(content.galeria).filter(photo => photo.visivel !== false);
+  const plans = only && only !== 'planos' ? [] : orderedRecords(content.planos).filter(plan => plan.ativo === true);
+  const photos = only && only !== 'galeria' ? [] : orderedRecords(content.galeria).filter(photo => photo.visivel !== false);
   const whatsapp = webUrl(contato.link_whatsapp);
   const instagram = webUrl(contato.link_instagram);
 
@@ -35,27 +35,27 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
     {(!only || only === 'apresentacao') && (only || Object.keys(apresentacao).length > 0) && <section>
       {imageUrl(apresentacao.imagem) && <Image value={apresentacao.imagem} alt="Imagem institucional" />}
       <small>A ACADEMIA</small>
-      <h3>{field(apresentacao.titulo)}</h3><p>{field(apresentacao.descricao)}</p>
+      <h3>{field(apresentacao.titulo) || "Título da apresentação"}</h3><p>{field(apresentacao.descricao)}</p>
       {records(apresentacao.diferenciais).filter(item => item.ativo !== false).map((item, index) => (
-        <div className="ah-preview-detail" key={field(item.id) || index}><strong>{field(item.titulo)}</strong><p>{field(item.descricao)}</p></div>
+        <div className="ah-preview-detail" key={field(item.id) || index}><small>{String(index+1).padStart(2,"0")} </small><strong>{field(item.titulo)}</strong><p>{field(item.descricao)}</p></div>
       ))}
       {Boolean(contato.horarios) && <p><strong>Horários de funcionamento</strong><br />{field(contato.horarios)}</p>}
     </section>}
-    {plans.length > 0 && <section>
-      <h3>Planos</h3>
-      <div className="ah-shortcuts">
-        {plans.map((plan, index) => <article className="ah-preview-detail" key={field(plan.id) || index}>
+    {(!only || only === 'planos') && (plans.length > 0 || only === 'planos') && <section>
+      <small>PLANOS E MATRÍCULAS</small><h3>ESCOLHA SEU PLANO</h3>{!plans.length && <p>Nenhum plano selecionado.</p>}
+      <div className="ah-preview-plans">
+        {plans.map((plan, index) => <article className={plan.destaque === true ? "ah-preview-detail ah-preview-plan featured" : "ah-preview-detail ah-preview-plan"} key={field(plan.id) || index}>
           {plan.destaque === true && <small>Destaque</small>}
           <h4>{field(plan.nome)}</h4><p>{field(plan.descricao)}</p>
-          <strong>R$ {field(plan.valor)} {field(plan.periodo)}</strong>
+          <strong>{Number(plan.valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"})} {({MENSAL:"/mês",TRIMESTRAL:"/trimestre",ANUAL:"/ano"} as Record<string,string>)[field(plan.periodo)] || field(plan.periodo)}</strong>
           {Array.isArray(plan.beneficios) && <ul>{plan.beneficios.map((item, i) => <li key={i}>{field(item)}</li>)}</ul>}
-          {plan.botao_ativo === true && <span className="ah-preview-cta">Matricule-se</span>}
+          <span className="ah-preview-cta">Matricule-se →</span>
         </article>)}
       </div>
     </section>}
-    {photos.length > 0 && <section>
-      <h3>Galeria de fotos</h3>
-      <div className="ah-shortcuts">
+    {(!only || only === "galeria") && (photos.length > 0 || only === "galeria") && <section>
+      <small>GALERIA</small><h3>CONHEÇA O ESPAÇO</h3>{!photos.length && <p>Nenhuma foto visível.</p>}
+      <div className="ah-preview-gallery">
         {photos.map((photo, index) => <figure key={field(photo.id) || index}>
           <Image value={photo.imagem} alt={field(photo.legenda) || 'Foto da academia'} />
           <figcaption>{field(photo.legenda)}</figcaption>
@@ -64,13 +64,13 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
     </section>}
     {(!only || only === 'contato') && (only || Object.keys(contato).length > 0) && <section>
       <small>CONTATO</small><h3>Fale com a gente</h3>
-      <p>{whatsapp
+      <div className="ah-preview-detail"><small>WHATSAPP</small><p>{whatsapp
         ? <a href={whatsapp.href} target="_blank" rel="noreferrer">{field(contato.whatsapp) || 'WhatsApp'}</a>
-        : field(contato.whatsapp)}</p>
-      <p>{instagram
+        : field(contato.whatsapp) || "Não informado"}</p><span className="ah-preview-cta">Abrir WhatsApp</span></div>
+      <div className="ah-preview-detail"><small>INSTAGRAM</small><p>{instagram
         ? <a href={instagram.href} target="_blank" rel="noreferrer">{field(contato.instagram) || 'Instagram'}</a>
-        : field(contato.instagram)}</p>
-      <p>{field(contato.endereco)}</p><p>{field(contato.outros)}</p>
+        : field(contato.instagram) || "Não informado"}</p><span className="ah-preview-cta">Abrir Instagram</span></div>
+      <div className="ah-preview-detail"><small>ENDEREÇO</small><p>{field(contato.endereco) || "Não informado"}</p><span className="ah-preview-cta">Abrir Google Maps</span></div><p>{field(contato.outros)}</p>
     </section>}
   </div>;
 }
