@@ -180,7 +180,7 @@
                     <div id="painel-login" role="tabpanel" aria-labelledby="tab-login" hidden>
                         <h2 class="text-4xl sm:text-5xl font-black uppercase">Bem-vindo <span class="text-amber-400">de
                                 volta.</span></h2>
-                        <p class="text-zinc-400 mt-2 mb-7 text-sm">Acesse sua conta para acompanhar sua matrícula.</p>
+                        <p class="text-zinc-400 mt-2 mb-7 text-sm">Acesse sua conta para entrar no sistema.</p>
                         <form id="form-login" method="post" action="/login" class="space-y-5">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                             <div><label for="login-email" class="block text-sm font-semibold mb-2">E-mail</label><input
@@ -194,7 +194,7 @@
                                         onclick="togglePassword('login-senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
                             </div>
-                            <label class="flex gap-2 text-sm"><input type="checkbox" id="admin"> Acesso administrativo</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
+                            <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
                                 MINHA CONTA →</button>
                         </form>
                     </div>
@@ -230,7 +230,7 @@ await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),ema
 register.reset();window.switchMode('login');msg('Solicitação recebida. Se a conta estiver habilitada, você poderá entrar.',true);
 })});
 const form=el('form-login');
-form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const admin=el('admin').checked;await login(el('login-email').value.trim(),el('login-senha').value,admin);location.assign(admin?'/admin/portal':'/portal.html')})});
+form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
 try{config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';const plans=await list('/public/planos');const select=el('planoId');select.replaceChildren(new Option('Selecione um plano',''));for(const p of plans)select.add(new Option(p.nome+' — R$ '+p.precoAtual,p.id));const chosen=new URLSearchParams(location.search).get('plano');if(plans.some(p=>p.id===chosen))select.value=chosen;if(!plans.length)msg('Nenhum plano disponível. Cadastre um plano público no administrativo.');}catch(e){msg(e.message)}
 </script>
 </body>
