@@ -33,7 +33,7 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
       </section>
     </>}
     {(!only || only === 'apresentacao') && (only || Object.keys(apresentacao).length > 0) && <section>
-      {imageUrl(apresentacao.imagem) && <Image value={apresentacao.imagem} alt="Imagem institucional" />}
+      <figure className="ah-preview-about-photo"><img src={imageUrl(apresentacao.imagem) || "/img/hero.jpg"} alt="Imagem institucional" /><figcaption>CONHEÇA A NOSSA ESTRUTURA</figcaption></figure>
       <small>A ACADEMIA</small>
       <h3>{field(apresentacao.titulo) || "Título da apresentação"}</h3><p>{field(apresentacao.descricao)}</p>
       {records(apresentacao.diferenciais).filter(item => item.ativo !== false).map((item, index) => (
