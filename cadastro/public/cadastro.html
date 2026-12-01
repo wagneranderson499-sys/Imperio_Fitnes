@@ -140,7 +140,7 @@
                         role="alert"
                         class="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                         E-mail ou senha inválidos. Tente novamente.</div>
-                    <div id="painel-cadastro" role="tabpanel" aria-labelledby="tab-cadastro">
+                    <div id="auth-message" role="status" class="mb-4 text-sm" hidden></div><div id="painel-cadastro" role="tabpanel" aria-labelledby="tab-cadastro">
                         <h2 class="text-4xl sm:text-5xl font-black uppercase">Crie sua <span
                                 class="text-amber-400">conta.</span></h2>
                         <p class="text-zinc-400 mt-2 mb-7 text-sm leading-6">Preencha seus dados para iniciar sua
@@ -165,15 +165,15 @@
                             </div>
                             <div><label for="senha" class="block text-sm font-semibold mb-2">Senha segura</label>
                                 <div class="relative"><input class="auth-field pr-20" id="senha" name="senha"
-                                        type="password" autocomplete="new-password" minlength="10" maxlength="72"
+                                        type="password" autocomplete="new-password" minlength="12" maxlength="64"
                                         required placeholder="Crie uma senha forte"><button type="button"
                                         class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400 hover:text-amber-200"
                                         onclick="togglePassword('senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
-                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 10 caracteres, com maiúscula,
+                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 12 caracteres, com maiúscula,
                                     minúscula, número e símbolo.</p>
                             </div>
-                            <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
+                            <div><label for="planoId">Plano</label><select class="auth-field" id="planoId" required></select></div><div><label for="confirmacaoSenha">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
                                 MINHA CONTA →</button>
                         </form>
                     </div>
@@ -181,7 +181,7 @@
                         <h2 class="text-4xl sm:text-5xl font-black uppercase">Bem-vindo <span class="text-amber-400">de
                                 volta.</span></h2>
                         <p class="text-zinc-400 mt-2 mb-7 text-sm">Acesse sua conta para acompanhar sua matrícula.</p>
-                        <form method="post" action="/login" class="space-y-5">
+                        <form id="form-login" method="post" action="/login" class="space-y-5">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                             <div><label for="login-email" class="block text-sm font-semibold mb-2">E-mail</label><input
                                     class="auth-field" id="login-email" name="username" type="email"
@@ -194,7 +194,7 @@
                                         onclick="togglePassword('login-senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
                             </div>
-                            <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
+                            <label class="flex gap-2 text-sm"><input type="checkbox" id="admin"> Acesso administrativo</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
                                 MINHA CONTA →</button>
                         </form>
                     </div>
@@ -214,18 +214,25 @@
             document.getElementById('tab-login').setAttribute('aria-selected', String(login));
         }
         function togglePassword(id, button) { const el = document.getElementById(id); const visible = el.type === 'password'; el.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar'; button.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha') }
-        document.getElementById('form-cadastro').addEventListener('submit', function (event) {
-            const name = document.getElementById('nome'), pass = document.getElementById('senha'), phone = document.getElementById('celular'), birth = document.getElementById('dataNascimento');
-            if (!name.value.trim().includes(' ')) { name.setCustomValidity('Informe nome e sobrenome.') } else { name.setCustomValidity('') }
-            const strong = pass.value.length >= 10 && /[A-ZÀ-Ý]/.test(pass.value) && /[a-zà-ÿ]/.test(pass.value) && /[0-9]/.test(pass.value) && /[^\p{L}\d\s]/u.test(pass.value);
-            pass.setCustomValidity(strong ? '' : 'Use 10 caracteres ou mais, com maiúscula, minúscula, número e símbolo.');
-            const digits = phone.value.replace(/\D/g, ''); phone.setCustomValidity(digits.length === 10 || digits.length === 11 ? '' : 'Informe celular com DDD (10 ou 11 dígitos).');
-            const today = new Date().toISOString().slice(0, 10); birth.setCustomValidity(birth.value && birth.value >= today ? 'Informe uma data anterior a hoje.' : '');
-            if (!this.checkValidity()) { event.preventDefault(); this.reportValidity() }
-        });
-        ['nome', 'senha', 'celular', 'dataNascimento'].forEach(id => document.getElementById(id).addEventListener('input', e => e.target.setCustomValidity('')));
-        switchMode(initialMode);
+        switchMode(location.pathname === '/login.html' || new URLSearchParams(location.search).get('modo') === 'login' ? 'login' : initialMode);
     </script>
+<script type="module">
+import {api,list,login} from '/integracao/api.js';
+const el=id=>document.getElementById(id);
+let config;
+function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent=t;m.style.color=ok?'#86efac':'#fca5a5';}
+async function submit(form,fn){const b=form.querySelector('button[type=submit]');b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}}
+const register=el('form-cadastro');
+register.addEventListener('submit',e=>{e.preventDefault();submit(register,async()=>{
+if(!config)throw Error('Configuração indisponível. Recarregue a página.');
+if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
+await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:el('planoId').value,senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
+register.reset();window.switchMode('login');msg('Solicitação recebida. Se a conta estiver habilitada, você poderá entrar.',true);
+})});
+const form=el('form-login');
+form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const admin=el('admin').checked;await login(el('login-email').value.trim(),el('login-senha').value,admin);location.assign(admin?'/admin/portal':'/portal.html')})});
+try{config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';const plans=await list('/public/planos');const select=el('planoId');select.replaceChildren(new Option('Selecione um plano',''));for(const p of plans)select.add(new Option(p.nome+' — R$ '+p.precoAtual,p.id));const chosen=new URLSearchParams(location.search).get('plano');if(plans.some(p=>p.id===chosen))select.value=chosen;if(!plans.length)msg('Nenhum plano disponível. Cadastre um plano público no administrativo.');}catch(e){msg(e.message)}
+</script>
 </body>
 
 </html>
