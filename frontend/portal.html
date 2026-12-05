@@ -1202,23 +1202,42 @@
   <link rel="preconnect" href="https://images.unsplash.com">
   <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <style id="workout-style">
-    .wk-card{border:1px solid var(--line,#333337);border-radius:16px;background:var(--panel,#151517);padding:18px;margin-bottom:16px}
+    .wk-card{border:1px solid var(--line,#333337);border-radius:18px;background:var(--panel,#151517);padding:20px;margin-bottom:16px}
     .wk-card.official{border-color:#ffc21a88}
-    .wk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-    .wk-head h2,.wk-head h3{margin:0}
-    .wk-sub{color:var(--muted,#a5a5aa);font-size:13px;margin:0 0 12px}
-    .wk-days{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
-    .wk-days button{border:1px solid var(--line,#333337);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer}
-    .wk-days button.on{background:#ffc21a;color:#14120a;border-color:#ffc21a}
-    .wk-ex{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line,#2b2b30)}
-    .wk-ex:first-child{border-top:0}
-    .wk-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffc21a22;color:#ffc21a;font-weight:800;font-size:13px}
-    .wk-ex strong{display:block}
-    .wk-meta{font-size:13px;color:var(--muted,#a5a5aa);margin-top:2px}
+    .wk-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+    .wk-head h2{margin:2px 0 0;text-transform:uppercase}
+    .wk-sub{color:var(--muted,#a5a5aa);font-size:13px;margin:2px 0 10px}
+    .wk-select{font-weight:800;margin:14px 0 10px}
+    .wk-daylist{display:grid;gap:10px}
+    .wk-day{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line,#2b2b30);background:var(--surface,#1d1d20);color:inherit;border-radius:14px;padding:12px 40px 12px 12px;cursor:pointer;font:inherit}
+    .wk-day:hover{border-color:#ffc21a}
+    .wk-thumb{flex:none;width:64px;height:64px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#2a2310,#0f0f11);border:1px solid #ffc21a55}
+    .wk-thumb b{font:800 30px/1 'Barlow Condensed',Impact,sans-serif;color:#ffc21a}
+    .wk-daybody{display:grid;gap:5px;min-width:0}
+    .wk-daybody strong{font-size:16px}
+    .wk-chips{display:flex;flex-wrap:wrap;gap:5px}
+    .wk-chip{font-size:11.5px;border:1px solid var(--line,#3a3a40);border-radius:999px;padding:2px 9px;color:var(--muted,#c7c7cc)}
+    .wk-meta{font-size:12px;color:var(--muted,#a5a5aa)}
+    .wk-badge{position:absolute;top:-8px;right:12px;background:#ffc21a;color:#14120a;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+    .wk-arrow{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--muted,#a5a5aa)}
+    .wk-back{background:none;border:0;color:#ffc21a;font-weight:800;cursor:pointer;padding:0;font:inherit;font-weight:800}
+    .wk-ex{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line,#2b2b30)}
+    .wk-ex.ok{opacity:.65}
+    .wk-exthumb{position:relative;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;background:var(--surface,#1d1d20);border:1px solid var(--line,#33333a);color:#ffc21a;text-decoration:none}
+    .wk-play{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:#ffc21a;color:#14120a;font-size:10px;display:grid;place-items:center;border:2px solid var(--panel,#151517)}
+    .wk-exbody strong{display:block;margin-bottom:4px}
+    .wk-stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--muted,#c7c7cc)}
+    .wk-stats span{display:inline-flex;align-items:center;gap:4px}
+    .wk-stats .lucide{width:14px;height:14px;color:#ffc21a}
     .wk-ex details{margin-top:6px;font-size:13px;color:var(--muted,#a5a5aa)}
-    .wk-ex details summary{cursor:pointer;color:inherit;font-weight:600}
-    .wk-video{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #ffc21a;color:#ffc21a;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;text-decoration:none}
-    .wk-video:hover{background:#ffc21a;color:#14120a}
+    .wk-ex details summary{cursor:pointer;font-weight:700;color:inherit}
+    .wk-ex details a{color:#ffc21a;font-weight:700}
+    .wk-check{width:34px;height:34px;border-radius:50%;border:2px solid #52525b;background:transparent;color:#14120a;font-weight:900;cursor:pointer}
+    .wk-check.on{background:#22c55e;border-color:#22c55e}
+    .wk-progress{height:8px;border-radius:999px;background:var(--surface,#1d1d20);overflow:hidden;margin:10px 0 4px}
+    .wk-progress span{display:block;height:100%;background:#ffc21a;transition:width .2s}
+    .wk-footer{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 0 4px;background:var(--panel,#151517);margin-top:6px}
+    .wk-footer .btn{flex:1}
     .wk-empty{border:1px dashed var(--line,#333337);border-radius:14px;padding:18px;color:var(--muted,#a5a5aa)}
     .lib-group{margin:14px 0 6px;font-size:12px;letter-spacing:.1em;font-weight:800;color:#ffc21a;text-transform:uppercase}
     .lib-item{border:1px solid var(--line,#2b2b30);border-radius:12px;padding:12px;margin:8px 0}
@@ -1230,7 +1249,10 @@
     .lib-item.on .lib-opts{display:flex}
     .lib-opts label{font-size:12px;color:var(--muted,#a5a5aa);display:grid;gap:3px}
     .lib-opts select,.lib-opts input{width:90px}
-    @media(max-width:560px){.wk-ex{grid-template-columns:28px 1fr}.wk-ex .wk-video{grid-column:2}}
+    .wk-video{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #ffc21a;color:#ffc21a;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;text-decoration:none}
+    body.is-busy .btn,body.is-busy .wk-day{pointer-events:none;opacity:.6}
+    body.is-busy{cursor:progress}
+    @media(max-width:560px){.wk-ex{grid-template-columns:50px 1fr auto}.wk-exthumb{width:50px;height:50px}}
   </style>
   <style id="plan-picker-style">
     .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:6px 0 18px}
@@ -1960,21 +1982,43 @@ function planSection(c){const pending=pendingEnrollment();
  if(pending){const p=plans.find(x=>x.id===pending.planoId);return '<div class="plan-welcome"><strong>Matrícula solicitada: '+esc(p?.nome||'plano escolhido')+'</strong>A academia vai confirmar a sua matrícula. Faça o pagamento na recepção e, assim que ele for registrado, seu plano fica ativo aqui no portal.</div>';}
  if(!plans.length)return card('Planos','<p>Nenhum plano disponível no momento. Fale com a recepção.</p>');
  return '<div class="plan-welcome"><strong>Bem-vindo(a) à Império Fitness!</strong>Para começar, escolha o plano que combina com a sua rotina.</div>'+planCards(null);}
-// ---------- Meus treinos ----------
-const wkDay={};
+// ---------- Meus treinos (lista de dias -> detalhe do dia -> treino em andamento) ----------
 const statusLabel={APROVADO:'Liberado',RASCUNHO:'Rascunho',PENDENTE:'Aguardando aprovação',REJEITADO:'Não aprovado'};
 const safeVideo=u=>/^https:\/\/\S+$/.test(u||'')?u:'';
-function workoutCard(w,official){const idx=sheets.indexOf(w);const list=(w.exercicios||[]).slice().sort((a,b)=>String(a.diaTreino).localeCompare(String(b.diaTreino))||a.ordem-b.ordem);
- const days=[...new Set(list.map(e=>e.diaTreino))];const day=days.includes(wkDay[w.id])?wkDay[w.id]:days[0];
- const tabs=days.length>1?'<div class="wk-days">'+days.map(d=>'<button class="'+(d===day?'on':'')+'" onclick="pickDay(\''+esc(w.id)+'\',\''+esc(d)+'\')">Treino '+esc(d)+'</button>').join('')+'</div>':'';
- const items=list.filter(e=>e.diaTreino===day).map((e,n)=>{const ex=exercises.find(x=>x.id===e.exercicioId)||{};const nome=e.nome||ex.nome||'Exercício';const grupo=e.grupoMuscular||ex.grupoMuscular||'';const instr=e.instrucoes||ex.instrucoes||'';const video=safeVideo(e.videoUrl||ex.videoUrl);
-  return '<div class="wk-ex"><span class="wk-n">'+(n+1)+'</span><div><strong>'+esc(nome)+'</strong><div class="wk-meta">'+esc(e.series)+' séries × '+esc(e.repeticoes)+(grupo?' · '+esc(grupo):'')+'</div>'+(instr?'<details><summary>Como executar</summary><p>'+esc(instr)+'</p></details>':'')+'</div>'+(video?'<a class="wk-video" href="'+esc(video)+'" target="_blank" rel="noopener noreferrer">▶ Ver como fazer</a>':'<span></span>')+'</div>'}).join('');
- return '<div class="wk-card'+(official?' official':'')+'"><div class="wk-head"><h3>'+esc(w.nome)+'</h3><span class="tag '+(w.status==='APROVADO'?'gold':'gray')+'">'+esc(statusLabel[w.status]||w.status)+'</span></div><p class="wk-sub">'+(official?'Preparado pela academia':'Criado por você')+(days.length?' · '+days.length+(days.length>1?' dias de treino':' dia de treino'):'')+'</p>'+tabs+(items||'<p class="muted">Nenhum exercício neste treino.</p>')+(w.status==='RASCUNHO'?'<button class="btn" style="margin-top:12px" onclick="submitSheet('+idx+')">Solicitar aprovação</button>':'')+'</div>'}
-window.pickDay=(id,d)=>{wkDay[id]=d;renderWorkouts()};
-function renderWorkouts(){const official=sheets.filter(w=>w.origem!=='ALUNO');const own=sheets.filter(w=>w.origem==='ALUNO');
- $('officialWorkouts').innerHTML='<h2 style="margin:0 0 12px">Treino da academia</h2>'+(official.map(w=>workoutCard(w,true)).join('')||'<div class="wk-empty">Seu treino aparece aqui assim que o seu plano for ativado. Enquanto isso, você pode montar um treino seu logo abaixo.</div>');
- $('routineList').innerHTML=own.length?'<h2 style="margin:0">Meus treinos personalizados</h2>'+own.map(w=>workoutCard(w,false)).join(''):'';
- if($('routineStatus'))$('routineStatus').textContent=official.some(w=>w.status==='APROVADO')?'Treino ativo':'Minha rotina';}
+const wkView={sheet:null,day:null,running:false,done:new Set()};
+const groupIcon=g=>({'Cardio':'heart-pulse','Abdômen':'target','Quadríceps':'footprints','Posterior de coxa':'footprints','Glúteos':'footprints','Panturrilha':'footprints'}[g]||'dumbbell');
+function exInfo(e){const ex=exercises.find(x=>x.id===e.exercicioId)||{};return {nome:e.nome||ex.nome||'Exercício',grupo:e.grupoMuscular||ex.grupoMuscular||'',instr:e.instrucoes||ex.instrucoes||'',video:safeVideo(e.videoUrl||ex.videoUrl)}}
+function sheetDays(w){const list=(w.exercicios||[]).slice().sort((a,b)=>String(a.diaTreino).localeCompare(String(b.diaTreino))||a.ordem-b.ordem);const days=[...new Set(list.map(e=>e.diaTreino))];return {list,days}}
+const lastDayKey=w=>'imperio-ultimo-dia-'+w.id;
+function currentDay(w,days){let last=null;try{last=localStorage.getItem(lastDayKey(w))}catch{}const i=days.indexOf(last);return days[i<0?0:(i+1)%days.length]}
+// Um só treino da academia: o mais recente liberado (ou o mais recente de todos, se nenhum estiver liberado).
+function officialSheet(){const off=sheets.filter(w=>w.origem!=='ALUNO');const order=(a,b)=>String(b.vigenciaInicio||'').localeCompare(String(a.vigenciaInicio||''))||String(b.id).localeCompare(String(a.id));return off.filter(w=>w.status==='APROVADO').sort(order)[0]||off.sort(order)[0]||null}
+function dayCards(w){const {list,days}=sheetDays(w);const atual=w.status==='APROVADO'?currentDay(w,days):null;
+ return '<div class="wk-daylist">'+days.map(d=>{const groups=[...new Set(list.filter(e=>e.diaTreino===d).map(e=>exInfo(e).grupo).filter(Boolean))];const n=list.filter(e=>e.diaTreino===d).length;
+  return '<button class="wk-day" onclick="openDay(\''+esc(w.id)+'\',\''+esc(d)+'\')"><span class="wk-thumb"><b>'+esc(d)+'</b></span><span class="wk-daybody"><strong>TREINO '+esc(d)+'</strong><span class="wk-chips">'+groups.map(g=>'<span class="wk-chip">'+esc(g)+'</span>').join('')+'</span><span class="wk-meta">'+n+' exercício'+(n>1?'s':'')+'</span></span>'+(d===atual?'<span class="wk-badge">Atual</span>':'')+'<span class="wk-arrow">›</span></button>'}).join('')+'</div>'}
+function workoutList(w,official){const {days}=sheetDays(w);const title=official&&days.length?'TREINO '+days.length+'X NA SEMANA':w.nome;
+ return '<div class="wk-card'+(official?' official':'')+'"><div class="wk-head"><div><div class="eyebrow">'+(official?'TREINO DA ACADEMIA':'CRIADO POR VOCÊ')+'</div><h2>'+esc(title)+'</h2>'+(official&&days.length?'<p class="wk-sub">'+esc(w.nome)+'</p>':'')+'</div><span class="tag '+(w.status==='APROVADO'?'gold':'gray')+'">'+esc(statusLabel[w.status]||w.status)+'</span></div>'+(days.length?'<p class="wk-select">Selecione seu treino</p>'+dayCards(w):'<p class="muted">Nenhum exercício neste treino.</p>')+(w.status==='RASCUNHO'?'<button class="btn" style="margin-top:12px" onclick="submitSheet('+sheets.indexOf(w)+')">Solicitar aprovação</button>':'')+'</div>'}
+function dayDetail(w,d){const {list}=sheetDays(w);const items=list.filter(e=>e.diaTreino===d);const running=wkView.running;const done=wkView.done;
+ const rows=items.map((e,n)=>{const x=exInfo(e);const carga=Number(e.cargaInicialKg)>0?'<span><i data-lucide="weight"></i>'+esc(e.cargaInicialKg)+' kg</span>':'';const desc=e.descansoSeg!=null?'<span><i data-lucide="timer"></i>'+esc(e.descansoSeg)+' s</span>':'';const ok=done.has(e.id);
+  return '<div class="wk-ex'+(ok?' ok':'')+'">'+(x.video?'<a class="wk-exthumb" href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer" title="Ver como fazer"><i data-lucide="'+groupIcon(x.grupo)+'"></i><span class="wk-play">▶</span></a>':'<span class="wk-exthumb"><i data-lucide="'+groupIcon(x.grupo)+'"></i></span>')+
+  '<div class="wk-exbody"><strong>'+esc(x.nome)+'</strong><div class="wk-chips">'+(x.grupo?'<span class="wk-chip">'+esc(x.grupo)+'</span>':'')+'</div><div class="wk-stats"><span><i data-lucide="layers"></i>'+esc(e.series)+' séries</span><span><i data-lucide="repeat"></i>'+esc(e.repeticoes)+'</span>'+carga+desc+'</div>'+(x.instr?'<details><summary>Como executar</summary><p>'+esc(x.instr)+'</p>'+(x.video?'<a href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer">▶ Ver vídeo</a>':'')+'</details>':'')+'</div>'+
+  (running?'<button class="wk-check'+(ok?' on':'')+'" onclick="toggleDone(\''+esc(e.id)+'\')" aria-label="Marcar '+esc(x.nome)+' como feito">'+(ok?'✓':'')+'</button>':'')+'</div>'}).join('');
+ const progress=running?'<div class="wk-progress"><span style="width:'+Math.round(done.size*100/Math.max(1,items.length))+'%"></span></div><p class="wk-sub">'+done.size+' de '+items.length+' exercícios feitos</p>':'';
+ const footer=w.status!=='APROVADO'?'':running?'<div class="wk-footer"><button class="btn outline" onclick="stopDay()">Cancelar</button><button class="btn" onclick="finishDay()">Concluir TREINO '+esc(d)+'</button></div>':'<div class="wk-footer"><button class="btn wk-start" onclick="startDay()">Iniciar TREINO '+esc(d)+'</button></div>';
+ return '<div class="wk-card"><button class="wk-back" onclick="closeDay()">← Voltar</button><h2 style="margin:6px 0 2px">TREINO '+esc(d)+'</h2><p class="wk-sub">'+esc(w.nome)+'</p>'+progress+(rows||'<p class="muted">Nenhum exercício neste dia.</p>')+footer+'</div>'}
+window.openDay=(id,d)=>{wkView.sheet=id;wkView.day=d;wkView.running=false;wkView.done=new Set();renderWorkouts();window.scrollTo(0,0)};
+window.closeDay=()=>{if(wkView.running&&wkView.done.size&&!confirm('Sair sem concluir o treino?'))return;wkView.sheet=null;wkView.day=null;wkView.running=false;renderWorkouts()};
+window.startDay=()=>{wkView.running=true;wkView.done=new Set();renderWorkouts()};
+window.stopDay=()=>{wkView.running=false;wkView.done=new Set();renderWorkouts()};
+window.toggleDone=id=>{wkView.done.has(id)?wkView.done.delete(id):wkView.done.add(id);renderWorkouts()};
+window.finishDay=()=>{const w=sheets.find(x=>x.id===wkView.sheet);const items=w?sheetDays(w).list.filter(e=>e.diaTreino===wkView.day):[];if(wkView.done.size<items.length&&!confirm('Ainda faltam '+(items.length-wkView.done.size)+' exercício(s). Concluir mesmo assim?'))return;try{localStorage.setItem(lastDayKey(w),wkView.day)}catch{}toast('TREINO '+wkView.day+' concluído! Bom trabalho.');wkView.sheet=null;wkView.day=null;wkView.running=false;wkView.done=new Set();renderWorkouts()};
+function renderWorkouts(){const official=officialSheet();const own=sheets.filter(w=>w.origem==='ALUNO');const open=wkView.sheet&&sheets.find(w=>w.id===wkView.sheet);
+ const head=document.querySelector('#treinos .heading');const builder=$('trainingBuilder');
+ if(open){if(head)head.style.display='none';if(builder)builder.style.display='none';$('officialWorkouts').innerHTML=dayDetail(open,wkView.day);$('routineList').innerHTML='';icons();return;}
+ if(head)head.style.display='';if(builder&&!builder.hidden)builder.style.display='';
+ $('officialWorkouts').innerHTML=official?workoutList(official,true):'<div class="wk-empty">Seu treino da academia aparece aqui assim que o seu plano for ativado. Enquanto isso, você pode montar um treino seu logo abaixo.</div>';
+ $('routineList').innerHTML=own.length?'<h2 style="margin:8px 0 0">Meus treinos personalizados</h2>'+own.map(w=>workoutList(w,false)).join(''):'';
+ if($('routineStatus'))$('routineStatus').textContent=official?.status==='APROVADO'?'Treino ativo':'Minha rotina';icons();}
 // ---------- Montar treino do zero (biblioteca por grupo muscular) ----------
 const picks=new Map();
 function libraryPicker(){const q=($('libSearch')?.value||'').toLowerCase();const groups={};exercises.forEach((e,i)=>{if(q&&!(e.nome+' '+e.grupoMuscular).toLowerCase().includes(q))return;(groups[e.grupoMuscular]=groups[e.grupoMuscular]||[]).push([e,i])});
@@ -1992,8 +2036,9 @@ $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titul
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
 function renderLibrary(){if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
 async function refresh(){[profile,dashboard,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
-async function action(fn){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}try{await fn();await refresh();toast('Alteração registrada no servidor.')}catch(e){toast(e.message)}}
-function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML=mode==='templates'?['ABC · Hipertrofia','AB · Iniciante','Full body'].map(n=>card(n,'<button class="btn" onclick="toast(\'Modelo demonstrativo selecionado.\')">Selecionar modelo</button>')).join(''):'<input class="search" placeholder="Nome do treino">'+demoExercises.map(e=>'<label class="mini-row">'+esc(e[0])+'<input type="checkbox"></label>').join('')+'<button class="btn" onclick="toast(\'Ficha ilustrativa: nenhuma gravação realizada.\')">Salvar ficha</button>';return;}picks.clear();$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>card(m.nome,(m.descricao?'<p class="muted">'+esc(m.descricao)+'</p>':'')+'<button class="btn" onclick="useModel('+i+')">Usar este modelo</button>')).join('')||'<p>Nenhum modelo disponível.</p>':'<label class="small-note">Nome do treino</label><input id="newWorkoutName" class="search" placeholder="Ex.: Meu treino de pernas" maxlength="160"><input id="libSearch" class="search" style="margin-top:10px" placeholder="Buscar exercício ou músculo (ex.: glúteos)" oninput="filterLibrary()"><p class="small-note">Marque os exercícios e escolha o dia (A, B, C…), as séries e as repetições. Toque em ▶ Vídeo para ver a execução.</p><div id="libList">'+libraryPicker()+'</div><div class="actions" style="position:sticky;bottom:0;background:var(--panel,#151517);padding:12px 0"><span class="muted" id="pickCount">0 selecionado(s)</span><button class="btn" onclick="createWorkout()">Salvar meu treino</button></div>'}
+let actionBusy=false;
+async function action(fn){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}if(actionBusy)return;actionBusy=true;document.body.classList.add('is-busy');toast('Salvando…');try{await fn();await refresh();toast('Alteração registrada no servidor.')}catch(e){toast(e.message)}finally{actionBusy=false;document.body.classList.remove('is-busy')}}
+function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML=mode==='templates'?['ABC · Hipertrofia','AB · Iniciante','Full body'].map(n=>card(n,'<button class="btn" onclick="toast(\'Modelo demonstrativo selecionado.\')">Selecionar modelo</button>')).join(''):'<input class="search" placeholder="Nome do treino">'+demoExercises.map(e=>'<label class="mini-row">'+esc(e[0])+'<input type="checkbox"></label>').join('')+'<button class="btn" onclick="toast(\'Ficha ilustrativa: nenhuma gravação realizada.\')">Salvar ficha</button>';return;}picks.clear();$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>{const has=sheets.some(w=>w.modeloId===m.id&&w.status==='APROVADO');return card(m.nome,(m.descricao?'<p class="muted">'+esc(m.descricao)+'</p>':'')+(has?'<button class="btn outline" disabled>Já está nos seus treinos</button>':'<button class="btn" onclick="useModel('+i+')">Usar este modelo</button>'))}).join('')||'<p>Nenhum modelo disponível.</p>':'<label class="small-note">Nome do treino</label><input id="newWorkoutName" class="search" placeholder="Ex.: Meu treino de pernas" maxlength="160"><input id="libSearch" class="search" style="margin-top:10px" placeholder="Buscar exercício ou músculo (ex.: glúteos)" oninput="filterLibrary()"><p class="small-note">Marque os exercícios e escolha o dia (A, B, C…), as séries e as repetições. Toque em ▶ Vídeo para ver a execução.</p><div id="libList">'+libraryPicker()+'</div><div class="actions" style="position:sticky;bottom:0;background:var(--panel,#151517);padding:12px 0"><span class="muted" id="pickCount">0 selecionado(s)</span><button class="btn" onclick="createWorkout()">Salvar meu treino</button></div>'}
 function chooseExercise(i,on){on?selected.add(i):selected.delete(i)}
 function createWorkout(){const nome=$('newWorkoutName').value.trim();if(!nome){toast('Dê um nome ao seu treino.');return;}if(!picks.size){toast('Escolha pelo menos um exercício.');return;}const list=[...picks.entries()].sort((a,b)=>a[1].dia.localeCompare(b[1].dia));action(()=>put('/me/treinos',{nome,exercicios:list.map(([i,p],ordem)=>({exercicioId:exercises[i].id,diaTreino:p.dia,ordem,series:Math.min(30,Math.max(1,Number(p.series)||3)),repeticoes:String(p.reps||'12').slice(0,40)}))}))}
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}

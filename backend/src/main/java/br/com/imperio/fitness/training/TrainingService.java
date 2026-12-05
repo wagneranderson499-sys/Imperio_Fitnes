@@ -171,6 +171,14 @@ public class TrainingService {
       sql.one(
           "SELECT id FROM modelo_treino WHERE id=? AND status='APROVADO' FOR SHARE",
           input.modeloId());
+      // Evita cópias: o aluno não adiciona de novo um modelo que já está em vigor na ficha dele.
+      if (!admin
+          && sql.count(
+                  "SELECT count(*) FROM ficha_treino WHERE aluno_id=? AND modelo_id=? AND status='APROVADO' AND (vigencia_fim IS NULL OR vigencia_fim>=?)",
+                  student,
+                  input.modeloId(),
+                  clock.today())
+              > 0) throw ApiException.conflict("Você já tem este treino em Meus treinos.");
       exercises =
           sql
               .list(
@@ -200,6 +208,11 @@ public class TrainingService {
             status,
             clock.today());
     insertPrescriptions(id, student, exercises);
+    if (input.modeloId() != null)
+      sql.update(
+          "UPDATE ficha_exercicio f SET descanso_seg=m.descanso_seg FROM modelo_exercicio m WHERE f.ficha_id=? AND m.modelo_id=? AND m.dia_treino=f.dia_treino AND m.ordem=f.ordem",
+          id,
+          input.modeloId());
     audit.record(actor.id(), "ficha_treino", id, "CRIAR", null, Map.of("status", status));
     return sheet(student, id);
   }

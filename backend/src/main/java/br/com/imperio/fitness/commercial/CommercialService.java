@@ -469,7 +469,7 @@ public class CommercialService {
             clock.today(),
             actor.id());
     sql.update(
-        "INSERT INTO ficha_exercicio(ficha_id,aluno_id,exercicio_id,dia_treino,ordem,series,repeticoes) SELECT ?,?,exercicio_id,dia_treino,ordem,series,repeticoes FROM modelo_exercicio WHERE modelo_id=?",
+        "INSERT INTO ficha_exercicio(ficha_id,aluno_id,exercicio_id,dia_treino,ordem,series,repeticoes,descanso_seg) SELECT ?,?,exercicio_id,dia_treino,ordem,series,repeticoes,descanso_seg FROM modelo_exercicio WHERE modelo_id=?",
         sheet,
         student,
         model);
