@@ -327,14 +327,16 @@ public class CommercialService {
             actor.id());
     if (input.valor().compareTo(balance) == 0) {
       sql.update("UPDATE cobranca SET status='PAGA' WHERE id=?", input.cobrancaId());
-      sql.update(
-          """
+      int activated =
+          sql.update(
+              """
           UPDATE contrato SET status='ATIVO' WHERE id=? AND status='AGUARDANDO'
           AND NOT EXISTS(SELECT 1 FROM cobranca WHERE contrato_id=? AND status='ABERTA' AND vencimento<=?)
           """,
-          contractId,
-          contractId,
-          clock.today());
+              contractId,
+              contractId,
+              clock.today());
+      if (activated == 1) assignDefaultTraining(actor, contractId);
     }
     audit.record(
         actor.id(),
@@ -433,5 +435,50 @@ public class CommercialService {
         "ALTERAR_STATUS",
         contract,
         Map.of("status", input.status(), "motivo", input.motivo()));
+  }
+
+  /**
+   * Quando o plano fica ativo, coloca em "Meus treinos" o treino padrão do plano (ex.: FULL =
+   * ABCDE, FLEX = ABC), já aprovado. Não faz nada se o plano não tiver treino padrão ou se o aluno
+   * já tiver um treino aprovado em vigor (ex.: atribuído pelo personal).
+   */
+  private void assignDefaultTraining(Actor actor, UUID contractId) {
+    var target =
+        sql.optional(
+            """
+            SELECT c.aluno_id, m.id AS modelo_id, m.nome AS modelo_nome
+            FROM contrato c JOIN plano p ON p.id=c.plano_id
+            JOIN modelo_treino m ON m.id=p.modelo_padrao_id AND m.status='APROVADO'
+            WHERE c.id=?
+            """,
+            contractId);
+    if (target.isEmpty()) return;
+    UUID student = (UUID) target.get().get("alunoId");
+    UUID model = (UUID) target.get().get("modeloId");
+    if (sql.count(
+            "SELECT count(*) FROM ficha_treino WHERE aluno_id=? AND status='APROVADO' AND (vigencia_fim IS NULL OR vigencia_fim>=?)",
+            student,
+            clock.today())
+        > 0) return;
+    UUID sheet =
+        sql.id(
+            "INSERT INTO ficha_treino(aluno_id,modelo_id,nome,origem,status,vigencia_inicio,revisada_por) VALUES(?,?,?,'MODELO','APROVADO',?,?) RETURNING id",
+            student,
+            model,
+            target.get().get("modeloNome"),
+            clock.today(),
+            actor.id());
+    sql.update(
+        "INSERT INTO ficha_exercicio(ficha_id,aluno_id,exercicio_id,dia_treino,ordem,series,repeticoes) SELECT ?,?,exercicio_id,dia_treino,ordem,series,repeticoes FROM modelo_exercicio WHERE modelo_id=?",
+        sheet,
+        student,
+        model);
+    audit.record(
+        actor.id(),
+        "ficha_treino",
+        sheet,
+        "ATRIBUIR_PADRAO",
+        null,
+        Map.of("modeloId", model, "contratoId", contractId));
   }
 }

@@ -1201,6 +1201,37 @@
   </style>
   <link rel="preconnect" href="https://images.unsplash.com">
   <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style id="workout-style">
+    .wk-card{border:1px solid var(--line,#333337);border-radius:16px;background:var(--panel,#151517);padding:18px;margin-bottom:16px}
+    .wk-card.official{border-color:#ffc21a88}
+    .wk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+    .wk-head h2,.wk-head h3{margin:0}
+    .wk-sub{color:var(--muted,#a5a5aa);font-size:13px;margin:0 0 12px}
+    .wk-days{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+    .wk-days button{border:1px solid var(--line,#333337);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer}
+    .wk-days button.on{background:#ffc21a;color:#14120a;border-color:#ffc21a}
+    .wk-ex{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line,#2b2b30)}
+    .wk-ex:first-child{border-top:0}
+    .wk-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffc21a22;color:#ffc21a;font-weight:800;font-size:13px}
+    .wk-ex strong{display:block}
+    .wk-meta{font-size:13px;color:var(--muted,#a5a5aa);margin-top:2px}
+    .wk-ex details{margin-top:6px;font-size:13px;color:var(--muted,#a5a5aa)}
+    .wk-ex details summary{cursor:pointer;color:inherit;font-weight:600}
+    .wk-video{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #ffc21a;color:#ffc21a;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;text-decoration:none}
+    .wk-video:hover{background:#ffc21a;color:#14120a}
+    .wk-empty{border:1px dashed var(--line,#333337);border-radius:14px;padding:18px;color:var(--muted,#a5a5aa)}
+    .lib-group{margin:14px 0 6px;font-size:12px;letter-spacing:.1em;font-weight:800;color:#ffc21a;text-transform:uppercase}
+    .lib-item{border:1px solid var(--line,#2b2b30);border-radius:12px;padding:12px;margin:8px 0}
+    .lib-item.on{border-color:#ffc21a}
+    .lib-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .lib-top label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1}
+    .lib-top input[type=checkbox]{margin-top:3px;width:18px;height:18px;accent-color:#ffc21a}
+    .lib-opts{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .lib-item.on .lib-opts{display:flex}
+    .lib-opts label{font-size:12px;color:var(--muted,#a5a5aa);display:grid;gap:3px}
+    .lib-opts select,.lib-opts input{width:90px}
+    @media(max-width:560px){.wk-ex{grid-template-columns:28px 1fr}.wk-ex .wk-video{grid-column:2}}
+  </style>
   <style id="plan-picker-style">
     .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:6px 0 18px}
     .plan-option{position:relative;border:1px solid var(--line,#333337);border-radius:16px;padding:20px;background:var(--panel,#151517)}
@@ -1664,16 +1695,7 @@
               <h1>Meus treinos</h1><span class="muted">Sua ficha preparada pelo instrutor da academia.</span>
             </div><span class="tag gray" id="routineStatus">Minha rotina</span>
           </div>
-          <div class="card" style="margin-bottom:18px;border-color:#6b5424">
-            <h2>Treinos atribuídos pela academia</h2>
-            <p class="muted" th:if="${#lists.isEmpty(treinosOficiais)}">Nenhum treino oficial atribuído ainda.</p>
-            <div th:each="t : ${treinosOficiais}" style="padding:14px 0;border-top:1px solid #3b3b40"><strong
-                th:text="${t.nome}">Modelo</strong><span class="tag gold" style="margin-left:10px"
-                th:text="${t.divisao}">ABC</span>
-              <pre style="white-space:pre-wrap;font:inherit;line-height:1.8;color:#d0d0d4"
-                th:text="${t.exercicios}">Exercícios</pre>
-            </div>
-          </div>
+          <div id="officialWorkouts" style="margin-bottom:18px"></div>
           <div id="routineList" class="grid"></div>
           <div class="extra-card" id="trainingBuilder">
             <div class="section-head" style="margin:0 0 12px">
@@ -1910,7 +1932,7 @@
   <div class="toast" id="toast"></div>
   <script type="module">
 import {api,list,identity,logout} from './src/shared/api.js';
-    const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['biblioteca', '<i data-lucide="play"></i>', 'Biblioteca'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
+    const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
 
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>Number(x||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -1922,7 +1944,7 @@ function closeModal(){$('modalBg').classList.remove('show')}
 function icons(){window.lucide?.createIcons()}
 function toggleMenu(){$('sidebar').classList.toggle('open');$('shade').classList.toggle('show')}
 function closeMenu(){$('sidebar').classList.remove('open');$('shade').classList.remove('show')}
-function renderNav(){$('nav').innerHTML=sections.map(([id,ico,name])=>'<button class="nav '+(current===id?'active':'')+'" onclick="navigate(\''+id+'\')"><span class="ico">'+ico+'</span>'+name+'</button>').join('');$('mobileBottom').innerHTML=[sections[0],sections[1],sections[3],sections[5],sections[7]].map(([id,ico,name])=>'<button onclick="navigate(\''+id+'\')">'+ico+esc(name)+'</button>').join('');icons()}
+function renderNav(){$('nav').innerHTML=sections.map(([id,ico,name])=>'<button class="nav '+(current===id?'active':'')+'" onclick="navigate(\''+id+'\')"><span class="ico">'+ico+'</span>'+name+'</button>').join('');$('mobileBottom').innerHTML=[sections[0],sections[1],sections[2],sections[4],sections[6]].map(([id,ico,name])=>'<button onclick="navigate(\''+id+'\')">'+ico+esc(name)+'</button>').join('');icons()}
 function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));$('crumb').textContent=sections.find(x=>x[0]===id)?.[2]||'Início';renderNav();closeMenu();window.scrollTo(0,0);if(connected)render()}
 const row=(a,b)=>'<div class="mini-row"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong></div>';
 const card=(title,body)=>'<div class="card" style="margin-bottom:12px"><h3>'+esc(title)+'</h3>'+body+'</div>';
@@ -1938,8 +1960,32 @@ function planSection(c){const pending=pendingEnrollment();
  if(pending){const p=plans.find(x=>x.id===pending.planoId);return '<div class="plan-welcome"><strong>Matrícula solicitada: '+esc(p?.nome||'plano escolhido')+'</strong>A academia vai confirmar a sua matrícula. Faça o pagamento na recepção e, assim que ele for registrado, seu plano fica ativo aqui no portal.</div>';}
  if(!plans.length)return card('Planos','<p>Nenhum plano disponível no momento. Fale com a recepção.</p>');
  return '<div class="plan-welcome"><strong>Bem-vindo(a) à Império Fitness!</strong>Para começar, escolha o plano que combina com a sua rotina.</div>'+planCards(null);}
+// ---------- Meus treinos ----------
+const wkDay={};
+const statusLabel={APROVADO:'Liberado',RASCUNHO:'Rascunho',PENDENTE:'Aguardando aprovação',REJEITADO:'Não aprovado'};
+const safeVideo=u=>/^https:\/\/\S+$/.test(u||'')?u:'';
+function workoutCard(w,official){const idx=sheets.indexOf(w);const list=(w.exercicios||[]).slice().sort((a,b)=>String(a.diaTreino).localeCompare(String(b.diaTreino))||a.ordem-b.ordem);
+ const days=[...new Set(list.map(e=>e.diaTreino))];const day=days.includes(wkDay[w.id])?wkDay[w.id]:days[0];
+ const tabs=days.length>1?'<div class="wk-days">'+days.map(d=>'<button class="'+(d===day?'on':'')+'" onclick="pickDay(\''+esc(w.id)+'\',\''+esc(d)+'\')">Treino '+esc(d)+'</button>').join('')+'</div>':'';
+ const items=list.filter(e=>e.diaTreino===day).map((e,n)=>{const ex=exercises.find(x=>x.id===e.exercicioId)||{};const nome=e.nome||ex.nome||'Exercício';const grupo=e.grupoMuscular||ex.grupoMuscular||'';const instr=e.instrucoes||ex.instrucoes||'';const video=safeVideo(e.videoUrl||ex.videoUrl);
+  return '<div class="wk-ex"><span class="wk-n">'+(n+1)+'</span><div><strong>'+esc(nome)+'</strong><div class="wk-meta">'+esc(e.series)+' séries × '+esc(e.repeticoes)+(grupo?' · '+esc(grupo):'')+'</div>'+(instr?'<details><summary>Como executar</summary><p>'+esc(instr)+'</p></details>':'')+'</div>'+(video?'<a class="wk-video" href="'+esc(video)+'" target="_blank" rel="noopener noreferrer">▶ Ver como fazer</a>':'<span></span>')+'</div>'}).join('');
+ return '<div class="wk-card'+(official?' official':'')+'"><div class="wk-head"><h3>'+esc(w.nome)+'</h3><span class="tag '+(w.status==='APROVADO'?'gold':'gray')+'">'+esc(statusLabel[w.status]||w.status)+'</span></div><p class="wk-sub">'+(official?'Preparado pela academia':'Criado por você')+(days.length?' · '+days.length+(days.length>1?' dias de treino':' dia de treino'):'')+'</p>'+tabs+(items||'<p class="muted">Nenhum exercício neste treino.</p>')+(w.status==='RASCUNHO'?'<button class="btn" style="margin-top:12px" onclick="submitSheet('+idx+')">Solicitar aprovação</button>':'')+'</div>'}
+window.pickDay=(id,d)=>{wkDay[id]=d;renderWorkouts()};
+function renderWorkouts(){const official=sheets.filter(w=>w.origem!=='ALUNO');const own=sheets.filter(w=>w.origem==='ALUNO');
+ $('officialWorkouts').innerHTML='<h2 style="margin:0 0 12px">Treino da academia</h2>'+(official.map(w=>workoutCard(w,true)).join('')||'<div class="wk-empty">Seu treino aparece aqui assim que o seu plano for ativado. Enquanto isso, você pode montar um treino seu logo abaixo.</div>');
+ $('routineList').innerHTML=own.length?'<h2 style="margin:0">Meus treinos personalizados</h2>'+own.map(w=>workoutCard(w,false)).join(''):'';
+ if($('routineStatus'))$('routineStatus').textContent=official.some(w=>w.status==='APROVADO')?'Treino ativo':'Minha rotina';}
+// ---------- Montar treino do zero (biblioteca por grupo muscular) ----------
+const picks=new Map();
+function libraryPicker(){const q=($('libSearch')?.value||'').toLowerCase();const groups={};exercises.forEach((e,i)=>{if(q&&!(e.nome+' '+e.grupoMuscular).toLowerCase().includes(q))return;(groups[e.grupoMuscular]=groups[e.grupoMuscular]||[]).push([e,i])});
+ return Object.keys(groups).sort().map(g=>'<div class="lib-group">'+esc(g)+'</div>'+groups[g].map(([e,i])=>{const p=picks.get(i);const video=safeVideo(e.videoUrl);
+  return '<div class="lib-item'+(p?' on':'')+'" id="lib-'+i+'"><div class="lib-top"><label><input type="checkbox" '+(p?'checked':'')+' onchange="pickExercise('+i+',this.checked)"><span><strong>'+esc(e.nome)+'</strong><span class="wk-meta" style="display:block">'+esc(e.instrucoes||'')+'</span></span></label>'+(video?'<a class="wk-video" href="'+esc(video)+'" target="_blank" rel="noopener noreferrer">▶ Vídeo</a>':'')+'</div>'+
+  '<div class="lib-opts"><label>Dia<select onchange="setPick('+i+',\'dia\',this.value)">'+['A','B','C','D','E'].map(d=>'<option'+((p?.dia||'A')===d?' selected':'')+'>'+d+'</option>').join('')+'</select></label><label>Séries<input type="number" min="1" max="30" value="'+(p?.series||3)+'" onchange="setPick('+i+',\'series\',this.value)"></label><label>Repetições<input value="'+esc(p?.reps||'12')+'" maxlength="40" onchange="setPick('+i+',\'reps\',this.value)"></label></div></div>'}).join('')).join('')||'<p class="muted">Nenhum exercício encontrado.</p>'}
+window.pickExercise=(i,on)=>{on?picks.set(i,picks.get(i)||{dia:'A',series:3,reps:'12'}):picks.delete(i);$('lib-'+i)?.classList.toggle('on',on);$('pickCount').textContent=picks.size+' selecionado(s)'};
+window.setPick=(i,k,v)=>{const p=picks.get(i);if(p)p[k]=k==='series'?Number(v):v};
+window.filterLibrary=()=>{$('libList').innerHTML=libraryPicker()};
 function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.presencasNoMes??0,heroCount:dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
-$('routineList').innerHTML=sheets.map(w=>card(w.nome,row('Situação',w.status)+(w.exercicios||[]).map(e=>row(e.nome||exercises.find(x=>x.id===e.exercicioId)?.nome,e.diaTreino+' · '+e.series+' séries · '+e.repeticoes)).join('')+(w.status==='RASCUNHO'?'<button class="btn" onclick="submitSheet('+sheets.indexOf(w)+')">Solicitar aprovação</button>':''))).join('')||'<p>Nenhum treino cadastrado.</p>';
+renderWorkouts();
 renderLibrary();$('goals').innerHTML=row('Meta mensal',profile.metaMensal??0)+row('Presenças registradas',dashboard.presencasNoMes??0);$('loadExercise').innerHTML=sheets.filter(w=>w.status==='APROVADO').flatMap(w=>w.exercicios||[]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>').join('');$('loadList').innerHTML=loads.map(l=>row(sheets.flatMap(w=>w.exercicios||[]).find(e=>e.id===l.fichaExercicioId)?.nome||'Exercício',l.cargaKg+' kg')).join('')||'<p>Nenhuma carga registrada.</p>';
 $('planDemoV4').innerHTML=planSection(c)+card('Matrículas',enrollments.map(m=>row(plans.find(p=>p.id===m.planoId)?.nome||'Plano',m.status)).join(''))+card('Cobranças',charges.map(b=>row(b.vencimento,money(b.saldo)+' · '+b.situacao)).join(''))+card('Pagamentos',payments.map(p=>row(p.forma,money(p.valor)+' · '+p.status)).join(''))+card('Solicitações',requests.map(r=>row(r.tipo,r.status)).join(''));
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
@@ -1947,9 +1993,9 @@ for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:pr
 function renderLibrary(){if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
 async function refresh(){[profile,dashboard,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
 async function action(fn){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}try{await fn();await refresh();toast('Alteração registrada no servidor.')}catch(e){toast(e.message)}}
-function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML=mode==='templates'?['ABC · Hipertrofia','AB · Iniciante','Full body'].map(n=>card(n,'<button class="btn" onclick="toast(\'Modelo demonstrativo selecionado.\')">Selecionar modelo</button>')).join(''):'<input class="search" placeholder="Nome do treino">'+demoExercises.map(e=>'<label class="mini-row">'+esc(e[0])+'<input type="checkbox"></label>').join('')+'<button class="btn" onclick="toast(\'Ficha ilustrativa: nenhuma gravação realizada.\')">Salvar ficha</button>';return;}$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>card(m.nome,'<button class="btn" onclick="useModel('+i+')">Usar modelo</button>')).join('')||'<p>Nenhum modelo disponível.</p>':'<input id="newWorkoutName" placeholder="Nome do treino">'+exercises.map((e,i)=>'<label class="mini-row">'+esc(e.nome)+'<input type="checkbox" onchange="chooseExercise('+i+',this.checked)"></label>').join('')+'<button class="btn" onclick="createWorkout()">Salvar ficha</button>'}
+function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML=mode==='templates'?['ABC · Hipertrofia','AB · Iniciante','Full body'].map(n=>card(n,'<button class="btn" onclick="toast(\'Modelo demonstrativo selecionado.\')">Selecionar modelo</button>')).join(''):'<input class="search" placeholder="Nome do treino">'+demoExercises.map(e=>'<label class="mini-row">'+esc(e[0])+'<input type="checkbox"></label>').join('')+'<button class="btn" onclick="toast(\'Ficha ilustrativa: nenhuma gravação realizada.\')">Salvar ficha</button>';return;}picks.clear();$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>card(m.nome,(m.descricao?'<p class="muted">'+esc(m.descricao)+'</p>':'')+'<button class="btn" onclick="useModel('+i+')">Usar este modelo</button>')).join('')||'<p>Nenhum modelo disponível.</p>':'<label class="small-note">Nome do treino</label><input id="newWorkoutName" class="search" placeholder="Ex.: Meu treino de pernas" maxlength="160"><input id="libSearch" class="search" style="margin-top:10px" placeholder="Buscar exercício ou músculo (ex.: glúteos)" oninput="filterLibrary()"><p class="small-note">Marque os exercícios e escolha o dia (A, B, C…), as séries e as repetições. Toque em ▶ Vídeo para ver a execução.</p><div id="libList">'+libraryPicker()+'</div><div class="actions" style="position:sticky;bottom:0;background:var(--panel,#151517);padding:12px 0"><span class="muted" id="pickCount">0 selecionado(s)</span><button class="btn" onclick="createWorkout()">Salvar meu treino</button></div>'}
 function chooseExercise(i,on){on?selected.add(i):selected.delete(i)}
-function createWorkout(){action(()=>put('/me/treinos',{nome:$('newWorkoutName').value,exercicios:[...selected].map((i,ordem)=>({exercicioId:exercises[i].id,diaTreino:'A',ordem,series:3,repeticoes:'12'}))}))}
+function createWorkout(){const nome=$('newWorkoutName').value.trim();if(!nome){toast('Dê um nome ao seu treino.');return;}if(!picks.size){toast('Escolha pelo menos um exercício.');return;}const list=[...picks.entries()].sort((a,b)=>a[1].dia.localeCompare(b[1].dia));action(()=>put('/me/treinos',{nome,exercicios:list.map(([i,p],ordem)=>({exercicioId:exercises[i].id,diaTreino:p.dia,ordem,series:Math.min(30,Math.max(1,Number(p.series)||3)),repeticoes:String(p.reps||'12').slice(0,40)}))}))}
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}
 function submitSheet(i){action(()=>put('/me/treinos/'+sheets[i].id+'/aprovacao',undefined))}
 function requestPlan(i){const c=contract();if(!c&&i>=0&&!confirm('Confirmar matrícula no '+plans[i].nome+' ('+money(plans[i].precoAtual)+periodLabel(plans[i].periodicidade)+')?'))return;const motivo=c?prompt('Motivo da solicitação:'):null;if(c&&!motivo)return;action(()=>c?put('/me/solicitacoes',{contratoId:c.id,tipo:i<0?'CANCELAMENTO':'TROCA',planoDestinoId:i<0?null:plans[i].id,motivo}):put('/me/matriculas',{planoId:plans[i].id}))}

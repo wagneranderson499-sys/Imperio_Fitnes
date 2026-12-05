@@ -27,6 +27,10 @@ public class TrainingService {
     this.clock = clock;
   }
 
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
+  }
+
   public SqlRepository.Page exercises(int page, int size) {
     return sql.page("SELECT * FROM exercicio WHERE ativo ORDER BY nome,id", page, size);
   }
@@ -38,21 +42,23 @@ public class TrainingService {
     if (id == null)
       id =
           sql.id(
-              "INSERT INTO exercicio(nome,grupo_muscular,instrucoes,midia_id,ativo) VALUES(?,?,?,?,?) RETURNING id",
+              "INSERT INTO exercicio(nome,grupo_muscular,instrucoes,midia_id,ativo,video_url) VALUES(?,?,?,?,?,?) RETURNING id",
               input.nome(),
               input.grupoMuscular(),
               input.instrucoes(),
               input.midiaId(),
-              input.ativo());
+              input.ativo(),
+              blankToNull(input.videoUrl()));
     else {
       sql.one("SELECT id FROM exercicio WHERE id=? FOR UPDATE", id);
       sql.update(
-          "UPDATE exercicio SET nome=?,grupo_muscular=?,instrucoes=?,midia_id=?,ativo=? WHERE id=?",
+          "UPDATE exercicio SET nome=?,grupo_muscular=?,instrucoes=?,midia_id=?,ativo=?,video_url=coalesce(?,video_url) WHERE id=?",
           input.nome(),
           input.grupoMuscular(),
           input.instrucoes(),
           input.midiaId(),
           input.ativo(),
+          blankToNull(input.videoUrl()),
           id);
     }
     audit.record(actor.id(), "exercicio", id, "SALVAR", null, Map.of("ativo", input.ativo()));
@@ -75,7 +81,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
+            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }
@@ -150,7 +156,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
+            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }

@@ -18,7 +18,9 @@ public final class TrainingDtos {
       @NotBlank @Size(max = 80) String grupoMuscular,
       @NotNull @Size(max = 2000) String instrucoes,
       UUID midiaId,
-      boolean ativo) {}
+      boolean ativo,
+      // Link do vídeo de execução (YouTube ou outro, sempre https). Opcional.
+      @Size(max = 500) @Pattern(regexp = "https://\\S+") String videoUrl) {}
 
   public record Prescription(
       @NotNull UUID exercicioId,
