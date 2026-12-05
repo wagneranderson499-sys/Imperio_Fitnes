@@ -4,31 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin do Portal | Império Fitness</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <title>Painel administrativo | Império Fitness</title>
 </head>
 
 <body>
-    <div class="layout">
-        <aside class="sidebar unified-sidebar">
-            <div class="ubrand">IMPÉRIO <b>FITNESS</b><small>PAINEL ADMINISTRATIVO</small></div>
-            <div class="ulabel">ÁREAS DO ADMIN</div><a class="uadmin" href="/admin/home">Admin da Home</a><a
-                class="uadmin uactive" href="#visao">Admin do Portal</a>
-            <nav class="usub" id="nav"></nav>
-            <div class="ufooter"><a href="/">Visualizar Home pública</a><button type="button" id="admin-logout">Sair</button></div>
-        </aside>
-        <main>
-            <div class="toplinks"><a href="/admin/home">Admin da Home</a><a class="current" href="#visao">Admin do
-                    Portal</a></div>
-            <div class="note">Carregando sessão administrativa…</div>
-            <div id="feedback" role="status" aria-live="polite"></div>
-            <div id="screen"></div>
-        </main>
-    </div>
-    <dialog class="modal" id="modal"></dialog>
-    <script type="module" src="/src/pages/admin-portal.js"></script>
+    <!-- Página única de administração: o mesmo painel de /admin/home, aberto na área do Portal. -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>

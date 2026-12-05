@@ -775,3 +775,7 @@ h2 { font-size:1.75rem; } h3 { font-size:1.45rem; }
 .field input,.field textarea,.field select,input,textarea,select{background:#fff;border-color:var(--line)}
 .btn:hover{background:#fff5d6}.btn.danger{color:#a32935;border-color:#e6b5ba}.pill{background:#eef0f3;border-color:var(--line)}.pill.warn,.feedback{color:#715300;background:#fff6d7}.alert a{color:#715300}
 @media(max-width:600px){.stats{grid-template-columns:1fr}}
+
+/* Página única de administração: o portal roda dentro do #root do React.
+   Anula a faixa de aviso antiga (body > div:first-child) e o tamanho de fonte global. */
+body > #root:first-child { padding: 0; background: transparent !important; color: inherit !important; border: 0 !important; font-size: inherit; font-weight: inherit; }

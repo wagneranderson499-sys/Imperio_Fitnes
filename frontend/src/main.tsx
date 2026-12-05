@@ -7,5 +7,5 @@ const path = window.location.pathname.replace(/\/$/, '');
 const demo = new URLSearchParams(window.location.search).get('demo') === '1';
 if (path === '/admin/home/demo' && !demo) window.location.replace('/admin/home');
 createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>{path === '/admin/home' || path === '/admin-home.html' || path === '/admin/home/demo' ? <AdminHomePage demo={demo} /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{['/admin/home', '/admin-home.html', '/admin/home/demo', '/admin/portal', '/admin-portal.html'].includes(path) ? <AdminHomePage demo={demo} /> : <App />}</React.StrictMode>,
 );

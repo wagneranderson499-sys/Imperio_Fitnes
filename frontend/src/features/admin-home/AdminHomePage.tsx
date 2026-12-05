@@ -1,6 +1,8 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { Card, Modal } from './components/Controls';
 import { HomePreview } from './components/HomePreview';
+import { PortalPanel, portalSectionIds, portalSections } from './components/PortalPanel';
+import type { PortalSection } from './components/PortalPanel';
 import { useAdminHome } from './hooks/useAdminHome';
 import { About, Banner, Contact } from './sections/ContentEditors';
 import { Gallery, Plans } from './sections/Lists';
@@ -11,15 +13,32 @@ import type { Content, Section } from './types';
 import './admin-home.css';
 
 type Confirmation = { title: string; message: string; action: () => void };
+type Area = 'home' | 'portal';
+type Route = { area: 'home'; section: Section } | { area: 'portal'; section: PortalSection };
 
-function currentSection(): Section {
-  return sectionIds.find(id => '#' + id === window.location.hash) ?? 'inicio';
+const PORTAL_PREFIX = 'portal-';
+
+/** Lê a área e a seção a partir do endereço: #banner (Home) ou #portal-treinos (Portal). */
+function currentRoute(): Route {
+  const hash = window.location.hash.slice(1);
+  if (hash.startsWith(PORTAL_PREFIX)) {
+    const id = hash.slice(PORTAL_PREFIX.length);
+    return { area: 'portal', section: portalSectionIds.find(p => p === id) ?? 'visao' };
+  }
+  const home = sectionIds.find(id => id === hash);
+  if (home) return { area: 'home', section: home };
+  if (/portal/.test(window.location.pathname)) return { area: 'portal', section: 'visao' };
+  return { area: 'home', section: 'inicio' };
 }
 
 export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
   const [service] = useState(() => demo ? createDemoService() : spring);
   const model = useAdminHome(service, demo);
-  const [section, setSection] = useState(currentSection);
+  const [initial] = useState(currentRoute);
+  const [area, setArea] = useState<Area>(initial.area);
+  const [section, setSection] = useState<Section>(initial.area === 'home' ? initial.section : 'inicio');
+  const [portalSection, setPortalSection] = useState<PortalSection>(initial.area === 'portal' ? initial.section : 'visao');
+  const [open, setOpen] = useState<Record<Area, boolean>>({ home: initial.area === 'home', portal: initial.area === 'portal' });
   const [menu, setMenu] = useState(false);
   const [preview, setPreview] = useState<Content | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -27,9 +46,19 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
   const moveFocus = useRef(false);
 
   useEffect(() => {
-    function readHash() { setSection(currentSection()); }
+    function readHash() {
+      const route = currentRoute();
+      setArea(route.area);
+      setOpen(current => ({ ...current, [route.area]: true }));
+      if (route.area === 'home') setSection(route.section);
+      else setPortalSection(route.section);
+    }
     window.addEventListener('hashchange', readHash);
-    return () => window.removeEventListener('hashchange', readHash);
+    window.addEventListener('popstate', readHash);
+    return () => {
+      window.removeEventListener('hashchange', readHash);
+      window.removeEventListener('popstate', readHash);
+    };
   }, []);
 
   useEffect(() => {
@@ -41,12 +70,21 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
 
   const confirm = (title: string, message: string, action: () => void) => setConfirmation({ title, message, action });
   const navigate = (id: Section) => {
-    moveFocus.current = id !== section;
+    moveFocus.current = id !== section || area !== 'home';
     window.history.pushState(null, '', '#' + id);
+    setArea('home');
     setSection(id);
     setMenu(false);
-    if (id === section) heading.current?.focus();
+    if (id === section && area === 'home') heading.current?.focus();
   };
+  // O script do Portal escuta "hashchange", então a troca de seção passa pelo hash.
+  const navigatePortal = (id: PortalSection) => {
+    setMenu(false);
+    const hash = '#' + PORTAL_PREFIX + id;
+    if (window.location.hash === hash) { setArea('portal'); return; }
+    window.location.hash = hash;
+  };
+  const toggleGroup = (group: Area) => setOpen(current => ({ ...current, [group]: !current[group] }));
 
   const { content, draft, published, dirty, busy } = model;
   const status = dirty ? 'Alterações não salvas' : draft.id ? 'Rascunho salvo' :
@@ -81,9 +119,9 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
   if (model.phase !== 'ready') return <div className="admin-home ah-entry">
     <main className="ah-entry-main">
       <Brand />
-      <h1>Admin da Home</h1>
+      <h1>Painel administrativo</h1>
       {model.error && <p className="ah-alert" role="alert">{model.error}</p>}
-      {model.phase === 'load' && <p role="status">Carregando a Admin Home…</p>}
+      {model.phase === 'load' && <p role="status">Carregando o painel…</p>}
       {model.phase === 'error' && <button className="ah-primary" type="button" onClick={() => void model.load()}>Tentar novamente</button>}
       {model.phase === 'login' && <p><a href="/login.html?modo=login">Entrar na conta</a></p>}
 
@@ -99,14 +137,36 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           {menu ? 'Fechar menu' : 'Abrir menu'}
         </button>
         <div className={menu ? 'ah-menu ah-menu-open' : 'ah-menu'} id="ah-navigation">
-          <div className="ah-area-label">ÁREAS DO ADMIN</div><a className="ah-area-link active" href="/admin/home" aria-current="page">Admin da Home</a><a className="ah-area-link" href="/admin/portal">Admin do Portal</a><div className="ah-area-label">HOME PÚBLICA</div><nav aria-label="Admin da Home">
-            {sectionIds.map(id => <a href={'#' + id} key={id} aria-current={section === id ? 'page' : undefined}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                navigate(id);
-              }}>{sections[id]}</a>)}
-          </nav>
+          <div className="ah-area-label">ÁREAS DO ADMIN</div>
+          <div className="ah-group">
+            <button type="button" className={'ah-group-toggle' + (area === 'home' ? ' ah-group-current' : '')}
+              aria-expanded={open.home} aria-controls="ah-nav-home" onClick={() => toggleGroup('home')}>
+              <span>Administrar a Home</span><span className="ah-chevron" aria-hidden="true">▾</span>
+            </button>
+            {open.home && <nav id="ah-nav-home" aria-label="Administrar a Home">
+              {sectionIds.map(id => <a href={'#' + id} key={id} aria-current={area === 'home' && section === id ? 'page' : undefined}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  navigate(id);
+                }}>{sections[id]}</a>)}
+            </nav>}
+          </div>
+          <div className="ah-group">
+            <button type="button" className={'ah-group-toggle' + (area === 'portal' ? ' ah-group-current' : '')}
+              aria-expanded={open.portal} aria-controls="ah-nav-portal" onClick={() => toggleGroup('portal')}>
+              <span>Administrar o Portal</span><span className="ah-chevron" aria-hidden="true">▾</span>
+            </button>
+            {open.portal && <nav id="ah-nav-portal" aria-label="Administrar o Portal">
+              {portalSectionIds.map(id => <a href={'#' + PORTAL_PREFIX + id} key={id}
+                aria-current={area === 'portal' && portalSection === id ? 'page' : undefined}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  navigatePortal(id);
+                }}>{portalSections[id]}</a>)}
+            </nav>}
+          </div>
           <div className="ah-sidebar-footer">
             <a href="/" target="_blank" rel="noopener noreferrer">Visualizar Home pública ↗</a>
             {!demo && <button type="button" disabled={busy} onClick={() => {
@@ -117,6 +177,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
         </div>
       </aside>
       <main className="ah-main" aria-busy={busy}>
+        <div className="ah-home-area" style={area === 'home' ? undefined : { display: 'none' }}>
         <header className="ah-header">
           <div><small>ADMIN DA HOME</small><h1 ref={heading} tabIndex={-1}>{sections[section]}</h1></div>
           <span className="ah-status" role="status">{status}</span>
@@ -143,6 +204,8 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
         </div>}
         {model.feedback && <p role="status" className="ah-feedback">{model.feedback}</p>}
         <fieldset className="ah-editor" disabled={busy} aria-label={sections[section]}>{panels[section]}</fieldset>
+        </div>
+        <PortalPanel active={area === 'portal'} />
       </main>
     </div>
     {preview && <Modal title="Prévia da Home" close={() => setPreview(null)}>

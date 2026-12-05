@@ -178,3 +178,23 @@
 .admin-home .ah-preview-hero .ah-preview-cta{margin-top:.5rem;background:var(--preview-gold);color:#14120a}
 
 .admin-home .ah-preview-plans{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,85%);overflow-x:auto;gap:12px;padding-bottom:8px}.admin-home .ah-preview-plan{border:1px solid var(--preview-border);padding:16px}.admin-home .ah-preview-plan.featured{border:2px solid var(--preview-gold)}.admin-home .ah-preview-plan strong{display:block;font-size:1.4rem;color:var(--preview-gold);margin:12px 0}.admin-home .ah-preview-plan ul{padding-left:18px;list-style:disc;margin-bottom:12px}.admin-home .ah-preview-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.admin-home .ah-preview-gallery .ah-image{aspect-ratio:4/3;object-fit:cover}.admin-home .ah-preview-gallery figcaption{font-size:12px;padding:6px;color:var(--preview-muted)}.admin-home .ah-grid> .ah-card:last-child{position:sticky;top:12px}@media(max-width:1050px){.admin-home .ah-grid> .ah-card:last-child{position:static}}
+
+/* Página única de administração: menu lateral em sanfona (Home e Portal) */
+.admin-home { font-size: 16px; }
+.admin-home .ah-sidebar .ah-group { margin: 6px 0; }
+.admin-home .ah-sidebar .ah-group-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  width: 100%; min-height: 44px; padding: .7rem .8rem; border-radius: 9px; text-align: left;
+  background: transparent; color: #f7f5ef; border: 1px solid #3a3c42; font-size: 14px; font-weight: 800;
+}
+.admin-home .ah-sidebar .ah-group-toggle:not(:disabled):hover { background: #24262a; border-color: #ffc21a; color: #fff; }
+.admin-home .ah-sidebar .ah-group-toggle.ah-group-current { border-color: #ffc21a; color: #ffc21a; }
+.admin-home .ah-sidebar .ah-chevron { color: #ffc21a; transition: transform .2s ease; }
+.admin-home .ah-sidebar .ah-group-toggle[aria-expanded="false"] .ah-chevron { transform: rotate(-90deg); }
+.admin-home .ah-sidebar .ah-group nav { margin: 6px 0 10px 12px; padding-left: 8px; border-left: 1px solid #3a3c42; }
+.admin-home .ah-sidebar .ah-group nav a { font-size: 13px; padding: .55rem .7rem; }
+@media (prefers-reduced-motion: reduce) { .admin-home .ah-sidebar .ah-chevron { transition: none; } }
+
+/* Área do Portal dentro da página única */
+.admin-home .ah-portal { font-size: 14px; }
+.admin-home .ah-portal .note { margin: 0 0 1rem; color: var(--ah-muted); font-size: 13px; }
