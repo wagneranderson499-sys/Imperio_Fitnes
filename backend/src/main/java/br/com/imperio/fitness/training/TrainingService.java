@@ -2,8 +2,12 @@ package br.com.imperio.fitness.training;
 
 import static br.com.imperio.fitness.shared.ApiException.require;
 
+import br.com.imperio.fitness.routine.RoutineService;
 import br.com.imperio.fitness.security.Actor;
 import br.com.imperio.fitness.shared.*;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -15,16 +19,19 @@ public class TrainingService {
   private final AuditService audit;
   private final boolean approval;
   private final BusinessClock clock;
+  private final RoutineService routines;
 
   public TrainingService(
       SqlRepository sql,
       AuditService audit,
       BusinessClock clock,
+      RoutineService routines,
       @Value("${app.training-approval}") boolean approval) {
     this.sql = sql;
     this.audit = audit;
     this.approval = approval;
     this.clock = clock;
+    this.routines = routines;
   }
 
   private static String blankToNull(String value) {
@@ -72,6 +79,97 @@ public class TrainingService {
             + " ORDER BY nome,id",
         page,
         size);
+  }
+
+  /** Tipos de treino que o aluno pode escolher: só os que cabem nos dias do plano dele. */
+  public SqlRepository.Page studentTemplates(UUID student, int page, int size) {
+    Integer limit = weeklyLimit(student);
+    return sql.page(
+        "SELECT * FROM modelo_treino WHERE status='APROVADO' AND (?::int IS NULL OR frequencia_semanal IS NULL OR frequencia_semanal<=?) ORDER BY nome,id",
+        page,
+        size,
+        limit,
+        limit);
+  }
+
+  /** Dias por semana do plano do aluno; null quando o plano é livre (todos os dias). */
+  public Integer weeklyLimit(UUID student) {
+    return sql.optional(
+            "SELECT limite_acessos_semana FROM contrato WHERE aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO') ORDER BY criado_em DESC LIMIT 1",
+            student)
+        .map(c -> (Number) c.get("limiteAcessosSemana"))
+        .map(Number::intValue)
+        .orElse(null);
+  }
+
+  /**
+   * Situação do treino na semana: dias do plano, treinos já feitos e se o treino de hoje está
+   * liberado. Plano com limite (ex.: FLEX, 3 dias) só libera nos dias escolhidos pelo aluno e até o
+   * limite da semana; plano livre libera todos os dias.
+   */
+  public Map<String, Object> week(UUID student) {
+    LocalDate today = clock.today();
+    LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    Integer limit = weeklyLimit(student);
+    List<Integer> days =
+        limit == null ? List.of() : ints(routines.get(student, today).get("diasEfetivos"));
+    var done =
+        sql.list(
+            "SELECT data,dia_treino,ficha_id FROM treino_realizado WHERE aluno_id=? AND data BETWEEN ? AND ? ORDER BY data",
+            student,
+            monday,
+            monday.plusDays(6));
+    boolean doneToday = done.stream().anyMatch(d -> today.equals(d.get("data")));
+    int weekday = today.getDayOfWeek().getValue() % 7;
+    String reason = null;
+    if (limit != null && !doneToday) {
+      if (days.isEmpty())
+        reason = "Escolha os seus " + limit + " dias de treino da semana para liberar o treino.";
+      else if (!days.contains(weekday)) reason = "Hoje não é um dos seus dias de treino.";
+      else if (done.size() >= limit)
+        reason =
+            "Você já fez os "
+                + limit
+                + " treinos desta semana. O próximo libera na segunda-feira.";
+    }
+    var result = new LinkedHashMap<String, Object>();
+    result.put("limiteSemana", limit);
+    result.put("diasTreino", days);
+    result.put("hoje", today);
+    result.put("diaSemanaHoje", weekday);
+    result.put("semanaInicio", monday);
+    result.put("realizados", done);
+    result.put("feitosNaSemana", done.size());
+    result.put("feitoHoje", doneToday);
+    result.put("liberadoHoje", reason == null);
+    result.put("motivo", reason);
+    return result;
+  }
+
+  /** Registra o treino concluído hoje. Respeita os dias e o limite semanal do plano. */
+  @Transactional
+  public Map<String, Object> complete(UUID student, TrainingDtos.Done input) {
+    sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    sql.one(
+        "SELECT id FROM ficha_treino WHERE id=? AND aluno_id=? AND status='APROVADO'",
+        input.fichaId(),
+        student);
+    var week = week(student);
+    if (!Boolean.TRUE.equals(week.get("liberadoHoje")))
+      throw new ApiException(409, (String) week.get("motivo"));
+    sql.update(
+        "INSERT INTO treino_realizado(aluno_id,ficha_id,dia_treino,data) VALUES(?,?,?,?) ON CONFLICT(aluno_id,data) DO UPDATE SET ficha_id=excluded.ficha_id,dia_treino=excluded.dia_treino,realizado_em=now()",
+        student,
+        input.fichaId(),
+        input.diaTreino(),
+        clock.today());
+    return week(student);
+  }
+
+  private static List<Integer> ints(Object value) {
+    if (value == null) return List.of();
+    List<?> list = value instanceof Object[] array ? Arrays.asList(array) : (List<?>) value;
+    return list.stream().map(v -> ((Number) v).intValue()).sorted().toList();
   }
 
   public Map<String, Object> template(UUID id, boolean admin) {
@@ -173,6 +271,22 @@ public class TrainingService {
       sql.one(
           "SELECT id FROM modelo_treino WHERE id=? AND status='APROVADO' FOR SHARE",
           input.modeloId());
+      // O tipo de treino precisa caber nos dias do plano (FLEX = 3 dias por semana).
+      if (!admin) {
+        Integer limit = weeklyLimit(student);
+        Object freq =
+            sql.one("SELECT frequencia_semanal FROM modelo_treino WHERE id=?", input.modeloId())
+                .get("frequenciaSemanal");
+        require(
+            limit == null || freq == null || ((Number) freq).intValue() <= limit,
+            "Esse treino é de "
+                + freq
+                + "x por semana e o seu plano libera "
+                + limit
+                + " dias. Escolha um treino de até "
+                + limit
+                + "x por semana.");
+      }
       // Sem cópias: se o aluno já tem esse tipo de treino, ele volta a ser o treino atual.
       if (!admin) {
         var existing =

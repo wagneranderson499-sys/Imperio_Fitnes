@@ -50,8 +50,21 @@ public class TrainingController {
 
   @GetMapping("/api/me/modelos")
   public SqlRepository.Page models(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-    return service.templates(false, page, size);
+      @AuthenticationPrincipal Actor a,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size) {
+    return service.studentTemplates(students.student(a), page, size);
+  }
+
+  @GetMapping("/api/me/treinos/semana")
+  public Map<String, Object> week(@AuthenticationPrincipal Actor a) {
+    return service.week(students.student(a));
+  }
+
+  @PostMapping("/api/me/treinos/realizados")
+  public Map<String, Object> done(
+      @AuthenticationPrincipal Actor a, @Valid @RequestBody TrainingDtos.Done b) {
+    return service.complete(students.student(a), b);
   }
 
   @GetMapping("/api/admin/modelos")

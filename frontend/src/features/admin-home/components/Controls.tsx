@@ -44,8 +44,8 @@ export function ImageInput({ label, upload }: { label: string; upload: (file: Fi
 
 export function OrderButtons({ index, length, move }: { index: number; length: number; move: (step: number) => void }) {
   return <>
-    <button type="button" aria-label="Mover para cima" disabled={index === 0} onClick={() => move(-1)}>↑</button>
-    <button type="button" aria-label="Mover para baixo" disabled={index === length - 1} onClick={() => move(1)}>↓</button>
+    <button type="button" aria-label="Mover para cima" disabled={index === 0} onClick={() => move(-1)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
+    <button type="button" aria-label="Mover para baixo" disabled={index === length - 1} onClick={() => move(1)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
   </>;
 }
 

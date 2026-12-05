@@ -448,8 +448,12 @@ h3 {
 .benefits li::before {
   margin-right: 10px;
   color: var(--gold);
-  content: "■";
-  font-size: 9px;
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  vertical-align: middle;
 }
 
 .plan .btn {

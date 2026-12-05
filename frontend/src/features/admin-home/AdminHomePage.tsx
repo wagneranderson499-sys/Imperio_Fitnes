@@ -141,7 +141,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           <div className="ah-group">
             <button type="button" className={'ah-group-toggle' + (area === 'home' ? ' ah-group-current' : '')}
               aria-expanded={open.home} aria-controls="ah-nav-home" onClick={() => toggleGroup('home')}>
-              <span>Administrar a Home</span><span className="ah-chevron" aria-hidden="true">▾</span>
+              <span>Administrar a Home</span><span className="ah-chevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>
             </button>
             {open.home && <nav id="ah-nav-home" aria-label="Administrar a Home">
               {sectionIds.map(id => <a href={'#' + id} key={id} aria-current={area === 'home' && section === id ? 'page' : undefined}
@@ -155,7 +155,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           <div className="ah-group">
             <button type="button" className={'ah-group-toggle' + (area === 'portal' ? ' ah-group-current' : '')}
               aria-expanded={open.portal} aria-controls="ah-nav-portal" onClick={() => toggleGroup('portal')}>
-              <span>Administrar o Portal</span><span className="ah-chevron" aria-hidden="true">▾</span>
+              <span>Administrar o Portal</span><span className="ah-chevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>
             </button>
             {open.portal && <nav id="ah-nav-portal" aria-label="Administrar o Portal">
               {portalSectionIds.map(id => <a href={'#' + PORTAL_PREFIX + id} key={id}
@@ -168,7 +168,7 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
             </nav>}
           </div>
           <div className="ah-sidebar-footer">
-            <a href="/" target="_blank" rel="noopener noreferrer">Visualizar Home pública ↗</a>
+            <a href="/" target="_blank" rel="noopener noreferrer">Visualizar Home pública</a>
             {!demo && <button type="button" disabled={busy} onClick={() => {
               if (dirty) confirm('Sair da sessão?', 'As alterações não salvas serão descartadas.', model.logout);
               else model.logout();

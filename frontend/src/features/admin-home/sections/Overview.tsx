@@ -20,7 +20,7 @@ export function Dashboard({ content, status, navigate }: { content: Content; sta
     </section>
     <Card title="Áreas de gerenciamento">
       <div className="ah-shortcuts ah-management">{sectionIds.filter(id => id !== 'inicio').map(id =>
-        <button key={id} type="button" onClick={() => navigate(id)}><span>{sections[id]}</span><span aria-hidden="true">→</span></button>
+        <button key={id} type="button" onClick={() => navigate(id)}><span>{sections[id]}</span><span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span></button>
       )}</div>
       <p className="ah-muted">{status}</p>
     </Card>
@@ -67,7 +67,7 @@ export function Publication({ draft, published, content, status, demo }: {
     </Card>
     <Card title={demo ? 'Versão publicada na simulação' : 'Versão publicada'}>
       {published.id ? <HomePreview content={published.conteudo} /> : <p className="ah-muted">Nenhuma versão publicada.</p>}
-      {!demo && published.id && <p><a href="/" target="_blank" rel="noreferrer">Abrir Home em outra aba ↗</a></p>}
+      {!demo && published.id && <p><a href="/" target="_blank" rel="noreferrer">Abrir Home em outra aba</a></p>}
     </Card>
   </div>;
 }

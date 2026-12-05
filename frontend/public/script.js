@@ -145,7 +145,7 @@ function renderBanner() {
   $('.hero').hidden = !banner.active;
   $('#heroTitle').textContent = banner.title;
   $('#heroDesc').textContent = banner.description;
-  $('#heroButton').textContent = `${banner.button} →`;
+  $('#heroButton').textContent = banner.button;
   $('#heroButton').href = /^#[\w-]+$/.test(banner.target) ? banner.target : /^\/cadastro-login\.html(?:\?plano=[0-9a-f-]{36})?$/i.test(banner.target) ? banner.target : /^\?plano=[0-9a-f-]{36}$/i.test(banner.target) ? '/cadastro.html'+banner.target : '#planos';
 
   const imageUrl = safeImageUrl(banner.image);
@@ -188,7 +188,7 @@ function renderPlans() {
         <p class="description">${safe(plan.description)}</p>
         <div class="price">R$ ${safe(plan.price)} <small>${safe(plan.period)}</small></div>
         <ul class="benefits">${benefits}</ul>
-        <a class="btn btn-gold" href="${CADASTRO_URL}?plano=${planId}">Matricule-se →</a>
+        <a class="btn btn-gold" href="${CADASTRO_URL}?plano=${planId}">Matricule-se</a>
       </article>
     `;
   }).join('') || '<p class="muted">Nenhum plano disponível no momento.</p>';
@@ -206,7 +206,7 @@ function renderGallery() {
       const imageUrl = safeImageUrl(item.image);
       const image = imageUrl
         ? `<img src="${safe(imageUrl)}" alt="${safe(item.caption)}" loading="lazy">`
-        : '<div class="gallery-placeholder" aria-hidden="true">✦</div>';
+        : '<div class="gallery-placeholder" aria-hidden="true"></div>';
       return `<div class="gallery-item">${image}<span>${safe(item.caption)}</span></div>`;
     }).join('');
 }

@@ -7,7 +7,6 @@ import br.com.imperio.fitness.shared.*;
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,17 +15,11 @@ public class RoutineService {
   private final SqlRepository sql;
   private final AuditService audit;
   private final BusinessClock clock;
-  private final int defaultDays;
 
-  public RoutineService(
-      SqlRepository sql,
-      AuditService audit,
-      BusinessClock clock,
-      @Value("${app.routine-default-days}") int defaultDays) {
+  public RoutineService(SqlRepository sql, AuditService audit, BusinessClock clock) {
     this.sql = sql;
     this.audit = audit;
     this.clock = clock;
-    this.defaultDays = defaultDays;
   }
 
   public Map<String, Object> get(UUID student, LocalDate date) {
@@ -132,7 +125,8 @@ public class RoutineService {
             "SELECT limite_acessos_semana FROM contrato WHERE aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO')",
             student);
     Object limit = contract.map(c -> c.get("limiteAcessosSemana")).orElse(null);
-    int required = limit == null ? defaultDays : ((Number) limit).intValue();
+    // Plano livre (sem limite) pode marcar quantos dias quiser; plano com limite marca exatamente N.
+    int required = limit == null ? days.size() : ((Number) limit).intValue();
     require(days.size() == required, "Selecione exatamente " + required + " dias.");
     return required;
   }

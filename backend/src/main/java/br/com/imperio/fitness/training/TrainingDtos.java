@@ -49,6 +49,9 @@ public final class TrainingDtos {
 
   public record Review(boolean aprovar, @NotBlank @Size(max = 500) String observacao) {}
 
+  public record Done(
+      @NotNull UUID fichaId, @NotBlank @Pattern(regexp = "[A-Z0-9]{1,10}") String diaTreino) {}
+
   public record Load(
       @NotNull UUID fichaExercicioId,
       @NotNull @DecimalMin("0") @Digits(integer = 5, fraction = 2) BigDecimal cargaKg,

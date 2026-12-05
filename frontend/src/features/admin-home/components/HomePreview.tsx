@@ -28,7 +28,7 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
           <small>IMPÉRIO ACADEMIA</small>
           <h3>{field(banner.titulo) || 'Título do banner'}</h3>
           <p>{field(banner.descricao) || (only === 'banner' ? 'A descrição aparecerá aqui.' : '')}</p>
-          {Boolean(banner.texto_botao) && <span className="ah-preview-cta">{field(banner.texto_botao)} →</span>}
+          {Boolean(banner.texto_botao) && <span className="ah-preview-cta">{field(banner.texto_botao)}</span>}
         </div>
       </section>
     </>}
@@ -49,7 +49,7 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
           <h4>{field(plan.nome)}</h4><p>{field(plan.descricao)}</p>
           <strong>{Number(plan.valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"})} {({MENSAL:"/mês",TRIMESTRAL:"/trimestre",ANUAL:"/ano"} as Record<string,string>)[field(plan.periodo)] || field(plan.periodo)}</strong>
           {Array.isArray(plan.beneficios) && <ul>{plan.beneficios.map((item, i) => <li key={i}>{field(item)}</li>)}</ul>}
-          <span className="ah-preview-cta">Matricule-se →</span>
+          <span className="ah-preview-cta">Matricule-se</span>
         </article>)}
       </div>
     </section>}
