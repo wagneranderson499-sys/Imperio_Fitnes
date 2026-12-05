@@ -83,7 +83,7 @@ public class MercadoPagoClient {
     methods.put("installments", 1);
     var body = new LinkedHashMap<String, Object>();
     body.put("items", List.of(item));
-    body.put("payer", Map.of("email", email));
+    if (email != null && !email.isBlank()) body.put("payer", Map.of("email", email));
     body.put("external_reference", externalReference);
     body.put("notification_url", notificationUrl);
     body.put("back_urls", Map.of("success", backUrl, "failure", backUrl, "pending", backUrl));

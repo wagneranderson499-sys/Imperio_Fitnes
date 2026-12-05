@@ -27,6 +27,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OnlinePaymentService {
   private static final Logger log = LoggerFactory.getLogger(OnlinePaymentService.class);
+  /**
+   * No modo de teste o Mercado Pago recusa quando o e-mail de quem paga é o da própria conta que
+   * recebe (caso comum quando o dono testa com a sua conta de aluno). Por isso, com credenciais de
+   * teste, o PIX usa o e-mail de teste do Mercado Pago e o cartão não preenche o e-mail.
+   */
+  private static final String SANDBOX_PAYER = "test@testuser.com";
+
   private static final String[] MESES = {
     "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
     "outubro", "novembro", "dezembro"
@@ -120,7 +127,7 @@ public class OnlinePaymentService {
             amount,
             description(bill),
             chargeId.toString(),
-            String.valueOf(bill.get("email")),
+            mp.sandbox() ? SANDBOX_PAYER : String.valueOf(bill.get("email")),
             firstName,
             notificationUrl);
     JsonNode data = payment.path("point_of_interaction").path("transaction_data");
@@ -161,7 +168,7 @@ public class OnlinePaymentService {
             amount,
             description(bill),
             chargeId.toString(),
-            String.valueOf(bill.get("email")),
+            mp.sandbox() ? null : String.valueOf(bill.get("email")),
             back,
             notificationUrl);
     String url = preference.path("init_point").asText("");
