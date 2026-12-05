@@ -122,9 +122,9 @@
       (async () => {
         try {
           await api('/auth/confirm-account', { method: 'POST', body: { token } });
-          el('titulo-confirmacao').innerHTML = 'Cadastro <em>confirmado!</em>';
-          el('texto-confirmacao').textContent = 'Sua conta está ativa. Levando você para o login…';
-          setTimeout(() => location.replace('/login.html?confirmado=1'), 1500);
+          // O login mostra o modal "E-mail confirmado!".
+          location.replace('/login.html?confirmado=1');
+          return;
         } catch (e) {
           el('titulo-confirmacao').innerHTML = 'Não foi possível <em>confirmar</em>';
           el('texto-confirmacao').textContent = (e.message || 'Este link já foi usado ou expirou.') + ' Se você já confirmou antes, é só entrar com seu e-mail e senha.';

@@ -75,6 +75,20 @@
             transform: translateY(-1px)
         }
 
+        .im-modal { border: 0; padding: 0; background: transparent; max-width: calc(100% - 32px); }
+        .im-modal::backdrop { background: #000c; backdrop-filter: blur(3px); }
+        .im-modal[open] .im-card { animation: im-pop .22s ease-out; }
+        @keyframes im-pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .im-modal[open] .im-card { animation: none; } }
+        .im-card { width: min(420px, 100%); background: linear-gradient(155deg, #1b1b1e, #111113); border: 1px solid #2a2a2e; border-top: 3px solid var(--gold); border-radius: 18px; padding: 30px 26px 24px; text-align: center; color: #f7f5ef; box-shadow: 0 30px 80px #000a; }
+        .im-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: #ffc21a1f; border: 1px solid #ffc21a66; color: var(--gold); }
+        .im-icon.ok { background: #22c55e1f; border-color: #22c55e66; color: #86efac; }
+        .im-card h3 { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 30px; line-height: 1.05; text-transform: uppercase; margin: 0 0 10px; }
+        .im-card p { color: #a1a1aa; font-size: 14px; line-height: 1.6; margin: 0 0 8px; }
+        .im-card .im-email { display: inline-block; margin: 6px 0 14px; padding: 6px 12px; border-radius: 999px; background: #1d1d20; border: 1px solid #3f3f46; color: #f7f5ef; font-weight: 700; font-size: 13px; word-break: break-all; }
+        .im-card .im-hint { font-size: 12px; color: #71717a; margin-top: 4px; }
+        .im-card button { margin-top: 18px; width: 100%; }
+
         .auth-panel {
             background: linear-gradient(155deg, #1b1b1e, #111113)
         }
@@ -205,6 +219,17 @@
             </section>
         </div>
     </main>
+
+    <dialog class="im-modal" id="im-modal" aria-labelledby="im-title">
+        <div class="im-card">
+            <div class="im-icon" id="im-icon" aria-hidden="true"></div>
+            <h3 id="im-title"></h3>
+            <p id="im-text"></p>
+            <span class="im-email" id="im-email" hidden></span>
+            <p class="im-hint" id="im-hint" hidden></p>
+            <button type="button" id="im-button" class="gold-button rounded-xl py-4 font-extrabold"></button>
+        </div>
+    </dialog>
     <script th:inline="javascript">
         const initialMode = /*[[${modo}]]*/ 'cadastro';
         function switchMode(mode) {
@@ -233,6 +258,8 @@ if(new URLSearchParams(location.search).get('demo')==='1'){
 import {api,list,login} from './src/shared/api.js';
 const el=id=>document.getElementById(id);
 let config;
+const ICONS={mail:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',ok:'<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'};
+function showModal({icon,title,text,email,hint,button,onClose}){const d=el('im-modal');el('im-icon').innerHTML=ICONS[icon]||'';el('im-icon').className='im-icon'+(icon==='ok'?' ok':'');el('im-title').textContent=title;el('im-text').textContent=text;el('im-email').hidden=!email;el('im-email').textContent=email||'';el('im-hint').hidden=!hint;el('im-hint').textContent=hint||'';el('im-button').textContent=button;el('im-button').onclick=()=>d.close();d.onclose=()=>{d.onclose=null;onClose?.()};d.showModal();el('im-button').focus();}
 function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent=t;m.style.color=ok?'#86efac':'#fca5a5';}
 async function submit(form,fn){const b=form.querySelector('button[type=submit]');const label=b.innerHTML;b.disabled=true;b.style.opacity='.75';b.style.cursor='progress';b.textContent=b.dataset.loading||'Aguarde…';el('auth-message').hidden=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false;b.style.opacity='';b.style.cursor='';b.innerHTML=label}}
 const register=el('form-cadastro');
@@ -240,7 +267,9 @@ register.addEventListener('submit',e=>{e.preventDefault();submit(register,async(
 if(!config)throw Error('Conectando ao servidor… aguarde alguns segundos e tente de novo.');
 if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
 await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:planoDaHome(),senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
-const cadastrado=el('email').value.trim();register.reset();window.switchMode('login');el('login-email').value=cadastrado;msg(config.ativacaoObrigatoria?'Quase lá! Enviamos um e-mail para '+cadastrado+'. Clique em "Confirmar meu cadastro" no e-mail e depois entre aqui com seu e-mail e senha. Não chegou? Confira o spam.':'Cadastro concluído! Entre com seu e-mail e senha.',true);
+const cadastrado=el('email').value.trim();register.reset();window.switchMode('login');el('login-email').value=cadastrado;
+if(config.ativacaoObrigatoria){showModal({icon:'mail',title:'Verifique seu e-mail',text:'Enviamos um link de confirmação para:',email:cadastrado,hint:'Abra o e-mail e clique em "Confirmar meu cadastro". Não chegou em alguns minutos? Confira a caixa de spam.',button:'Entendi',onClose:()=>el('login-senha').focus()});return;}
+msg(config.ativacaoObrigatoria?'Quase lá! Enviamos um e-mail para '+cadastrado+'. Clique em "Confirmar meu cadastro" no e-mail e depois entre aqui com seu e-mail e senha. Não chegou? Confira o spam.':'Cadastro concluído! Entre com seu e-mail e senha.',true);
 })});
 const form=el('form-login');
 form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
@@ -253,7 +282,7 @@ async function loadConfig(attempt=0){
  catch(e){config=undefined;if(attempt<24)setTimeout(()=>loadConfig(attempt+1),5000);else msg('Não foi possível conectar ao servidor agora. Recarregue a página em instantes.');}
 }
 loadConfig();
-if(new URLSearchParams(location.search).get('confirmado')==='1'){window.switchMode('login');msg('Cadastro confirmado! Agora é só entrar com seu e-mail e a senha que você criou.',true);el('login-email').focus();}
+if(new URLSearchParams(location.search).get('confirmado')==='1'){window.switchMode('login');history.replaceState(null,'',location.pathname);showModal({icon:'ok',title:'E-mail confirmado!',text:'Sua conta está ativa. Agora é só entrar com o seu e-mail e a senha que você criou no cadastro.',button:'Entrar agora',onClose:()=>el('login-email').focus()});}
 </script>
 </body>
 
