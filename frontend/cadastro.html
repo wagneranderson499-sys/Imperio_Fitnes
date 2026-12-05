@@ -75,6 +75,21 @@
             transform: translateY(-1px)
         }
 
+        .plan-card { position: relative; display: block; cursor: pointer; border: 1px solid #3f3f46; border-radius: 14px; background: #1d1d20; padding: 16px; transition: border-color .2s, transform .2s, background .2s; }
+        .plan-card:hover { border-color: #a1a1aa; transform: translateY(-1px); }
+        .plan-card input { position: absolute; opacity: 0; pointer-events: none; }
+        .plan-card:has(input:checked) { border-color: var(--gold); background: #2a2310; box-shadow: 0 0 0 1px var(--gold) inset; }
+        .plan-card:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .plan-card .plan-name { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: .02em; text-transform: uppercase; }
+        .plan-card .plan-price { font-weight: 800; font-size: 20px; color: var(--gold); margin-top: 2px; }
+        .plan-card .plan-price small { font-size: 12px; color: #a1a1aa; font-weight: 600; }
+        .plan-card ul { margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: #d4d4d8; }
+        .plan-card li::before { content: "✓ "; color: var(--gold); font-weight: 800; }
+        .plan-card .plan-badge { position: absolute; top: -9px; right: 12px; background: var(--gold); color: #14120a; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 3px 8px; border-radius: 999px; }
+        .plan-card .plan-check { position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #52525b; }
+        .plan-card:has(input:checked) .plan-check { border-color: var(--gold); background: radial-gradient(circle, var(--gold) 45%, transparent 50%); }
+        .plan-loading { font-size: 13px; color: #a1a1aa; padding: 14px; border: 1px dashed #3f3f46; border-radius: 12px; }
+
         .auth-panel {
             background: linear-gradient(155deg, #1b1b1e, #111113)
         }
@@ -148,6 +163,13 @@
                         <form method="post" action="/cadastro" class="space-y-4" id="form-cadastro">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                             <input type="hidden" name="plano" th:value="${plano}">
+                            <fieldset>
+                                <legend class="block text-sm font-semibold mb-3">Escolha seu plano</legend>
+                                <div id="plan-cards" class="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Planos">
+                                    <p class="plan-loading sm:col-span-2">Carregando planos…</p>
+                                </div>
+                                <input type="hidden" id="planoId">
+                            </fieldset>
                             <div><label for="nome" class="block text-sm font-semibold mb-2">Nome completo</label><input
                                     class="auth-field" id="nome" name="nome" type="text" autocomplete="name"
                                     minlength="3" maxlength="150" required placeholder="Seu nome e sobrenome"></div>
@@ -170,10 +192,10 @@
                                         class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400 hover:text-amber-200"
                                         onclick="togglePassword('senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
-                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 12 caracteres, com maiúscula,
-                                    minúscula, número e símbolo.</p>
+                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 12 caracteres. Dica: uma frase
+                                    fácil de lembrar é mais segura que uma palavra curta.</p>
                             </div>
-                            <div><label for="planoId">Plano</label><select class="auth-field" id="planoId" required></select></div><div><label for="confirmacaoSenha">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
+                            <div><label for="confirmacaoSenha" class="block text-sm font-semibold mb-2">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
                                 MINHA CONTA →</button>
                         </form>
                     </div>
@@ -237,14 +259,50 @@ function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent
 async function submit(form,fn){const b=form.querySelector('button[type=submit]');b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}}
 const register=el('form-cadastro');
 register.addEventListener('submit',e=>{e.preventDefault();submit(register,async()=>{
-if(!config)throw Error('Configuração indisponível. Recarregue a página.');
+if(!config)throw Error('Aguarde os planos carregarem e tente de novo.');
+if(!el('planoId').value)throw Error('Escolha um plano para continuar.');
 if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
 await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:el('planoId').value,senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
 register.reset();window.switchMode('login');msg(config.ativacaoObrigatoria?'Cadastro recebido! Enviamos um link de ativação para o seu e-mail. Abra o e-mail para criar sua senha e ativar a conta (confira também o spam).':'Cadastro recebido! Você já pode entrar com seu e-mail e senha.',true);
 })});
 const form=el('form-login');
 form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
-try{config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';const plans=await list('/public/planos');const select=el('planoId');select.replaceChildren(new Option('Selecione um plano',''));for(const p of plans)select.add(new Option(p.nome+' — R$ '+p.precoAtual,p.id));const chosen=new URLSearchParams(location.search).get('plano');if(plans.some(p=>p.id===chosen))select.value=chosen;if(!plans.length)msg('Nenhum plano disponível. Cadastre um plano público no administrativo.');}catch(e){msg(e.message)}
+// Planos em cartões. Se o servidor estiver "acordando" (plano grátis do Render), tenta de novo por até 2 minutos.
+const periodo=v=>({MENSAL:'/mês',TRIMESTRAL:'/trimestre',ANUAL:'/ano'}[v]||'');
+const preco=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function renderPlans(plans){
+ const box=el('plan-cards');box.replaceChildren();
+ if(!plans.length){box.innerHTML='<p class="plan-loading sm:col-span-2">Nenhum plano disponível no momento.</p>';return;}
+ const ordered=[...plans].sort((a,b)=>Number(b.precoAtual)-Number(a.precoAtual));
+ const top=Number(ordered[0].precoAtual);
+ const chosen=new URLSearchParams(location.search).get('plano');
+ for(const p of ordered){
+  const card=document.createElement('label');card.className='plan-card';
+  const radio=document.createElement('input');radio.type='radio';radio.name='plano-escolhido';radio.value=p.id;
+  radio.addEventListener('change',()=>{el('planoId').value=p.id;});
+  if(p.id===chosen){radio.checked=true;el('planoId').value=p.id;}
+  const check=document.createElement('span');check.className='plan-check';check.setAttribute('aria-hidden','true');
+  const name=document.createElement('div');name.className='plan-name';name.textContent=String(p.nome).replace(/^plano\s+mensal\s+/i,'');
+  const price=document.createElement('div');price.className='plan-price';price.textContent=preco(p.precoAtual)+' ';
+  const per=document.createElement('small');per.textContent=periodo(p.periodicidade);price.append(per);
+  const list=document.createElement('ul');
+  for(const b of (Array.isArray(p.beneficiosJson)?p.beneficiosJson:[]).slice(0,4)){const li=document.createElement('li');li.textContent=b;list.append(li);}
+  card.append(radio,check,name,price,list);
+  if(plans.length>1&&Number(p.precoAtual)===top){const badge=document.createElement('span');badge.className='plan-badge';badge.textContent='MAIS COMPLETO';card.append(badge);}
+  box.append(card);
+ }
+}
+async function loadPlans(attempt=0){
+ try{
+  config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';
+  renderPlans(await list('/public/planos'));
+ }catch(e){
+  config=undefined;
+  if(attempt<24){el('plan-cards').innerHTML='<p class="plan-loading sm:col-span-2">Conectando ao servidor… isso pode levar até 1 minuto na primeira visita.</p>';setTimeout(()=>loadPlans(attempt+1),5000);}
+  else{el('plan-cards').innerHTML='<p class="plan-loading sm:col-span-2">Não foi possível carregar os planos agora. Recarregue a página em instantes.</p>';}
+ }
+}
+loadPlans();
 </script>
 </body>
 
