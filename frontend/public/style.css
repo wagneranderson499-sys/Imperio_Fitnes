@@ -891,3 +891,9 @@ h3 {
 
 /* Identidade publicada pelo painel */
 .hero[hidden]{display:none!important}.section-alt{background:var(--panel)}.topbar{background:var(--bg)}.btn-ghost{background:var(--panel2);color:var(--text)}.menu-btn{color:var(--text)}
+
+/* Banner: conteúdo encostado à esquerda em telas largas (não centralizado no container) */
+@media (min-width: 761px) {
+  .hero-content { width: 100%; max-width: none; margin: 0; padding-left: clamp(36px, 5vw, 88px); padding-right: 24px; }
+  .hero-copy { margin-left: 0; }
+}
