@@ -81,7 +81,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
+            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }
@@ -139,7 +139,7 @@ public class TrainingService {
 
   public SqlRepository.Page sheets(UUID student, int page, int size) {
     return sql.page(
-        "SELECT * FROM ficha_treino WHERE (?::uuid IS NULL OR aluno_id=?) ORDER BY vigencia_inicio DESC,id",
+        "SELECT * FROM ficha_treino WHERE (?::uuid IS NULL OR aluno_id=?) ORDER BY criada_em DESC,id",
         page,
         size,
         student,
@@ -156,7 +156,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
+            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }
@@ -165,20 +165,30 @@ public class TrainingService {
   public Map<String, Object> createSheet(
       Actor actor, UUID student, TrainingDtos.Sheet input, boolean admin) {
     sql.one("SELECT id FROM aluno WHERE id=?", student);
+    // O aluno escolhe um dos tipos de treino da academia; montar ficha do zero é só para o admin.
+    if (!admin) require(input.modeloId() != null, "Escolha um dos tipos de treino da academia.");
     List<TrainingDtos.Prescription> exercises = input.exercicios();
     if (input.modeloId() != null) {
       require(exercises.isEmpty(), "Envie modelo ou exercícios, não ambos.");
       sql.one(
           "SELECT id FROM modelo_treino WHERE id=? AND status='APROVADO' FOR SHARE",
           input.modeloId());
-      // Evita cópias: o aluno não adiciona de novo um modelo que já está em vigor na ficha dele.
-      if (!admin
-          && sql.count(
-                  "SELECT count(*) FROM ficha_treino WHERE aluno_id=? AND modelo_id=? AND status='APROVADO' AND (vigencia_fim IS NULL OR vigencia_fim>=?)",
-                  student,
-                  input.modeloId(),
-                  clock.today())
-              > 0) throw ApiException.conflict("Você já tem este treino em Meus treinos.");
+      // Sem cópias: se o aluno já tem esse tipo de treino, ele volta a ser o treino atual.
+      if (!admin) {
+        var existing =
+            sql.optional(
+                "SELECT id FROM ficha_treino WHERE aluno_id=? AND modelo_id=? AND status='APROVADO' AND (vigencia_fim IS NULL OR vigencia_fim>=?) ORDER BY criada_em DESC LIMIT 1",
+                student,
+                input.modeloId(),
+                clock.today());
+        if (existing.isPresent()) {
+          UUID current = (UUID) existing.get().get("id");
+          sql.update("UPDATE ficha_treino SET criada_em=now() WHERE id=?", current);
+          audit.record(
+              actor.id(), "ficha_treino", current, "ESCOLHER_TIPO", null, Map.of("reativada", true));
+          return sheet(student, current);
+        }
+      }
       exercises =
           sql
               .list(
