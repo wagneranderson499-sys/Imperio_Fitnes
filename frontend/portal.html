@@ -1697,8 +1697,6 @@
       </header>
       <main class="content">
         <section class="section active" id="inicio">
-          <div th:if="${param.welcome}" class="alert" style="margin-bottom:20px">Conta criada com sucesso! Sua jornada
-            começa agora. Cada treino é uma oportunidade de evoluir. Estamos com você!</div>
           <div class="heading">
             <div>
               <div class="eyebrow">SEU ESPAÇO, SUA EVOLUÇÃO</div>
@@ -1727,23 +1725,8 @@
             </div>
             <div class="card stat">
               <div><span class="muted">Próxima mensalidade</span>
-                <div class="num" style="font-size:23px">20/12</div>
+                <div class="num" style="font-size:23px" id="statDue">Nenhuma</div>
               </div><span class="symbol"><i data-lucide="credit-card"></i></span>
-            </div>
-          </div>
-          <div class="section-head">
-            <h2>Para você</h2>
-          </div>
-          <div class="grid g2">
-            <div class="card"><span class="tag gold"><i data-lucide="gift"></i> BENEFÍCIO</span>
-              <h3 style="margin-top:12px">Seu mês de aniversário tem vantagens</h3>
-              <p class="muted">Acompanhe os cupons e campanhas disponíveis para sua conta.</p><button
-                class="btn outline sm" onclick="navigate('plano')">Ver benefícios</button>
-            </div>
-            <div class="card"><span class="tag gray"><i data-lucide="bell"></i> NOVIDADES</span>
-              <h3 style="margin-top:12px">Tudo em um só lugar</h3>
-              <p class="muted">Novos treinos, mensagens e lembretes de mensalidade.</p><button class="btn outline sm"
-                onclick="navigate('notificacoes')">Minhas notificações</button>
             </div>
           </div>
         </section>
@@ -1980,6 +1963,8 @@ import {api,list,identity,logout} from './src/shared/api.js';
     const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
 
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayMonth=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]:''};
+const fullDate=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
 const money=x=>Number(x||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let weekInfo=null,profile={},dashboard={},sheets=[],exercises=[],models=[],contracts=[],charges=[],payments=[],plans=[],notices=[],requests=[],enrollments=[],loads=[],current='inicio',contact='',selected=new Set();
 const put=(p,body,method='POST')=>api(p,{method,body});
@@ -2001,7 +1986,7 @@ function planCards(c){const ordered=plans.map((p,i)=>[p,i]).sort((a,b)=>Number(b
  return '<div class="plan-grid">'+ordered.map(([p,i])=>{const featured=plans.length>1&&Number(p.precoAtual)===top;const benefits=Array.isArray(p.beneficiosJson)?p.beneficiosJson:[];
   return '<div class="plan-option'+(featured?' featured':'')+'">'+(featured?'<span class="badge">MAIS COMPLETO</span>':'')+'<h3>'+esc(String(p.nome).replace(/^plano\s+mensal\s+/i,''))+'</h3><div class="price">'+money(p.precoAtual)+' <small>'+periodLabel(p.periodicidade)+'</small></div><ul>'+benefits.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul><button class="btn'+(featured?'':' outline')+'" onclick="requestPlan('+i+')">'+(c?'Solicitar troca para este plano':'Quero este plano')+'</button></div>'}).join('')+'</div>'}
 function planSection(c){const pending=pendingEnrollment();
- if(c)return card(c.planoNome||'Meu plano',row('Situação',c.status)+row('Próximo vencimento',dashboard.proximoVencimento||'—')+'<button class="btn danger" onclick="requestPlan(-1)">Solicitar cancelamento</button>')+card('Trocar de plano',planCards(c));
+ if(c)return card(c.planoNome||'Meu plano',row('Situação',c.status)+row('Próximo vencimento',fullDate(dashboard.proximoVencimento?.vencimento)||'Nenhuma cobrança em aberto')+'<button class="btn danger" onclick="requestPlan(-1)">Solicitar cancelamento</button>')+card('Trocar de plano',planCards(c));
  if(pending){const p=plans.find(x=>x.id===pending.planoId);return '<div class="plan-welcome"><strong>Matrícula solicitada: '+esc(p?.nome||'plano escolhido')+'</strong>A academia vai confirmar a sua matrícula. Faça o pagamento na recepção e, assim que ele for registrado, seu plano fica ativo aqui no portal.</div>';}
  if(!plans.length)return card('Planos','<p>Nenhum plano disponível no momento. Fale com a recepção.</p>');
  return '<div class="plan-welcome"><strong>Bem-vindo(a) à Império Fitness!</strong>Para começar, escolha o plano que combina com a sua rotina.</div>'+planCards(null);}
@@ -2104,7 +2089,7 @@ function renderWorkouts(){const w=officialSheet();const head=document.querySelec
  else if(wkView.mode==='exercise'&&w)html=viewExercise(w,wkView.day,wkView.ex);
  else {wkView.mode='list';html=viewList(w);}
  $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Escolha seu treino';icons();}
-function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.presencasNoMes??0,heroCount:dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
+function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.presencasNoMes??0,heroCount:dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',statDue:dayMonth(dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 renderWorkouts();
 renderLibrary();$('goals').innerHTML=row('Meta mensal',profile.metaMensal??0)+row('Presenças registradas',dashboard.presencasNoMes??0);$('loadExercise').innerHTML=sheets.filter(w=>w.status==='APROVADO').flatMap(w=>w.exercicios||[]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>').join('');$('loadList').innerHTML=loads.map(l=>row(sheets.flatMap(w=>w.exercicios||[]).find(e=>e.id===l.fichaExercicioId)?.nome||'Exercício',l.cargaKg+' kg')).join('')||'<p>Nenhuma carga registrada.</p>';
 $('planDemoV4').innerHTML=planSection(c)+card('Matrículas',enrollments.map(m=>row(plans.find(p=>p.id===m.planoId)?.nome||'Plano',m.status)).join(''))+card('Cobranças',charges.map(b=>row(b.vencimento,money(b.saldo)+' · '+b.situacao)).join(''))+card('Pagamentos',payments.map(p=>row(p.forma,money(p.valor)+' · '+p.status)).join(''))+card('Solicitações',requests.map(r=>row(r.tipo,r.status)).join(''));
