@@ -70,6 +70,15 @@ public class EmailJsSecurityDelivery implements SecurityDelivery {
                   + " senha e a sua conta estará ativa.",
               "Ativar minha conta",
               "48 horas");
+      case "CONFIRMACAO" ->
+          new Text(
+              "confirmacao",
+              "Confirme seu cadastro na Império Fitness",
+              "Bem-vindo(a) à Império Fitness!",
+              "Seu cadastro foi recebido. Para ativar a sua conta, é só confirmar o seu e-mail"
+                  + " clicando no botão abaixo. Depois, entre com o e-mail e a senha que você criou.",
+              "Confirmar meu cadastro",
+              "48 horas");
       case "RECUPERACAO" ->
           new Text(
               "recuperacao",

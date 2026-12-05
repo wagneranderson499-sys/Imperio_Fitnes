@@ -51,6 +51,13 @@ public class AuthController {
     return generic();
   }
 
+  @PostMapping("/confirm-account")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void confirmAccount(@Valid @RequestBody AuthDtos.Token input, HttpServletRequest request) {
+    limit(request, "token", "");
+    service.confirmAccount(input);
+  }
+
   @PostMapping("/confirm-email")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void confirmEmail(@Valid @RequestBody AuthDtos.Token input, HttpServletRequest request) {

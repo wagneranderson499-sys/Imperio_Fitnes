@@ -79,6 +79,7 @@ public class SecurityConfig {
                       "/api/auth/reset-password",
                       "/api/auth/activate",
                       "/api/auth/confirm-email",
+                      "/api/auth/confirm-account",
                       "/api/public/**",
                       "/actuator/health")
                   .permitAll();

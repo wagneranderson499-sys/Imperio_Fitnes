@@ -173,7 +173,7 @@
                                 <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 12 caracteres. Dica: uma frase
                                     fácil de lembrar é mais segura que uma palavra curta.</p>
                             </div>
-                            <div><label for="confirmacaoSenha" class="block text-sm font-semibold mb-2">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
+                            <div><label for="confirmacaoSenha" class="block text-sm font-semibold mb-2">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" data-loading="CRIANDO SUA CONTA…" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
                                 MINHA CONTA →</button>
                         </form>
                     </div>
@@ -194,7 +194,7 @@
                                         onclick="togglePassword('login-senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
                             </div>
-                            <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
+                            <button type="submit" data-loading="ENTRANDO…" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
                                 MINHA CONTA →</button>
                         </form>
                         <p class="mt-4 text-center text-sm"><a class="text-amber-400 underline hover:text-amber-200" href="/conta.html">Esqueci minha senha</a></p>
@@ -234,13 +234,13 @@ import {api,list,login} from './src/shared/api.js';
 const el=id=>document.getElementById(id);
 let config;
 function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent=t;m.style.color=ok?'#86efac':'#fca5a5';}
-async function submit(form,fn){const b=form.querySelector('button[type=submit]');b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}}
+async function submit(form,fn){const b=form.querySelector('button[type=submit]');const label=b.innerHTML;b.disabled=true;b.style.opacity='.75';b.style.cursor='progress';b.textContent=b.dataset.loading||'Aguarde…';el('auth-message').hidden=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false;b.style.opacity='';b.style.cursor='';b.innerHTML=label}}
 const register=el('form-cadastro');
 register.addEventListener('submit',e=>{e.preventDefault();submit(register,async()=>{
 if(!config)throw Error('Conectando ao servidor… aguarde alguns segundos e tente de novo.');
 if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
 await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:planoDaHome(),senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
-register.reset();window.switchMode('login');msg(config.ativacaoObrigatoria?'Cadastro recebido! Enviamos um link de ativação para o seu e-mail. Abra o e-mail para criar sua senha e ativar a conta (confira também o spam).':'Cadastro recebido! Você já pode entrar com seu e-mail e senha.',true);
+const cadastrado=el('email').value.trim();register.reset();window.switchMode('login');el('login-email').value=cadastrado;msg(config.ativacaoObrigatoria?'Quase lá! Enviamos um e-mail para '+cadastrado+'. Clique em "Confirmar meu cadastro" no e-mail e depois entre aqui com seu e-mail e senha. Não chegou? Confira o spam.':'Cadastro concluído! Entre com seu e-mail e senha.',true);
 })});
 const form=el('form-login');
 form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
@@ -253,6 +253,7 @@ async function loadConfig(attempt=0){
  catch(e){config=undefined;if(attempt<24)setTimeout(()=>loadConfig(attempt+1),5000);else msg('Não foi possível conectar ao servidor agora. Recarregue a página em instantes.');}
 }
 loadConfig();
+if(new URLSearchParams(location.search).get('confirmado')==='1'){window.switchMode('login');msg('Cadastro confirmado! Agora é só entrar com seu e-mail e a senha que você criou.',true);el('login-email').focus();}
 </script>
 </body>
 

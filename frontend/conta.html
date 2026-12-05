@@ -60,6 +60,13 @@
       </form>
     </section>
 
+    <!-- Confirmar cadastro (o aluno já escolheu a senha ao se cadastrar) -->
+    <section id="tela-confirmacao" hidden>
+      <h1 id="titulo-confirmacao">Confirmando seu <em>cadastro…</em></h1>
+      <p id="texto-confirmacao">Só um instante.</p>
+      <a class="btn" id="btn-confirmacao" href="/login.html" hidden>Ir para o login →</a>
+    </section>
+
     <!-- Confirmar troca de e-mail -->
     <section id="tela-email" hidden>
       <h1>Confirme seu <em>novo e-mail</em></h1>
@@ -92,7 +99,7 @@
     import { api } from './src/shared/api.js';
 
     const el = id => document.getElementById(id);
-    const show = id => { for (const s of ['tela-senha', 'tela-email', 'tela-esqueci', 'tela-ok']) el(s).hidden = s !== id; };
+    const show = id => { for (const s of ['tela-confirmacao', 'tela-senha', 'tela-email', 'tela-esqueci', 'tela-ok']) el(s).hidden = s !== id; };
     const msg = (text, ok = false) => { const m = el('msg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
     async function busy(button, fn) { button.disabled = true; msg(''); try { await fn(); } catch (e) { msg(e.message || 'Não foi possível concluir agora. Tente novamente.'); } finally { button.disabled = false; } }
 
@@ -109,7 +116,22 @@
       input.type = mostrar ? 'text' : 'password'; b.textContent = mostrar ? 'Ocultar' : 'Mostrar';
     });
 
-    if ((tipo === 'ativacao' || tipo === 'recuperacao') && tokenValido) {
+    if (tipo === 'confirmacao' && tokenValido) {
+      // Confirma sozinho e leva para o login (com aviso de conta confirmada).
+      show('tela-confirmacao');
+      (async () => {
+        try {
+          await api('/auth/confirm-account', { method: 'POST', body: { token } });
+          el('titulo-confirmacao').innerHTML = 'Cadastro <em>confirmado!</em>';
+          el('texto-confirmacao').textContent = 'Sua conta está ativa. Levando você para o login…';
+          setTimeout(() => location.replace('/login.html?confirmado=1'), 1500);
+        } catch (e) {
+          el('titulo-confirmacao').innerHTML = 'Não foi possível <em>confirmar</em>';
+          el('texto-confirmacao').textContent = (e.message || 'Este link já foi usado ou expirou.') + ' Se você já confirmou antes, é só entrar com seu e-mail e senha.';
+        }
+        el('btn-confirmacao').hidden = false;
+      })();
+    } else if ((tipo === 'ativacao' || tipo === 'recuperacao') && tokenValido) {
       if (tipo === 'recuperacao') {
         el('titulo-senha').innerHTML = 'Crie uma <em>nova senha</em>';
         el('texto-senha').textContent = 'Escolha a nova senha da sua conta. Depois disso, as sessões abertas em outros aparelhos são encerradas.';

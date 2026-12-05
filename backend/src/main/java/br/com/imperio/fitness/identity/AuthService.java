@@ -79,7 +79,8 @@ public class AuthService {
         "INSERT INTO consentimento(usuario_id,finalidade,versao,aceito) VALUES(?,'TERMOS',?,true)",
         user,
         terms);
-    if (activation) issue(user, normalizeEmail(input.email()), "ATIVACAO");
+    // A pessoa já escolheu a senha no cadastro: o e-mail só confirma a conta.
+    if (activation) issue(user, normalizeEmail(input.email()), "CONFIRMACAO");
   }
 
   @Transactional
@@ -166,7 +167,10 @@ public class AuthService {
         RateLimiter.hash(token),
         java.sql.Timestamp.from(
             Instant.now()
-                .plus(type.equals("ATIVACAO") ? Duration.ofHours(48) : Duration.ofMinutes(30))),
+                .plus(
+                    type.equals("ATIVACAO") || type.equals("CONFIRMACAO")
+                        ? Duration.ofHours(48)
+                        : Duration.ofMinutes(30))),
         destination);
     // Delivery after commit: no token can be sent for a rolled-back account.
     TransactionSynchronizationManager.registerSynchronization(
@@ -234,6 +238,27 @@ public class AuthService {
     String email = normalizeEmail(input.email());
     if (sql.count("SELECT count(*) FROM usuario WHERE email=?", email) > 0) return;
     issue(actor.id(), email, "EMAIL_CHANGE", email);
+  }
+
+  /** Confirma o cadastro feito pelo próprio aluno (sem trocar a senha que ele já escolheu). */
+  @Transactional
+  public void confirmAccount(AuthDtos.Token input) {
+    var token =
+        sql.optional(
+                "SELECT usuario_id FROM token_seguranca WHERE token_hash=? AND tipo='CONFIRMACAO'",
+                RateLimiter.hash(input.token()))
+            .orElseThrow(() -> new ApiException(400, "Link inválido ou expirado."));
+    UUID user = (UUID) token.get("usuarioId");
+    sql.one("SELECT id FROM usuario WHERE id=? FOR UPDATE", user);
+    int consumed =
+        sql.update(
+            "UPDATE token_seguranca SET usado_em=now() WHERE token_hash=? AND tipo='CONFIRMACAO' AND usado_em IS NULL AND expira_em>now()",
+            RateLimiter.hash(input.token()));
+    require(consumed == 1, "Este link já foi usado ou expirou.");
+    sql.update(
+        "UPDATE usuario SET ativo=true,email_verificado_em=now(),atualizado_em=now() WHERE id=?",
+        user);
+    audit.record(user, "usuario", user, "CONFIRMACAO", null, Map.of("emailVerificado", true));
   }
 
   @Transactional
