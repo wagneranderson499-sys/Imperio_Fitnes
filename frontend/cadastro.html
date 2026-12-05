@@ -197,6 +197,7 @@
                             <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
                                 MINHA CONTA →</button>
                         </form>
+                        <p class="mt-4 text-center text-sm"><a class="text-amber-400 underline hover:text-amber-200" href="/conta.html">Esqueci minha senha</a></p>
                     </div>
                     <p class="mt-8 text-center text-xs text-zinc-500">Seus dados são utilizados para o cadastro e
                         gerenciamento da sua matrícula.</p>
@@ -239,7 +240,7 @@ register.addEventListener('submit',e=>{e.preventDefault();submit(register,async(
 if(!config)throw Error('Configuração indisponível. Recarregue a página.');
 if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
 await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:el('planoId').value,senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
-register.reset();window.switchMode('login');msg('Solicitação recebida. Se a conta estiver habilitada, você poderá entrar.',true);
+register.reset();window.switchMode('login');msg(config.ativacaoObrigatoria?'Cadastro recebido! Enviamos um link de ativação para o seu e-mail. Abra o e-mail para criar sua senha e ativar a conta (confira também o spam).':'Cadastro recebido! Você já pode entrar com seu e-mail e senha.',true);
 })});
 const form=el('form-login');
 form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
