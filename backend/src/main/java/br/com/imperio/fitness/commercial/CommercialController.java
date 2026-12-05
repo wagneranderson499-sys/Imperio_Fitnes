@@ -14,18 +14,27 @@ public class CommercialController {
   private final CommercialService service;
   private final StudentService students;
   private final PlanAccess access;
+  private final OnlinePaymentService online;
 
   public CommercialController(
-      CommercialService service, StudentService students, PlanAccess access) {
+      CommercialService service,
+      StudentService students,
+      PlanAccess access,
+      OnlinePaymentService online) {
     this.service = service;
     this.students = students;
     this.access = access;
+    this.online = online;
   }
 
   /** Situação do plano do aluno: mensalidade em aberto, prazo de pagamento, bloqueio e pedidos. */
   @GetMapping("/api/me/plano")
   public Map<String, Object> myPlan(@AuthenticationPrincipal Actor a) {
-    return access.summary(students.student(a));
+    UUID student = students.student(a);
+    online.reconcile(student);
+    var summary = access.summary(student);
+    summary.put("pagamentoOnline", online.enabled());
+    return summary;
   }
 
   /** Troca de plano pelo aluno, liberada só quando o plano atual acabou. */

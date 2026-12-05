@@ -8,11 +8,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CommercialService {
+  private static final Logger log = LoggerFactory.getLogger(CommercialService.class);
   private final SqlRepository sql;
   private final AuditService audit;
   private final BusinessClock clock;
@@ -474,31 +477,82 @@ public class CommercialService {
         throw ApiException.conflict("Referência já utilizada com dados diferentes.");
       return p;
     }
+    UUID id =
+        applyPayment(
+            actor,
+            input.cobrancaId(),
+            input.valor(),
+            input.forma(),
+            input.referenciaExterna(),
+            "REGISTRO_ADMIN");
+    return sql.one("SELECT * FROM pagamento WHERE id=?", id);
+  }
+
+  /**
+   * Pagamento confirmado pelo Mercado Pago (PIX ou cartão). Registra na mensalidade do mesmo jeito
+   * que a recepção registra, uma única vez por pagamento. Se a mensalidade não estiver mais em
+   * aberto (por exemplo, já paga na recepção), só deixa o aviso no log para a academia conferir.
+   */
+  @Transactional
+  public void registerOnline(UUID chargeId, BigDecimal amount, String forma, String reference) {
+    sql.list("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", "pagamento:" + reference);
+    if (sql.count("SELECT count(*) FROM pagamento WHERE referencia_externa=?", reference) > 0)
+      return;
+    var bill =
+        sql.optional(
+            "SELECT b.status,u.id AS usuario_id FROM cobranca b JOIN contrato c ON c.id=b.contrato_id JOIN aluno a ON a.id=c.aluno_id JOIN usuario u ON u.id=a.usuario_id WHERE b.id=?",
+            chargeId);
+    if (bill.isEmpty()) return;
+    if (!"ABERTA".equals(bill.get().get("status"))) {
+      log.warn(
+          "event=pagamento_online_sem_mensalidade_aberta cobranca={} referencia={}",
+          chargeId,
+          reference);
+      return;
+    }
+    var payer = new Actor((UUID) bill.get().get("usuarioId"), "ALUNO", 0, 0);
+    try {
+      applyPayment(payer, chargeId, amount, forma, reference, "MERCADO_PAGO");
+    } catch (ApiException e) {
+      log.warn(
+          "event=pagamento_online_nao_aplicado cobranca={} referencia={} motivo={}",
+          chargeId,
+          reference,
+          e.getMessage());
+    }
+  }
+
+  private UUID applyPayment(
+      Actor actor,
+      UUID cobrancaId,
+      BigDecimal valor,
+      String forma,
+      String referencia,
+      String origem) {
     UUID contractId =
-        (UUID)
-            sql.one("SELECT contrato_id FROM cobranca WHERE id=?", input.cobrancaId())
-                .get("contratoId");
+        (UUID) sql.one("SELECT contrato_id FROM cobranca WHERE id=?", cobrancaId).get("contratoId");
     sql.one("SELECT id FROM contrato WHERE id=? FOR UPDATE", contractId);
-    var bill = sql.one("SELECT * FROM cobranca WHERE id=? FOR UPDATE", input.cobrancaId());
+    var bill = sql.one("SELECT * FROM cobranca WHERE id=? FOR UPDATE", cobrancaId);
     require(bill.get("status").equals("ABERTA"), "Cobrança não está aberta.");
     BigDecimal paid =
         (BigDecimal)
             sql.one(
                     "SELECT coalesce(sum(valor),0) AS total FROM pagamento WHERE cobranca_id=? AND status='CONFIRMADO'",
-                    input.cobrancaId())
+                    cobrancaId)
                 .get("total");
     BigDecimal balance = ((BigDecimal) bill.get("valor")).subtract(paid);
-    require(input.valor().compareTo(balance) <= 0, "Pagamento excede o saldo.");
+    require(valor.compareTo(balance) <= 0, "Pagamento excede o saldo.");
     UUID id =
         sql.id(
-            "INSERT INTO pagamento(cobranca_id,valor,forma,referencia_externa,registrado_por) VALUES(?,?,?,?,?) RETURNING id",
-            input.cobrancaId(),
-            input.valor(),
-            input.forma(),
-            input.referenciaExterna(),
-            actor.id());
-    if (input.valor().compareTo(balance) == 0) {
-      sql.update("UPDATE cobranca SET status='PAGA' WHERE id=?", input.cobrancaId());
+            "INSERT INTO pagamento(cobranca_id,valor,forma,referencia_externa,registrado_por,origem) VALUES(?,?,?,?,?,?) RETURNING id",
+            cobrancaId,
+            valor,
+            forma,
+            referencia,
+            actor.id(),
+            origem);
+    if (valor.compareTo(balance) == 0) {
+      sql.update("UPDATE cobranca SET status='PAGA' WHERE id=?", cobrancaId);
       int activated =
           sql.update(
               """
@@ -517,9 +571,8 @@ public class CommercialService {
         id,
         "REGISTRAR",
         null,
-        Map.of(
-            "valor", input.valor(), "cobrancaId", input.cobrancaId(), "origem", "REGISTRO_ADMIN"));
-    return sql.one("SELECT * FROM pagamento WHERE id=?", id);
+        Map.of("valor", valor, "cobrancaId", cobrancaId, "origem", origem));
+    return id;
   }
 
   @Transactional

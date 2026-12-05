@@ -1345,6 +1345,23 @@
     .ps-bill{margin-top:12px}
     .danger-text{color:#f87171!important;border-color:#f8717155!important}
     .btn.danger-solid{background:#ef4444;border-color:#ef4444;color:#fff}
+    .pay-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+    .pay-opt{display:grid;justify-items:center;gap:6px;text-align:center;padding:18px 12px;border-radius:16px;border:1px solid #3f3f46;background:#1b1b1f;color:inherit;font:inherit;cursor:pointer}
+    .pay-opt:hover,.pay-opt:focus-visible{border-color:#ffc21a}
+    .pay-opt svg{color:#ffc21a}
+    .pay-opt strong{font-size:17px}
+    .pay-opt small{font-size:12.5px;color:var(--muted,#a5a5aa);line-height:1.4}
+    .pay-manual{border-top:1px solid var(--line,#2b2b30);padding-top:10px}
+    .pay-manual summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+    .pix-box{display:grid;justify-items:center;gap:12px;text-align:center}
+    .pix-box.ok svg{color:#22c55e}
+    .pix-box.ok strong{font-size:20px}
+    .pix-qr{width:min(240px,70vw);height:auto;background:#fff;border-radius:12px;padding:8px}
+    .pix-step{margin:0;font-size:14px;line-height:1.5}
+    .pix-code{width:100%;resize:none;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid #49494e;background:#222226;color:#f7f5ef;word-break:break-all}
+    .pix-wait{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px;color:var(--muted,#c7c7cc)}
+    .boot-spin.sm{width:16px;height:16px;border-width:2px;flex:none}
+    @media(max-width:420px){.pay-options{grid-template-columns:1fr}}
     body:not(.demo) .demo-only{display:none!important}
     .boot-loading{display:none}
     body.booting .section{display:none!important}
@@ -2102,9 +2119,39 @@ window.confirmSwap=i=>{const p=plans[i];closeModal();action(async()=>{await put(
 window.askCancel=()=>{if(!planInfo?.contrato)return;
  openModal('Cancelar plano','O pedido vai para a academia, que confirma o cancelamento.','<div class="field"><label for="cancelWhy">Quer contar o motivo? (opcional)</label><textarea id="cancelWhy" maxlength="400" placeholder="Ex.: vou mudar de cidade"></textarea></div><div class="actions"><button class="btn outline" onclick="closeModal()">Voltar</button><button class="btn danger-solid" onclick="confirmCancel()">Pedir o cancelamento</button></div>')};
 window.confirmCancel=()=>{const k=planInfo?.contrato;const why=($('cancelWhy')?.value||'').trim();closeModal();action(()=>put('/me/solicitacoes',{contratoId:k.id,tipo:'CANCELAMENTO',planoDestinoId:null,motivo:why||'Cancelamento pedido pelo portal'}),'Pedido de cancelamento enviado.')};
+// Pagar a mensalidade: PIX (QR code e copia e cola dentro do portal) ou cartão (página segura do
+// Mercado Pago). Sem o Mercado Pago configurado, fica só o pagamento na recepção.
+const SVG_PIX='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="m8 12 4-4 4 4-4 4z"/></svg>';
+const SVG_CARD='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>';
+const SVG_DONE='<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>';
+let pixTimer=null;
+function payManual(open){const b=planInfo?.mensalidade,k=planInfo?.contrato;const mes=monthOf(b?.competencia||b?.vencimento);const msg='Olá! Sou '+(profile.nome||'aluno(a)')+' e quero pagar a mensalidade de '+mes+' do plano '+shortPlan(k?.planoNome)+' ('+money(b?.saldo??b?.valor)+').';
+ const body='<p>Você pode pagar na recepção da academia, em dinheiro, cartão ou PIX. Se preferir fazer o PIX de casa, mande o comprovante pelo WhatsApp da academia.</p>'+(contact?'<a class="btn outline" style="width:100%;justify-content:center;text-decoration:none" href="'+esc(contact+'?text='+encodeURIComponent(msg))+'" target="_blank" rel="noopener noreferrer">Falar com a academia no WhatsApp</a>':'')+'<p class="small-note" style="margin-top:12px">Assim que a academia registrar o pagamento, o seu plano fica em dia aqui no portal.</p>';
+ return open?body:'<details class="pay-manual"><summary>Prefere pagar na recepção?</summary>'+body+'</details>'}
 window.openPay=()=>{const b=planInfo?.mensalidade,k=planInfo?.contrato;if(!b||!k)return;const mes=monthOf(b.competencia||b.vencimento);const valor=money(b.saldo??b.valor);
- const msg='Olá! Sou '+(profile.nome||'aluno(a)')+' e quero pagar a mensalidade de '+mes+' do plano '+shortPlan(k.planoNome)+' ('+valor+').';
- openModal('Pagar mensalidade','Mensalidade de '+mes+' · '+valor+' · vence '+fullDate(b.vencimento),'<p>Você pode pagar na recepção da academia, em dinheiro, cartão ou PIX. Se preferir fazer o PIX de casa, mande o comprovante pelo WhatsApp da academia.</p>'+(contact?'<a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="'+esc(contact+'?text='+encodeURIComponent(msg))+'" target="_blank" rel="noopener noreferrer">Falar com a academia no WhatsApp</a>':'')+'<p class="small-note" style="margin-top:12px">Assim que a academia registrar o pagamento, o seu plano fica em dia aqui no portal.</p>')};
+ const head='Mensalidade de '+mes+' · '+valor+' · vence '+fullDate(b.vencimento);
+ if(!planInfo.pagamentoOnline){openModal('Pagar mensalidade',head,payManual(true));return;}
+ openModal('Pagar mensalidade',head,'<div class="pay-options"><button type="button" class="pay-opt" onclick="payPix()">'+SVG_PIX+'<strong>PIX</strong><small>QR code ou copia e cola. Confirma na hora.</small></button><button type="button" class="pay-opt" onclick="payCard()">'+SVG_CARD+'<strong>Cartão</strong><small>Crédito ou débito, na página segura do Mercado Pago.</small></button></div>'+payManual(false)+'<p class="small-note" style="margin-top:12px">Pagamento processado pelo Mercado Pago.</p>')};
+function payBusy(text){$('modalBody').innerHTML='<div class="pix-box"><span class="boot-spin"></span><p>'+esc(text)+'</p></div>'}
+function payError(e,retry){$('modalBody').innerHTML='<div class="pix-box"><p>'+esc(e?.message||'Não foi possível abrir o pagamento agora.')+'</p><div class="actions" style="justify-content:center"><button class="btn" onclick="'+retry+'()">Tentar de novo</button><button class="btn outline" onclick="openPay()">Voltar</button></div></div>'}
+window.payPix=async()=>{const b=planInfo?.mensalidade;if(!b)return;payBusy('Gerando o seu PIX…');
+ try{renderPix(await put('/me/mensalidades/'+encodeURIComponent(b.id)+'/pix',{}),b.id)}catch(e){payError(e,'payPix')}};
+function renderPix(pix,chargeId){const until=pix.expiraEm?new Date(pix.expiraEm):null;
+ $('modalBody').innerHTML='<div class="pix-box">'+(pix.qrCodeBase64?'<img class="pix-qr" alt="QR code do PIX" src="data:image/png;base64,'+esc(pix.qrCodeBase64)+'">':'')+'<p class="pix-step">Abra o app do seu banco, escolha pagar com PIX e leia o QR code, ou copie o código abaixo.</p><textarea class="pix-code" id="pixCode" readonly rows="3" onclick="this.select()">'+esc(pix.qrCode)+'</textarea><button type="button" class="btn" style="width:100%" onclick="copyPix()">Copiar código PIX</button><p class="pix-wait"><span class="boot-spin sm" aria-hidden="true"></span><span>Aguardando o pagamento. A confirmação aparece aqui sozinha.</span></p>'+(until&&!isNaN(until)?'<p class="small-note">Este PIX vale até '+until.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.</p>':'')+'</div>';
+ startPixPolling(chargeId)}
+window.copyPix=async()=>{const el=$('pixCode');if(!el)return;try{await navigator.clipboard.writeText(el.value)}catch{el.select();try{document.execCommand('copy')}catch{}}toast('Código PIX copiado. Cole no app do seu banco.')};
+function startPixPolling(chargeId){clearInterval(pixTimer);let n=0;
+ pixTimer=setInterval(async()=>{if(!$('modalBg').classList.contains('show')||++n>180){clearInterval(pixTimer);return;}
+  try{const st=await api('/me/mensalidades/'+encodeURIComponent(chargeId)+'/pagamento');if(st.cobrancaStatus==='PAGA'){clearInterval(pixTimer);paidDone()}}catch{}},5000)}
+function paidDone(){$('modalBody').innerHTML='<div class="pix-box ok">'+SVG_DONE+'<strong>Pagamento confirmado!</strong><p>Seu plano está em dia.</p><button class="btn" onclick="closeModal()">Fechar</button></div>';refresh().catch(()=>{})}
+window.payCard=async()=>{const b=planInfo?.mensalidade;if(!b)return;payBusy('Abrindo o pagamento com cartão no Mercado Pago…');
+ try{const r=await put('/me/mensalidades/'+encodeURIComponent(b.id)+'/cartao',{});location.href=r.url}catch(e){payError(e,'payCard')}};
+// Volta do Mercado Pago depois do cartão: confere o pagamento e avisa o aluno.
+async function handlePaymentReturn(){const q=new URLSearchParams(location.search);if(q.get('pagamento')!=='cartao')return;
+ const charge=q.get('cobranca'),pid=q.get('payment_id')||q.get('collection_id');history.replaceState(null,'',location.pathname);navigate('plano');
+ if(!charge||!pid||pid==='null'){toast('O pagamento com cartão não foi concluído.');return;}
+ try{const st=await api('/me/mensalidades/'+encodeURIComponent(charge)+'/pagamento?paymentId='+encodeURIComponent(pid));await refresh();
+  toast(st.cobrancaStatus==='PAGA'?'Pagamento confirmado! Seu plano está em dia.':['in_process','pending','authorized'].includes(st.pagamentoStatus)?'Pagamento em análise pelo Mercado Pago. A confirmação aparece aqui quando sair.':'O pagamento não foi aprovado. Tente de novo ou use outro cartão.')}catch(e){toast(e.message)}}
 // Aviso no início quando há mensalidade a pagar (some quando está em dia).
 function renderPlanAlert(){const box=$('planAlert');if(!box)return;const st=planState(planInfo);
  box.innerHTML=st&&st.tone!=='ok'?'<div class="plan-alert '+st.tone+'">'+SVG_ALERT+'<span>'+esc(st.msg)+'</span><button class="btn sm" onclick="navigate(\'plano\')">'+(planInfo.situacao==='SUSPENSO'?'Ver meu plano':'Ver como pagar')+'</button></div>':''}
@@ -2339,6 +2386,7 @@ async function boot(attempt=0){
   const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');
   connected=true;await refresh();booted=true;document.body.classList.remove('booting');
   if(!planInfo?.contrato&&!contract()||isBlocked())navigate('plano');
+  handlePaymentReturn();
   api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))});
  }catch(e){

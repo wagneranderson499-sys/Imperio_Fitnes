@@ -50,7 +50,9 @@ public class SecurityConfig {
         .csrf(
             c ->
                 c.csrfTokenRepository(csrfTokens)
-                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                    // Aviso do Mercado Pago: chamada de servidor para servidor, sem sessão.
+                    .ignoringRequestMatchers("/api/public/mercadopago/webhook"))
         .securityContext(c -> c.securityContextRepository(contexts))
         .requestCache(c -> c.disable())
         .formLogin(c -> c.disable())
