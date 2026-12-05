@@ -45,6 +45,15 @@ const DEFAULT = {
   }
 };
 
+// O conteúdo publicado não guarda link de mapa. Enquanto o endereço for o oficial,
+// mantém o mapa com a localização exata da academia; se o admin mudar o endereço,
+// o mapa passa a ser montado a partir do novo endereço.
+function officialMap(address) {
+  const norm = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const official = norm(address).includes('quintinobocaiuva') && norm(address).includes('saocaetano');
+  return official ? { mapLink: DEFAULT.contact.mapLink, mapEmbedUrl: DEFAULT.contact.mapEmbedUrl } : {};
+}
+
 // Retorna uma cópia para evitar alterar os dados padrão.
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -188,7 +197,8 @@ function renderPlans() {
 // Renderiza a galeria com imagens carregadas sob demanda.
 function renderGallery() {
   const savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
-  const galleryItems = savedGallery; /* published gallery is authoritative */
+  // Sem fotos publicadas pelo admin, mostra as fotos oficiais que acompanham o site.
+  const galleryItems = savedGallery.length ? savedGallery : DEFAULT.gallery;
 
   $('#gallery').innerHTML = galleryItems
     .filter(item => item.visible)
@@ -330,7 +340,7 @@ async function loadPublishedHome() {
       const c=h.conteudo,b=c.banner,a=c.apresentacao,k=c.contato;
       const catalog=[];for(let page=0;;page++){const p=await get('/public/planos?size=100&page='+page);catalog.push(...p.items);if(!p.items.length||catalog.length>=p.total)break;}
       const live=new Map(catalog.map(p=>[p.id,p]));
-      data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.filter(p=>live.has(p.planoId)).map(p=>{const x=live.get(p.planoId);return {id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true,featured:p.destaque}}),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros}};
+      data={banner:{title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)},about:{title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(x=>({title:x.titulo,description:x.descricao,active:x.ativo}))},plans:c.planos.filter(p=>live.has(p.planoId)).map(p=>{const x=live.get(p.planoId);return {id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true,featured:p.destaque}}),gallery:c.galeria.map(x=>({caption:x.legenda,visible:x.ativo,image:media(x.arquivoId)})),contact:{whatsapp:k.whatsapp,waLink:k.waLink,instagram:k.instagram,igLink:k.igLink,address:k.endereco,hours:k.horarios,other:k.outros,...officialMap(k.endereco)}};
       for(const [key,value] of Object.entries(c.identidade||{}))if(['bg','panel','panel2','gold','gold2','text','muted','border'].includes(key)&&/^#[0-9a-f]{6}$/i.test(value))document.documentElement.style.setProperty('--'+key,value);
     }else{
       for(const key of ['bg','panel','panel2','gold','gold2','text','muted','border'])document.documentElement.style.removeProperty('--'+key);
