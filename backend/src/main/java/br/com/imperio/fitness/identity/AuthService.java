@@ -113,7 +113,8 @@ public class AuthService {
     require(
         name.trim().length() >= 3 && !birth.isAfter(LocalDate.now()),
         "Dados cadastrais inválidos.");
-    sql.one("SELECT id FROM plano WHERE id=? AND ativo AND publico FOR SHARE", plan);
+    if (plan != null)
+      sql.one("SELECT id FROM plano WHERE id=? AND ativo AND publico FOR SHARE", plan);
     String normalized = normalizeEmail(email);
     String mobile = phone.replaceAll("[^0-9+]", "");
     require(mobile.matches("\\+?[0-9]{10,15}"), "Celular inválido.");
@@ -135,8 +136,9 @@ public class AuthService {
             user,
             mobile,
             birth);
-    sql.update(
-        "INSERT INTO matricula(aluno_id,plano_id,origem) VALUES(?,?,?)", student, plan, origin);
+    if (plan != null)
+      sql.update(
+          "INSERT INTO matricula(aluno_id,plano_id,origem) VALUES(?,?,?)", student, plan, origin);
     return user;
   }
 

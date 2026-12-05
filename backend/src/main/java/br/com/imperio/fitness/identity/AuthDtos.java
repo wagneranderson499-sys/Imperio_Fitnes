@@ -18,7 +18,8 @@ public final class AuthDtos {
       @NotBlank @Email @Size(max = 254) String email,
       @NotBlank @Size(max = 30) String celular,
       @NotNull @PastOrPresent LocalDate dataNascimento,
-      @NotNull UUID planoId,
+      // Opcional: sem plano, o aluno escolhe depois, na aba Planos do Portal (POST /api/me/matriculas).
+      UUID planoId,
       @NotBlank @Size(min = 12, max = 64) String senha,
       @NotBlank String confirmacaoSenha,
       @AssertTrue boolean aceite,

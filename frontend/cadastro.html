@@ -75,21 +75,6 @@
             transform: translateY(-1px)
         }
 
-        .plan-card { position: relative; display: block; cursor: pointer; border: 1px solid #3f3f46; border-radius: 14px; background: #1d1d20; padding: 16px; transition: border-color .2s, transform .2s, background .2s; }
-        .plan-card:hover { border-color: #a1a1aa; transform: translateY(-1px); }
-        .plan-card input { position: absolute; opacity: 0; pointer-events: none; }
-        .plan-card:has(input:checked) { border-color: var(--gold); background: #2a2310; box-shadow: 0 0 0 1px var(--gold) inset; }
-        .plan-card:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
-        .plan-card .plan-name { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: .02em; text-transform: uppercase; }
-        .plan-card .plan-price { font-weight: 800; font-size: 20px; color: var(--gold); margin-top: 2px; }
-        .plan-card .plan-price small { font-size: 12px; color: #a1a1aa; font-weight: 600; }
-        .plan-card ul { margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: #d4d4d8; }
-        .plan-card li::before { content: "✓ "; color: var(--gold); font-weight: 800; }
-        .plan-card .plan-badge { position: absolute; top: -9px; right: 12px; background: var(--gold); color: #14120a; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 3px 8px; border-radius: 999px; }
-        .plan-card .plan-check { position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #52525b; }
-        .plan-card:has(input:checked) .plan-check { border-color: var(--gold); background: radial-gradient(circle, var(--gold) 45%, transparent 50%); }
-        .plan-loading { font-size: 13px; color: #a1a1aa; padding: 14px; border: 1px dashed #3f3f46; border-radius: 12px; }
-
         .auth-panel {
             background: linear-gradient(155deg, #1b1b1e, #111113)
         }
@@ -163,13 +148,6 @@
                         <form method="post" action="/cadastro" class="space-y-4" id="form-cadastro">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                             <input type="hidden" name="plano" th:value="${plano}">
-                            <fieldset>
-                                <legend class="block text-sm font-semibold mb-3">Escolha seu plano</legend>
-                                <div id="plan-cards" class="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Planos">
-                                    <p class="plan-loading sm:col-span-2">Carregando planos…</p>
-                                </div>
-                                <input type="hidden" id="planoId">
-                            </fieldset>
                             <div><label for="nome" class="block text-sm font-semibold mb-2">Nome completo</label><input
                                     class="auth-field" id="nome" name="nome" type="text" autocomplete="name"
                                     minlength="3" maxlength="150" required placeholder="Seu nome e sobrenome"></div>
@@ -259,50 +237,22 @@ function msg(t,ok=false){const m=el('auth-message');m.hidden=false;m.textContent
 async function submit(form,fn){const b=form.querySelector('button[type=submit]');b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}}
 const register=el('form-cadastro');
 register.addEventListener('submit',e=>{e.preventDefault();submit(register,async()=>{
-if(!config)throw Error('Aguarde os planos carregarem e tente de novo.');
-if(!el('planoId').value)throw Error('Escolha um plano para continuar.');
+if(!config)throw Error('Conectando ao servidor… aguarde alguns segundos e tente de novo.');
 if(el('senha').value!==el('confirmacaoSenha').value)throw Error('As senhas não coincidem.');
-await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:el('planoId').value,senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
+await api('/auth/register',{method:'POST',body:{nome:el('nome').value.trim(),email:el('email').value.trim(),celular:el('celular').value.replace(/[^0-9+]/g,''),dataNascimento:el('dataNascimento').value,planoId:planoDaHome(),senha:el('senha').value,confirmacaoSenha:el('confirmacaoSenha').value,aceite:el('aceite').checked,versaoTermos:el('termos').textContent}});
 register.reset();window.switchMode('login');msg(config.ativacaoObrigatoria?'Cadastro recebido! Enviamos um link de ativação para o seu e-mail. Abra o e-mail para criar sua senha e ativar a conta (confira também o spam).':'Cadastro recebido! Você já pode entrar com seu e-mail e senha.',true);
 })});
 const form=el('form-login');
 form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{const user=await login(el('login-email').value.trim(),el('login-senha').value);if(user?.papel==='ADMIN')location.assign('/admin/home');else if(user?.papel==='ALUNO')location.assign('/portal.html');else throw Error('Perfil de acesso não reconhecido.')})});
-// Planos em cartões. Se o servidor estiver "acordando" (plano grátis do Render), tenta de novo por até 2 minutos.
-const periodo=v=>({MENSAL:'/mês',TRIMESTRAL:'/trimestre',ANUAL:'/ano'}[v]||'');
-const preco=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function renderPlans(plans){
- const box=el('plan-cards');box.replaceChildren();
- if(!plans.length){box.innerHTML='<p class="plan-loading sm:col-span-2">Nenhum plano disponível no momento.</p>';return;}
- const ordered=[...plans].sort((a,b)=>Number(b.precoAtual)-Number(a.precoAtual));
- const top=Number(ordered[0].precoAtual);
- const chosen=new URLSearchParams(location.search).get('plano');
- for(const p of ordered){
-  const card=document.createElement('label');card.className='plan-card';
-  const radio=document.createElement('input');radio.type='radio';radio.name='plano-escolhido';radio.value=p.id;
-  radio.addEventListener('change',()=>{el('planoId').value=p.id;});
-  if(p.id===chosen){radio.checked=true;el('planoId').value=p.id;}
-  const check=document.createElement('span');check.className='plan-check';check.setAttribute('aria-hidden','true');
-  const name=document.createElement('div');name.className='plan-name';name.textContent=String(p.nome).replace(/^plano\s+mensal\s+/i,'');
-  const price=document.createElement('div');price.className='plan-price';price.textContent=preco(p.precoAtual)+' ';
-  const per=document.createElement('small');per.textContent=periodo(p.periodicidade);price.append(per);
-  const list=document.createElement('ul');
-  for(const b of (Array.isArray(p.beneficiosJson)?p.beneficiosJson:[]).slice(0,4)){const li=document.createElement('li');li.textContent=b;list.append(li);}
-  card.append(radio,check,name,price,list);
-  if(plans.length>1&&Number(p.precoAtual)===top){const badge=document.createElement('span');badge.className='plan-badge';badge.textContent='MAIS COMPLETO';card.append(badge);}
-  box.append(card);
- }
+// O plano é escolhido depois, no Portal do Aluno (aba Planos).
+// Só vem preenchido quando a pessoa clicou em "Matricule-se" num plano da Home (?plano=<id>).
+function planoDaHome(){const id=new URLSearchParams(location.search).get('plano');return /^[0-9a-f-]{36}$/i.test(id||'')?id:null;}
+// Se o servidor estiver "acordando" (plano grátis do Render), tenta de novo por até 2 minutos.
+async function loadConfig(attempt=0){
+ try{config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';}
+ catch(e){config=undefined;if(attempt<24)setTimeout(()=>loadConfig(attempt+1),5000);else msg('Não foi possível conectar ao servidor agora. Recarregue a página em instantes.');}
 }
-async function loadPlans(attempt=0){
- try{
-  config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';
-  renderPlans(await list('/public/planos'));
- }catch(e){
-  config=undefined;
-  if(attempt<24){el('plan-cards').innerHTML='<p class="plan-loading sm:col-span-2">Conectando ao servidor… isso pode levar até 1 minuto na primeira visita.</p>';setTimeout(()=>loadPlans(attempt+1),5000);}
-  else{el('plan-cards').innerHTML='<p class="plan-loading sm:col-span-2">Não foi possível carregar os planos agora. Recarregue a página em instantes.</p>';}
- }
-}
-loadPlans();
+loadConfig();
 </script>
 </body>
 

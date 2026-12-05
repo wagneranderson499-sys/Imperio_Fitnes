@@ -1201,6 +1201,20 @@
   </style>
   <link rel="preconnect" href="https://images.unsplash.com">
   <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style id="plan-picker-style">
+    .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:6px 0 18px}
+    .plan-option{position:relative;border:1px solid var(--line,#333337);border-radius:16px;padding:20px;background:var(--panel,#151517)}
+    .plan-option.featured{border-color:#ffc21a;box-shadow:0 0 0 1px #ffc21a inset}
+    .plan-option .badge{position:absolute;top:-10px;right:14px;background:#ffc21a;color:#14120a;font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 9px;border-radius:999px}
+    .plan-option h3{margin:0 0 4px;text-transform:uppercase}
+    .plan-option .price{font-size:26px;font-weight:800;color:#ffc21a}
+    .plan-option .price small{font-size:13px;color:var(--muted,#a5a5aa);font-weight:600}
+    .plan-option ul{list-style:none;padding:0;margin:12px 0 16px;line-height:1.7}
+    .plan-option li::before{content:"✓ ";color:#ffc21a;font-weight:800}
+    .plan-option .btn{width:100%}
+    .plan-welcome{border:1px solid #ffc21a55;background:#ffc21a14;border-radius:14px;padding:16px 18px;margin-bottom:16px}
+    .plan-welcome strong{display:block;font-size:17px;margin-bottom:4px}
+  </style>
   <style id="imperio-theme">
     :root {
       --gold: #ffc21a;
@@ -1733,9 +1747,9 @@
             <div>
               <div class="eyebrow">MINHA ASSINATURA</div>
               <h1>Meu plano</h1><span class="muted">Gerencie sua matrícula e pagamentos.</span>
-            </div><span class="tag gold">DEMONSTRAÇÃO</span>
+            </div><span class="tag gold" id="planDemoTag">DEMONSTRAÇÃO</span>
           </div>
-          <div class="alert" style="margin-bottom:18px">Ambiente de apresentação: nenhum pagamento real será realizado.
+          <div class="alert" id="planDemoAlert" style="margin-bottom:18px">Ambiente de apresentação: nenhum pagamento real será realizado.
           </div>
           <div id="planDemoV4"></div>
         </section>
@@ -1913,10 +1927,21 @@ function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.se
 const row=(a,b)=>'<div class="mini-row"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong></div>';
 const card=(title,body)=>'<div class="card" style="margin-bottom:12px"><h3>'+esc(title)+'</h3>'+body+'</div>';
 const contract=()=>contracts.find(c=>['ATIVO','AGUARDANDO','SUSPENSO'].includes(c.status));
+// Seção "Meu plano": sem contrato, mostra os planos em cartões para o aluno escolher.
+const pendingEnrollment=()=>enrollments.find(m=>m.status==='PENDENTE');
+const periodLabel=v=>({MENSAL:'/mês',TRIMESTRAL:'/trimestre',ANUAL:'/ano'}[v]||'');
+function planCards(c){const ordered=plans.map((p,i)=>[p,i]).sort((a,b)=>Number(b[0].precoAtual)-Number(a[0].precoAtual));const top=Number(ordered[0]?.[0].precoAtual);
+ return '<div class="plan-grid">'+ordered.map(([p,i])=>{const featured=plans.length>1&&Number(p.precoAtual)===top;const benefits=Array.isArray(p.beneficiosJson)?p.beneficiosJson:[];
+  return '<div class="plan-option'+(featured?' featured':'')+'">'+(featured?'<span class="badge">MAIS COMPLETO</span>':'')+'<h3>'+esc(String(p.nome).replace(/^plano\s+mensal\s+/i,''))+'</h3><div class="price">'+money(p.precoAtual)+' <small>'+periodLabel(p.periodicidade)+'</small></div><ul>'+benefits.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul><button class="btn'+(featured?'':' outline')+'" onclick="requestPlan('+i+')">'+(c?'Solicitar troca para este plano':'Quero este plano')+'</button></div>'}).join('')+'</div>'}
+function planSection(c){const pending=pendingEnrollment();
+ if(c)return card(c.planoNome||'Meu plano',row('Situação',c.status)+row('Próximo vencimento',dashboard.proximoVencimento||'—')+'<button class="btn danger" onclick="requestPlan(-1)">Solicitar cancelamento</button>')+card('Trocar de plano',planCards(c));
+ if(pending){const p=plans.find(x=>x.id===pending.planoId);return '<div class="plan-welcome"><strong>Matrícula solicitada: '+esc(p?.nome||'plano escolhido')+'</strong>A academia vai confirmar a sua matrícula. Faça o pagamento na recepção e, assim que ele for registrado, seu plano fica ativo aqui no portal.</div>';}
+ if(!plans.length)return card('Planos','<p>Nenhum plano disponível no momento. Fale com a recepção.</p>');
+ return '<div class="plan-welcome"><strong>Bem-vindo(a) à Império Fitness!</strong>Para começar, escolha o plano que combina com a sua rotina.</div>'+planCards(null);}
 function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.presencasNoMes??0,heroCount:dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 $('routineList').innerHTML=sheets.map(w=>card(w.nome,row('Situação',w.status)+(w.exercicios||[]).map(e=>row(e.nome||exercises.find(x=>x.id===e.exercicioId)?.nome,e.diaTreino+' · '+e.series+' séries · '+e.repeticoes)).join('')+(w.status==='RASCUNHO'?'<button class="btn" onclick="submitSheet('+sheets.indexOf(w)+')">Solicitar aprovação</button>':''))).join('')||'<p>Nenhum treino cadastrado.</p>';
 renderLibrary();$('goals').innerHTML=row('Meta mensal',profile.metaMensal??0)+row('Presenças registradas',dashboard.presencasNoMes??0);$('loadExercise').innerHTML=sheets.filter(w=>w.status==='APROVADO').flatMap(w=>w.exercicios||[]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>').join('');$('loadList').innerHTML=loads.map(l=>row(sheets.flatMap(w=>w.exercicios||[]).find(e=>e.id===l.fichaExercicioId)?.nome||'Exercício',l.cargaKg+' kg')).join('')||'<p>Nenhuma carga registrada.</p>';
-$('planDemoV4').innerHTML=card(c?.planoNome||'Meu plano',row('Situação',c?.status||'Sem contrato')+row('Próximo vencimento',dashboard.proximoVencimento||'—')+(c?'<button class="btn danger" onclick="requestPlan(-1)">Solicitar cancelamento</button>':''))+card('Planos disponíveis',plans.map((p,i)=>row(p.nome,money(p.precoAtual))+'<button class="btn outline" onclick="requestPlan('+i+')">'+(c?'Solicitar troca':'Solicitar matrícula')+'</button>').join(''))+card('Matrículas',enrollments.map(m=>row(plans.find(p=>p.id===m.planoId)?.nome||'Plano',m.status)).join(''))+card('Cobranças',charges.map(b=>row(b.vencimento,money(b.saldo)+' · '+b.situacao)).join(''))+card('Pagamentos',payments.map(p=>row(p.forma,money(p.valor)+' · '+p.status)).join(''))+card('Solicitações',requests.map(r=>row(r.tipo,r.status)).join(''));
+$('planDemoV4').innerHTML=planSection(c)+card('Matrículas',enrollments.map(m=>row(plans.find(p=>p.id===m.planoId)?.nome||'Plano',m.status)).join(''))+card('Cobranças',charges.map(b=>row(b.vencimento,money(b.saldo)+' · '+b.situacao)).join(''))+card('Pagamentos',payments.map(p=>row(p.forma,money(p.valor)+' · '+p.status)).join(''))+card('Solicitações',requests.map(r=>row(r.tipo,r.status)).join(''));
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
 function renderLibrary(){if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
@@ -1927,7 +1952,7 @@ function chooseExercise(i,on){on?selected.add(i):selected.delete(i)}
 function createWorkout(){action(()=>put('/me/treinos',{nome:$('newWorkoutName').value,exercicios:[...selected].map((i,ordem)=>({exercicioId:exercises[i].id,diaTreino:'A',ordem,series:3,repeticoes:'12'}))}))}
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}
 function submitSheet(i){action(()=>put('/me/treinos/'+sheets[i].id+'/aprovacao',undefined))}
-function requestPlan(i){const c=contract();const motivo=c?prompt('Motivo da solicitação:'):null;if(c&&!motivo)return;action(()=>c?put('/me/solicitacoes',{contratoId:c.id,tipo:i<0?'CANCELAMENTO':'TROCA',planoDestinoId:i<0?null:plans[i].id,motivo}):put('/me/matriculas',{planoId:plans[i].id}))}
+function requestPlan(i){const c=contract();if(!c&&i>=0&&!confirm('Confirmar matrícula no '+plans[i].nome+' ('+money(plans[i].precoAtual)+periodLabel(plans[i].periodicidade)+')?'))return;const motivo=c?prompt('Motivo da solicitação:'):null;if(c&&!motivo)return;action(()=>c?put('/me/solicitacoes',{contratoId:c.id,tipo:i<0?'CANCELAMENTO':'TROCA',planoDestinoId:i<0?null:plans[i].id,motivo}):put('/me/matriculas',{planoId:plans[i].id}))}
 function saveProfile(){action(()=>put('/me',{nome:$('profileFullName').value,celular:$('profilePhone').value.replace(/[^0-9+]/g,''),objetivo:profile.objetivo||'',metaMensal:profile.metaMensal||0,revisao:profile.revisao},'PATCH'))}
 function openGoalModal(){const n=prompt('Meta mensal de treinos (0 a 62):',profile.metaMensal||0);if(n!==null)action(()=>put('/me',{nome:profile.nome,celular:profile.celular,objetivo:profile.objetivo||'',metaMensal:Number(n),revisao:profile.revisao},'PATCH'))}
 function addLoad(){action(()=>put('/me/cargas',{fichaExercicioId:$('loadExercise').value,cargaKg:Number($('loadKg').value),observacao:''}))}
@@ -1985,6 +2010,6 @@ const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').que
 const preferenceForm=document.querySelector('form[action="/portal/notificacoes"]');
 preferenceForm?.addEventListener('submit',e=>{e.preventDefault();toast('Preferências: gravação ainda pendente de integração.')});
 
-try{if(new URLSearchParams(location.search).get('demo')==='1')throw Error('Demonstração');const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');connected=true;await refresh();api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){connected=false;fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent='Visualização do portal — dados ilustrativos. Entre com uma conta de aluno para carregar seus dados reais.'; $('inicio').prepend(notice);renderNav();}
+try{if(new URLSearchParams(location.search).get('demo')==='1')throw Error('Demonstração');const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');connected=true;await refresh();for(const id of ['planDemoTag','planDemoAlert'])if($(id))$(id).style.display='none';if(!contract())navigate('plano');api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){connected=false;fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent='Visualização do portal — dados ilustrativos. Entre com uma conta de aluno para carregar seus dados reais.'; $('inicio').prepend(notice);renderNav();}
 </script>
 </body></html>
