@@ -2,6 +2,7 @@ package br.com.imperio.fitness.training;
 
 import static br.com.imperio.fitness.shared.ApiException.require;
 
+import br.com.imperio.fitness.commercial.PlanAccess;
 import br.com.imperio.fitness.routine.RoutineService;
 import br.com.imperio.fitness.security.Actor;
 import br.com.imperio.fitness.shared.*;
@@ -20,18 +21,21 @@ public class TrainingService {
   private final boolean approval;
   private final BusinessClock clock;
   private final RoutineService routines;
+  private final PlanAccess access;
 
   public TrainingService(
       SqlRepository sql,
       AuditService audit,
       BusinessClock clock,
       RoutineService routines,
+      PlanAccess access,
       @Value("${app.training-approval}") boolean approval) {
     this.sql = sql;
     this.audit = audit;
     this.approval = approval;
     this.clock = clock;
     this.routines = routines;
+    this.access = access;
   }
 
   private static String blankToNull(String value) {
@@ -122,7 +126,9 @@ public class TrainingService {
     boolean doneToday = done.stream().anyMatch(d -> today.equals(d.get("data")));
     int weekday = today.getDayOfWeek().getValue() % 7;
     String reason = null;
-    if (limit != null && !doneToday) {
+    if (access.blocked(student))
+      reason = "Seu acesso está bloqueado até o pagamento da mensalidade. Veja em Meu plano.";
+    else if (limit != null && !doneToday) {
       if (days.isEmpty())
         reason = "Escolha os seus " + limit + " dias de treino da semana para liberar o treino.";
       else if (!days.contains(weekday)) reason = "Hoje não é um dos seus dias de treino.";
@@ -150,6 +156,7 @@ public class TrainingService {
   @Transactional
   public Map<String, Object> complete(UUID student, TrainingDtos.Done input) {
     sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    access.requireAccess(student);
     sql.one(
         "SELECT id FROM ficha_treino WHERE id=? AND aluno_id=? AND status='APROVADO'",
         input.fichaId(),
@@ -265,6 +272,7 @@ public class TrainingService {
     sql.one("SELECT id FROM aluno WHERE id=?", student);
     // O aluno escolhe um dos tipos de treino da academia; montar ficha do zero é só para o admin.
     if (!admin) require(input.modeloId() != null, "Escolha um dos tipos de treino da academia.");
+    if (!admin) access.requireAccess(student);
     List<TrainingDtos.Prescription> exercises = input.exercicios();
     if (input.modeloId() != null) {
       require(exercises.isEmpty(), "Envie modelo ou exercícios, não ambos.");
@@ -432,6 +440,7 @@ public class TrainingService {
 
   @Transactional
   public UUID load(UUID student, TrainingDtos.Load input) {
+    access.requireAccess(student);
     sql.one(
         "SELECT e.id FROM ficha_exercicio e JOIN ficha_treino f ON f.id=e.ficha_id WHERE e.id=? AND e.aluno_id=? AND f.status='APROVADO' AND f.vigencia_inicio<=? AND (f.vigencia_fim IS NULL OR f.vigencia_fim>=?) FOR SHARE OF f",
         input.fichaExercicioId(),

@@ -16,10 +16,17 @@ public class RoutineService {
   private final AuditService audit;
   private final BusinessClock clock;
 
-  public RoutineService(SqlRepository sql, AuditService audit, BusinessClock clock) {
+  private final br.com.imperio.fitness.commercial.PlanAccess access;
+
+  public RoutineService(
+      SqlRepository sql,
+      AuditService audit,
+      BusinessClock clock,
+      br.com.imperio.fitness.commercial.PlanAccess access) {
     this.sql = sql;
     this.audit = audit;
     this.clock = clock;
+    this.access = access;
   }
 
   public Map<String, Object> get(UUID student, LocalDate date) {
@@ -57,6 +64,7 @@ public class RoutineService {
   @Transactional
   public void save(Actor actor, UUID student, RoutineDtos.Days input) {
     sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    access.requireAccess(student);
     int required = validate(student, input.dias());
     var current =
         sql.optional("SELECT * FROM rotina_semanal WHERE aluno_id=? AND ativa FOR UPDATE", student);

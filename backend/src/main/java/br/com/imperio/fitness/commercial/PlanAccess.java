@@ -1,0 +1,115 @@
+package br.com.imperio.fitness.commercial;
+
+import br.com.imperio.fitness.shared.ApiException;
+import br.com.imperio.fitness.shared.BusinessClock;
+import br.com.imperio.fitness.shared.SqlRepository;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.stereotype.Component;
+
+/**
+ * Situação do plano do aluno e regra de bloqueio: a mensalidade vence e o aluno tem {@link
+ * #PRAZO_DIAS} dias para pagar; passado esse prazo, o sistema fica bloqueado até o pagamento.
+ */
+@Component
+public class PlanAccess {
+  /** Dias depois do vencimento para pagar antes de o acesso ser bloqueado. */
+  public static final int PRAZO_DIAS = 5;
+
+  private final SqlRepository sql;
+  private final BusinessClock clock;
+
+  public PlanAccess(SqlRepository sql, BusinessClock clock) {
+    this.sql = sql;
+    this.clock = clock;
+  }
+
+  public Map<String, Object> summary(UUID student) {
+    LocalDate today = clock.today();
+    var result = new LinkedHashMap<String, Object>();
+    result.put("hoje", today);
+    result.put("prazoDias", PRAZO_DIAS);
+    var contract =
+        sql.optional(
+            """
+            SELECT c.id,c.plano_id,c.status,c.preco_contratado,c.periodicidade,c.limite_acessos_semana,
+            c.inicio_em,c.dia_vencimento,p.nome AS plano_nome
+            FROM contrato c JOIN plano p ON p.id=c.plano_id
+            WHERE c.aluno_id=? AND c.status IN ('ATIVO','AGUARDANDO','SUSPENSO')
+            ORDER BY c.criado_em DESC LIMIT 1
+            """,
+            student);
+    String situacao = "SEM_PLANO";
+    boolean blocked = false;
+    LocalDate prazo = null;
+    Map<String, Object> open = null;
+    Map<String, Object> request = null;
+    if (contract.isPresent()) {
+      var c = contract.get();
+      UUID contractId = (UUID) c.get("id");
+      open =
+          sql.optional(
+                  """
+                  SELECT b.id,b.competencia,b.vencimento,b.valor,
+                  b.valor-coalesce((SELECT sum(p.valor) FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO'),0) AS saldo
+                  FROM cobranca b WHERE b.contrato_id=? AND b.status='ABERTA' ORDER BY b.vencimento,b.id LIMIT 1
+                  """,
+                  contractId)
+              .orElse(null);
+      if ("SUSPENSO".equals(c.get("status"))) {
+        situacao = "SUSPENSO";
+        blocked = true;
+      } else if (open == null) {
+        situacao = "EM_DIA";
+      } else {
+        LocalDate due = (LocalDate) open.get("vencimento");
+        prazo = due.plusDays(PRAZO_DIAS);
+        if (today.isAfter(prazo)) {
+          situacao = "BLOQUEADO";
+          blocked = true;
+        } else if ("AGUARDANDO".equals(c.get("status"))) situacao = "AGUARDANDO_PAGAMENTO";
+        else if (today.isAfter(due)) situacao = "VENCIDA";
+        else if (today.equals(due)) situacao = "VENCE_HOJE";
+        else situacao = "EM_DIA";
+      }
+      request =
+          sql.optional(
+                  """
+                  SELECT s.id,s.tipo,s.plano_destino_id,s.motivo,s.criada_em,p.nome AS plano_destino_nome
+                  FROM solicitacao_contrato s LEFT JOIN plano p ON p.id=s.plano_destino_id
+                  WHERE s.contrato_id=? AND s.status='PENDENTE' LIMIT 1
+                  """,
+                  contractId)
+              .orElse(null);
+    }
+    result.put("situacao", situacao);
+    result.put("bloqueado", blocked);
+    result.put("prazo", prazo);
+    result.put("contrato", contract.orElse(null));
+    result.put("mensalidade", open);
+    result.put("solicitacao", request);
+    result.put(
+        "mensalidades",
+        sql.list(
+            """
+            SELECT b.id,b.competencia,b.vencimento,b.valor,b.status,pl.nome AS plano_nome,
+            (SELECT max(p.pago_em) FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO') AS pago_em,
+            (SELECT p.forma FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO' ORDER BY p.pago_em DESC LIMIT 1) AS forma
+            FROM cobranca b JOIN contrato c ON c.id=b.contrato_id JOIN plano pl ON pl.id=c.plano_id
+            WHERE c.aluno_id=? ORDER BY b.vencimento DESC,b.id LIMIT 24
+            """,
+            student));
+    return result;
+  }
+
+  public boolean blocked(UUID student) {
+    return Boolean.TRUE.equals(summary(student).get("bloqueado"));
+  }
+
+  /** Impede ações do aluno (treino, cargas, dias) enquanto o acesso estiver bloqueado. */
+  public void requireAccess(UUID student) {
+    if (blocked(student))
+      throw new ApiException(
+          402, "Seu acesso está bloqueado até o pagamento da mensalidade. Veja em Meu plano.");
+  }
+}

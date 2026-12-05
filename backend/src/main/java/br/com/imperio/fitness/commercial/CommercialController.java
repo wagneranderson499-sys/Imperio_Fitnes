@@ -13,10 +13,19 @@ import org.springframework.web.bind.annotation.*;
 public class CommercialController {
   private final CommercialService service;
   private final StudentService students;
+  private final PlanAccess access;
 
-  public CommercialController(CommercialService service, StudentService students) {
+  public CommercialController(
+      CommercialService service, StudentService students, PlanAccess access) {
     this.service = service;
     this.students = students;
+    this.access = access;
+  }
+
+  /** Situação do plano do aluno: mensalidade em aberto, prazo de pagamento, bloqueio e pedidos. */
+  @GetMapping("/api/me/plano")
+  public Map<String, Object> myPlan(@AuthenticationPrincipal Actor a) {
+    return access.summary(students.student(a));
   }
 
   @GetMapping("/api/public/planos")
