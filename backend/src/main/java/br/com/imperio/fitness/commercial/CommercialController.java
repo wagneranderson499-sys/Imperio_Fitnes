@@ -28,6 +28,15 @@ public class CommercialController {
     return access.summary(students.student(a));
   }
 
+  /** Troca de plano pelo aluno, liberada só quando o plano atual acabou. */
+  @PostMapping("/api/me/plano/troca")
+  public Map<String, Object> swap(
+      @AuthenticationPrincipal Actor a, @Valid @RequestBody CommercialDtos.Swap b) {
+    UUID student = students.student(a);
+    service.swap(a, student, b.planoId());
+    return access.summary(student);
+  }
+
   @GetMapping("/api/public/planos")
   public SqlRepository.Page publicPlans(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {

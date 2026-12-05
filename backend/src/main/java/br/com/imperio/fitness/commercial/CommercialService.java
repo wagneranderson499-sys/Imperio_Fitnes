@@ -6,6 +6,7 @@ import br.com.imperio.fitness.security.Actor;
 import br.com.imperio.fitness.shared.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,11 +16,107 @@ public class CommercialService {
   private final SqlRepository sql;
   private final AuditService audit;
   private final BusinessClock clock;
+  private final PlanAccess access;
 
-  public CommercialService(SqlRepository sql, AuditService audit, BusinessClock clock) {
+  public CommercialService(
+      SqlRepository sql, AuditService audit, BusinessClock clock, PlanAccess access) {
     this.sql = sql;
     this.audit = audit;
     this.clock = clock;
+    this.access = access;
+  }
+
+  /**
+   * Troca de plano feita pelo aluno. Só é liberada quando o plano atual acabou, isto é, quando a
+   * mensalidade em aberto já venceu (ou vence hoje) e ainda não foi paga. A troca vale na hora:
+   * essa mensalidade passa a ser do plano novo, com o mesmo vencimento e o prazo de pagamento de
+   * sempre, e o aluno já paga o valor novo.
+   */
+  @Transactional
+  @SuppressWarnings("unchecked")
+  public void swap(Actor actor, UUID student, UUID planId) {
+    sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    var status = access.summary(student);
+    var current = (Map<String, Object>) status.get("contrato");
+    if (current == null) throw ApiException.conflict("Você ainda não tem um plano.");
+    if (!Boolean.TRUE.equals(status.get("trocaLiberada"))) {
+      Object from = status.get("trocaLiberadaEm");
+      throw ApiException.conflict(
+          from instanceof LocalDate d
+              ? "A troca de plano fica liberada quando o seu plano atual acabar, em "
+                  + d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                  + "."
+              : "Agora não dá para trocar de plano. Fale com a recepção.");
+    }
+    require(!planId.equals(current.get("planoId")), "Você já está nesse plano.");
+    var plan = sql.one("SELECT * FROM plano WHERE id=? AND ativo AND publico FOR SHARE", planId);
+    var contract = sql.one("SELECT * FROM contrato WHERE id=? FOR UPDATE", current.get("id"));
+    LocalDate due =
+        (LocalDate) ((Map<String, Object>) status.get("mensalidade")).get("vencimento");
+    int dueDay = ((Number) contract.get("diaVencimento")).intValue();
+    cancelOpenCharges(contract.get("id"));
+    sql.update(
+        "UPDATE contrato SET status='ENCERRADO',fim_em=? WHERE id=?",
+        clock.today(),
+        contract.get("id"));
+    UUID created =
+        newContract(
+            student, planId, null, plan, clock.today(), dueDay, (String) contract.get("status"), due);
+    switchDefaultTraining(actor, student, planId);
+    audit.record(
+        actor.id(),
+        "contrato",
+        created,
+        "TROCAR_PLANO",
+        Map.of("planoId", contract.get("planoId")),
+        Map.of("planoId", planId));
+  }
+
+  /**
+   * Na troca para um plano com limite de dias (ex.: FLEX, 3 por semana), se o treino atual pede
+   * mais dias do que o plano libera, o treino padrão do novo plano passa a ser o treino atual.
+   */
+  private void switchDefaultTraining(Actor actor, UUID student, UUID planId) {
+    var target =
+        sql.optional(
+            "SELECT p.limite_acessos_semana AS limite,m.id AS modelo_id,m.nome AS modelo_nome FROM plano p JOIN modelo_treino m ON m.id=p.modelo_padrao_id AND m.status='APROVADO' WHERE p.id=?",
+            planId);
+    if (target.isEmpty() || target.get().get("limite") == null) return;
+    int limit = ((Number) target.get().get("limite")).intValue();
+    LocalDate today = clock.today();
+    var currentSheet =
+        sql.optional(
+            "SELECT f.id,m.frequencia_semanal FROM ficha_treino f LEFT JOIN modelo_treino m ON m.id=f.modelo_id WHERE f.aluno_id=? AND f.status='APROVADO' AND f.origem<>'ALUNO' AND (f.vigencia_fim IS NULL OR f.vigencia_fim>=?) ORDER BY f.criada_em DESC,f.id LIMIT 1",
+            student,
+            today);
+    if (currentSheet.isPresent()) {
+      Object freq = currentSheet.get().get("frequenciaSemanal");
+      if (freq == null || ((Number) freq).intValue() <= limit) return;
+    }
+    UUID model = (UUID) target.get().get("modeloId");
+    var existing =
+        sql.optional(
+            "SELECT id FROM ficha_treino WHERE aluno_id=? AND modelo_id=? AND status='APROVADO' AND (vigencia_fim IS NULL OR vigencia_fim>=?) ORDER BY criada_em DESC LIMIT 1",
+            student,
+            model,
+            today);
+    if (existing.isPresent()) {
+      sql.update("UPDATE ficha_treino SET criada_em=now() WHERE id=?", existing.get().get("id"));
+      return;
+    }
+    UUID sheet =
+        sql.id(
+            "INSERT INTO ficha_treino(aluno_id,modelo_id,nome,origem,status,vigencia_inicio,revisada_por) VALUES(?,?,?,'MODELO','APROVADO',?,?) RETURNING id",
+            student,
+            model,
+            target.get().get("modeloNome"),
+            today,
+            actor.id());
+    sql.update(
+        "INSERT INTO ficha_exercicio(ficha_id,aluno_id,exercicio_id,dia_treino,ordem,series,repeticoes,descanso_seg) SELECT ?,?,exercicio_id,dia_treino,ordem,series,repeticoes,descanso_seg FROM modelo_exercicio WHERE modelo_id=?",
+        sheet,
+        student,
+        model);
   }
 
   public SqlRepository.Page plans(boolean publicOnly, int page, int size) {
@@ -427,6 +524,9 @@ public class CommercialService {
 
   @Transactional
   public UUID request(UUID student, CommercialDtos.Request input) {
+    require(
+        input.tipo().equals("CANCELAMENTO"),
+        "Para trocar de plano, use a opção Trocar de plano quando o seu plano atual acabar.");
     sql.one(
         "SELECT id FROM contrato WHERE id=? AND aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO') FOR UPDATE",
         input.contratoId(),

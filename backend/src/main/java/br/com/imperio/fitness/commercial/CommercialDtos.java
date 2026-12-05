@@ -21,6 +21,8 @@ public final class CommercialDtos {
 
   public record Enrollment(@NotNull UUID planoId) {}
 
+  public record Swap(@NotNull UUID planoId) {}
+
   public record Decision(
       boolean aprovar,
       @NotBlank @Size(max = 500) String motivo,

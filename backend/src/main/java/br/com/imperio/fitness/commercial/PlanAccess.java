@@ -3,6 +3,7 @@ package br.com.imperio.fitness.commercial;
 import br.com.imperio.fitness.shared.ApiException;
 import br.com.imperio.fitness.shared.BusinessClock;
 import br.com.imperio.fitness.shared.SqlRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,8 @@ public class PlanAccess {
     LocalDate prazo = null;
     Map<String, Object> open = null;
     Map<String, Object> request = null;
+    boolean swapOpen = false;
+    LocalDate swapFrom = null;
     if (contract.isPresent()) {
       var c = contract.get();
       UUID contractId = (UUID) c.get("id");
@@ -81,7 +84,18 @@ public class PlanAccess {
                   """,
                   contractId)
               .orElse(null);
+      // Troca de plano só quando o plano atual acabou: a mensalidade em aberto já venceu (ou vence
+      // hoje) e ainda não foi paga. Assim o aluno já paga a próxima mensalidade no plano novo.
+      if (open != null && !"SUSPENSO".equals(c.get("status"))) {
+        LocalDate due = (LocalDate) open.get("vencimento");
+        boolean partlyPaid =
+            ((BigDecimal) open.get("saldo")).compareTo((BigDecimal) open.get("valor")) < 0;
+        swapOpen = !due.isAfter(today) && !partlyPaid && request == null;
+        if (due.isAfter(today)) swapFrom = due;
+      }
     }
+    result.put("trocaLiberada", swapOpen);
+    result.put("trocaLiberadaEm", swapFrom);
     result.put("situacao", situacao);
     result.put("bloqueado", blocked);
     result.put("prazo", prazo);
