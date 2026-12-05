@@ -1345,6 +1345,18 @@
     .ps-bill{margin-top:12px}
     .danger-text{color:#f87171!important;border-color:#f8717155!important}
     .btn.danger-solid{background:#ef4444;border-color:#ef4444;color:#fff}
+    body:not(.demo) .demo-only{display:none!important}
+    .boot-loading{display:none}
+    body.booting .section{display:none!important}
+    body.booting .boot-loading{display:grid;justify-items:center;text-align:center;gap:12px;max-width:460px;margin:12vh auto 0;padding:28px 22px;border:1px solid var(--line,#2b2b30);border-radius:20px;background:var(--panel,#151517)}
+    .boot-title{font-size:18px}
+    .boot-sub{color:var(--muted,#a5a5aa);font-size:14px;line-height:1.55}
+    .boot-sub:empty{display:none}
+    .boot-retry[hidden]{display:none!important}
+    body.booting #notDot{display:none!important}
+    .boot-spin{width:38px;height:38px;border-radius:50%;border:4px solid #ffc21a33;border-top-color:#ffc21a;animation:boot-spin 1s linear infinite}
+    @keyframes boot-spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.boot-spin{animation-duration:3s}}
     .plan-back{display:flex;align-items:center;gap:12px;margin-bottom:8px}
     .bill-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#2b2b30)}
     .bill-row:last-child{border-bottom:0}
@@ -1716,7 +1728,7 @@
     rel="stylesheet">
 </head>
 
-<body>
+<body class="booting">
   <div class="app">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
@@ -1730,11 +1742,9 @@
       <div class="menu-title">Minha área</div>
       <div id="nav"></div>
       <div class="sidefoot">
-        <form action="/logout" method="post" style="margin-bottom:15px"><input type="hidden" name="_csrf"
-            th:value="${_csrf.token}"><button type="submit" class="btn outline sm" style="width:100%">Sair da
-            conta</button></form><strong id="sideName">Aluno</strong>Painel pessoal · <a href="#"
-          onclick="resetDemo();return false" style="color:#e0b862">Restaurar exemplo</a>
-        <p style="font-size:10px;margin-top:12px">Recursos de treino, pagamento e catraca ainda demonstrativos</p>
+        <button type="button" class="btn outline sm" style="width:100%;margin-bottom:15px" onclick="resetDemo()">Sair da
+          conta</button><strong id="sideName"></strong>Área do aluno
+        <p class="demo-only" style="font-size:10px;margin-top:12px">Modo apresentação: dados ilustrativos.</p>
       </div>
     </aside>
     <div class="shade" id="shade" onclick="closeMenu()"></div>
@@ -1748,9 +1758,15 @@
         <div class="topright"><span class="muted" style="font-size:12px" id="topGreeting">Olá!</span><button
             class="round" onclick="navigate('notificacoes')" aria-label="Notificações"><i data-lucide="bell"></i><span
               class="dot" id="notDot"></span></button><button class="avatar" id="topAvatar" onclick="navigate('perfil')"
-            title="Meu perfil">AL</button></div>
+            title="Meu perfil"></button></div>
       </header>
       <main class="content">
+        <div id="bootLoading" class="boot-loading" role="status" aria-live="polite">
+          <span class="boot-spin" aria-hidden="true"></span>
+          <strong class="boot-title">Abrindo o seu painel…</strong>
+          <span class="boot-sub"></span>
+          <button type="button" class="btn boot-retry" hidden onclick="location.reload()">Tentar de novo</button>
+        </div>
         <section class="section active" id="inicio">
           <div id="planAlert"></div>
           <div class="heading">
@@ -1852,9 +1868,9 @@
             <div>
               <div class="eyebrow">MINHA ASSINATURA</div>
               <h1>Meu plano</h1><span class="muted">Gerencie sua matrícula e pagamentos.</span>
-            </div><span class="tag gold" id="planDemoTag">DEMONSTRAÇÃO</span>
+            </div><span class="tag gold demo-only" id="planDemoTag">DEMONSTRAÇÃO</span>
           </div>
-          <div class="alert" id="planDemoAlert" style="margin-bottom:18px">Ambiente de apresentação: nenhum pagamento real será realizado.
+          <div class="alert demo-only" id="planDemoAlert" style="margin-bottom:18px">Ambiente de apresentação: nenhum pagamento real será realizado.
           </div>
           <div id="planDemoV4"></div>
         </section>
@@ -1891,7 +1907,7 @@
           <div class="two-col">
             <div class="card">
               <div style="display:flex;align-items:center;gap:17px;margin-bottom:22px">
-                <div class="picture" id="profileAvatar">MS</div>
+                <div class="picture" id="profileAvatar"></div>
                 <div>
                   <h3 style="margin-bottom:6px" id="profileName">Mariana Silva</h3><label class="btn outline sm"
                     for="photoInput">Alterar foto</label><input type="file" id="photoInput" accept="image/*" hidden
@@ -1979,7 +1995,7 @@
             </div>
           </div>
         </section>
-        <p class="footer-note">IMPÉRIO FITNESS · Protótipo navegável do painel do aluno. Dados, pagamentos, vídeos,
+        <p class="footer-note demo-only">IMPÉRIO FITNESS · Protótipo navegável do painel do aluno. Dados, pagamentos, vídeos,
           notificações e frequência são demonstrações locais.</p>
       </main>
     </div>
@@ -2311,14 +2327,30 @@ const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').que
 const preferenceForm=document.querySelector('form[action="/portal/notificacoes"]');
 preferenceForm?.addEventListener('submit',e=>{e.preventDefault();toast('Preferências: gravação ainda pendente de integração.')});
 
-try{if(new URLSearchParams(location.search).get('demo')==='1')throw Error('Demonstração');const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');connected=true;try{sessionStorage.removeItem('imperio-portal-tentativas')}catch{}await refresh();for(const id of ['planDemoTag','planDemoAlert'])if($(id))$(id).style.display='none';document.querySelectorAll('.footer-note').forEach(n=>n.style.display='none');if(!planInfo?.contrato&&!contract()||isBlocked())navigate('plano');api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){
- // Sem ?demo=1, o portal nunca mostra dados fictícios: sem login vai para o login; servidor acordando tenta de novo.
- const demoMode=new URLSearchParams(location.search).get('demo')==='1';
- let tries=0;try{tries=Number(sessionStorage.getItem('imperio-portal-tentativas')||0)}catch{}
- if(!demoMode&&(e.status===401||e.status===403)){location.replace('/login.html?modo=login');}
- else if(!demoMode&&e.message==='Use uma conta de aluno.'){location.replace('/admin/home');}
- else if(!demoMode&&tries<24){try{sessionStorage.setItem('imperio-portal-tentativas',String(tries+1))}catch{}const wait=document.createElement('div');wait.className='alert';wait.textContent='Conectando ao servidor… na primeira visita do dia isso pode levar até 1 minuto.';$('inicio').prepend(wait);setTimeout(()=>location.reload(),5000);}
- else{connected=false;fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent=demoMode?'Modo apresentação: dados ilustrativos.':'Não foi possível conectar ao servidor agora. Recarregue a página em instantes.'; $('inicio').prepend(notice);renderNav();}
+// Abertura do portal. Sem ?demo=1 nunca mostra dados fictícios: sem login vai para o login;
+// com o servidor acordando (plano gratuito do Render), tenta de novo aqui mesmo a cada 5 segundos.
+const demoMode=new URLSearchParams(location.search).get('demo')==='1';
+function bootMsg(title,sub,retry){const b=$('bootLoading');if(!b)return;b.querySelector('.boot-title').textContent=title;b.querySelector('.boot-sub').textContent=sub||'';b.querySelector('.boot-retry').hidden=!retry;b.querySelector('.boot-spin').style.display=retry?'none':''}
+const retryable=e=>Number(e?.status)>=500||(e instanceof TypeError&&/fetch|network|load failed/i.test(e.message||''));
+let booted=false;
+async function boot(attempt=0){
+ try{
+  if(demoMode)throw Error('Demonstração');
+  const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');
+  connected=true;await refresh();booted=true;document.body.classList.remove('booting');
+  if(!planInfo?.contrato&&!contract()||isBlocked())navigate('plano');
+  api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))});
+ }catch(e){
+  connected=false;
+  if(!demoMode&&(e.status===401||e.status===403)){location.replace('/login.html?modo=login');return;}
+  if(!demoMode&&e.message==='Use uma conta de aluno.'){location.replace('/admin/home');return;}
+  if(!demoMode&&retryable(e)&&attempt<60){bootMsg('Abrindo o seu painel…','O servidor estava em pausa e está acordando. Isso pode levar até 2 minutos. Esta tela atualiza sozinha.');setTimeout(()=>boot(attempt+1),5000);return;}
+  if(!demoMode){console.error(e);bootMsg(retryable(e)?'Não foi possível conectar agora.':'Algo deu errado ao abrir o painel.','Verifique a internet e tente de novo em instantes.',true);return;}
+  document.body.classList.add('demo');document.body.classList.remove('booting');fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent='Modo apresentação: dados ilustrativos.';$('inicio').prepend(notice);renderNav();
+ }
 }
+setTimeout(()=>{if(!booted&&document.body.classList.contains('booting'))bootMsg('Abrindo o seu painel…','Se o sistema ficou um tempo sem uso, o servidor leva até 2 minutos para acordar. Esta tela atualiza sozinha.')},4000);
+await boot();
 </script>
 </body></html>
