@@ -1287,6 +1287,33 @@
     .wk-bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;background:#ffc21a;color:#14120a;display:grid;place-items:center;box-shadow:0 6px 24px #0009}
     .wk-bigplay svg{margin-left:4px}
     .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .ac-field{position:relative}
+    .ac-list{position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:40;max-height:300px;overflow:auto;background:#1b1b1f;border:1px solid #49494e;border-radius:12px;box-shadow:0 14px 34px #000a;padding:6px}
+    .ac-item{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:10px 12px;color:inherit;font:inherit;cursor:pointer}
+    .ac-item strong{font-size:14.5px;font-weight:700}
+    .ac-item small{font-size:12px;color:var(--muted,#a5a5aa)}
+    .ac-item mark{background:none;color:#ffc21a;font-weight:800}
+    .ac-item.on,.ac-item:hover{background:#ffc21a1a}
+    .ac-empty{padding:12px;font-size:13px;color:var(--muted,#a5a5aa)}
+    .goal-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:6px}
+    .goal-head strong{font:800 30px/1 'Barlow Condensed',Impact,sans-serif;color:#ffc21a}
+    .goal-head span{font-size:13px;color:var(--muted,#a5a5aa)}
+    .goal-bar{height:12px;margin:12px 0 4px}
+    .goal-picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+    .goal-picks .wk-pick{min-height:42px;flex:1 1 70px;text-transform:none}
+    .ld-item{border-bottom:1px solid var(--line,#2b2b30)}
+    .ld-item:last-child{border-bottom:0}
+    .ld-item summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;cursor:pointer;list-style:none}
+    .ld-item summary::-webkit-details-marker{display:none}
+    .ld-name{display:grid;gap:3px;min-width:0}
+    .ld-name strong{font-size:15px}
+    .ld-name small{font-size:12px;color:var(--muted,#a5a5aa)}
+    .ld-kg{text-align:right;display:grid;gap:3px;flex:none}
+    .ld-kg strong{font:800 22px/1 'Barlow Condensed',Impact,sans-serif}
+    .ld-kg small{font-size:12px}
+    .ld-up{color:#22c55e}.ld-down{color:#f87171}.ld-same{color:var(--muted,#a5a5aa)}
+    .ld-hist{padding:0 2px 12px}
+    .ld-hist .mini-row{padding:8px 0;font-size:13.5px}
     body.is-busy .btn,body.is-busy .wk-row{pointer-events:none;opacity:.6}
     body.is-busy{cursor:progress}
     @media(max-width:560px){.wk-thumb{width:72px;height:72px}.wk-boxes{grid-template-columns:repeat(2,1fr)}}
@@ -1760,32 +1787,31 @@
           <div class="heading">
             <div>
               <div class="eyebrow">ACOMPANHE SUAS CONQUISTAS</div>
-              <h1>Minha evolução</h1><span class="muted">Treinos realizados, metas e registro de cargas.</span>
+              <h1>Minha evolução</h1><span class="muted">Sua meta do mês e o registro das suas cargas.</span>
             </div>
           </div>
           <div class="grid g2">
             <div class="card" style="grid-column:1/-1">
-              <h2>Minhas metas</h2>
-              <p class="small-note">Crie uma meta mensurável: registre seu valor inicial, o objetivo desejado e
-                acompanhe o progresso.</p>
+              <h2>Meta do mês</h2>
+              <p class="small-note">Quantos treinos você quer fazer neste mês. Cada treino que você conclui em Meus
+                treinos conta aqui sozinho.</p>
               <div id="goals"></div>
-              <div class="actions"><button class="btn outline sm" onclick="openGoalModal()">+ Criar meta</button></div>
             </div>
           </div>
           <div class="section-head">
             <h2>Registro de cargas</h2>
           </div>
           <div class="card">
-            <p class="muted">Anote a carga utilizada em cada exercício para acompanhar sua evolução.</p>
+            <p class="muted">Anote a carga que você usou em cada exercício e acompanhe a sua evolução.</p>
             <div class="formgrid">
-              <div class="field"><label>Exercício</label><select id="loadExercise">
-                  <option>Supino reto</option>
-                  <option>Agachamento livre</option>
-                  <option>Remada baixa</option>
-                  <option>Leg press</option>
-                </select></div>
-              <div class="field"><label>Carga (kg)</label><input id="loadKg" type="number" min="0" step="0.5"
-                  placeholder="Ex.: 20"></div>
+              <div class="field ac-field"><label for="loadSearch">Exercício</label><input id="loadSearch" type="text"
+                  autocomplete="off" spellcheck="false" placeholder="Digite o nome ou o músculo (ex.: supino, peito)"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loadSuggest"
+                  oninput="loadType()" onfocus="loadType()" onkeydown="loadKey(event)" onblur="loadBlur()">
+                <div id="loadSuggest" class="ac-list" role="listbox" hidden onmousedown="event.preventDefault()"></div>
+              </div>
+              <div class="field"><label for="loadKg">Carga (kg)</label><input id="loadKg" type="text" inputmode="decimal"
+                  autocomplete="off" placeholder="Ex.: 20" onkeydown="if(event.key==='Enter')addLoad()"></div>
             </div>
             <div class="actions"><button class="btn" onclick="addLoad()">Salvar registro</button></div>
             <div id="loadList" style="margin-top:15px"></div>
@@ -2089,9 +2115,9 @@ function renderWorkouts(){const w=officialSheet();const head=document.querySelec
  else if(wkView.mode==='exercise'&&w)html=viewExercise(w,wkView.day,wkView.ex);
  else {wkView.mode='list';html=viewList(w);}
  $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Escolha seu treino';icons();}
-function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.presencasNoMes??0,heroCount:dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',statDue:dayMonth(dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
+function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,heroCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,statPlan:c?.planoNome||'Aguardando matrícula',statDue:dayMonth(dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 renderWorkouts();
-renderLibrary();$('goals').innerHTML=row('Meta mensal',profile.metaMensal??0)+row('Presenças registradas',dashboard.presencasNoMes??0);$('loadExercise').innerHTML=sheets.filter(w=>w.status==='APROVADO').flatMap(w=>w.exercicios||[]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>').join('');$('loadList').innerHTML=loads.map(l=>row(sheets.flatMap(w=>w.exercicios||[]).find(e=>e.id===l.fichaExercicioId)?.nome||'Exercício',l.cargaKg+' kg')).join('')||'<p>Nenhuma carga registrada.</p>';
+renderLibrary();$('goals').innerHTML=goalCard();renderLoadHistory();
 $('planDemoV4').innerHTML=planSection(c)+card('Matrículas',enrollments.map(m=>row(plans.find(p=>p.id===m.planoId)?.nome||'Plano',m.status)).join(''))+card('Cobranças',charges.map(b=>row(b.vencimento,money(b.saldo)+' · '+b.situacao)).join(''))+card('Pagamentos',payments.map(p=>row(p.forma,money(p.valor)+' · '+p.status)).join(''))+card('Solicitações',requests.map(r=>row(r.tipo,r.status)).join(''));
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
@@ -2106,8 +2132,56 @@ function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:
 function submitSheet(i){action(()=>put('/me/treinos/'+sheets[i].id+'/aprovacao',undefined))}
 function requestPlan(i){const c=contract();if(!c&&i>=0&&!confirm('Confirmar matrícula no '+plans[i].nome+' ('+money(plans[i].precoAtual)+periodLabel(plans[i].periodicidade)+')?'))return;const motivo=c?prompt('Motivo da solicitação:'):null;if(c&&!motivo)return;action(()=>c?put('/me/solicitacoes',{contratoId:c.id,tipo:i<0?'CANCELAMENTO':'TROCA',planoDestinoId:i<0?null:plans[i].id,motivo}):put('/me/matriculas',{planoId:plans[i].id}))}
 function saveProfile(){action(()=>put('/me',{nome:$('profileFullName').value,celular:$('profilePhone').value.replace(/[^0-9+]/g,''),objetivo:profile.objetivo||'',metaMensal:profile.metaMensal||0,revisao:profile.revisao},'PATCH'))}
-function openGoalModal(){const n=prompt('Meta mensal de treinos (0 a 62):',profile.metaMensal||0);if(n!==null)action(()=>put('/me',{nome:profile.nome,celular:profile.celular,objetivo:profile.objetivo||'',metaMensal:Number(n),revisao:profile.revisao},'PATCH'))}
-function addLoad(){action(()=>put('/me/cargas',{fichaExercicioId:$('loadExercise').value,cargaKg:Number($('loadKg').value),observacao:''}))}
+// Meta do mês: quantos treinos o aluno quer concluir; o progresso vem dos treinos concluídos no portal.
+const monthDone=()=>Number(dashboard.treinosNoMes??0);
+function goalCard(){const meta=Number(profile.metaMensal)||0,done=monthDone();
+ if(!meta)return '<p class="muted" style="margin:6px 0 0">Você ainda não definiu a sua meta deste mês.'+(done?' Até agora foram '+done+' treino'+(done>1?'s':'')+' concluído'+(done>1?'s':'')+'.':'')+'</p><div class="actions"><button class="btn sm" onclick="openGoalModal()">Definir minha meta</button></div>';
+ const pct=Math.min(100,Math.round(done*100/meta)),left=Math.max(0,meta-done);
+ return '<div class="goal-head"><strong>'+done+' de '+meta+' treinos</strong><span>'+(left?'Faltam '+left:'Meta batida!')+'</span></div><div class="wk-progress goal-bar"><span style="width:'+pct+'%"></span></div><div class="actions"><button class="btn outline sm" onclick="openGoalModal()">Alterar meta</button></div>'}
+const goalMax=()=>{const lim=weekInfo?.limiteSemana;return lim?Math.min(31,lim*5):31};
+function openGoalModal(){const lim=weekInfo?.limiteSemana;const sug=lim?lim*4:16;const cur=Math.min(goalMax(),Number(profile.metaMensal)||sug);
+ const picks=lim?[lim*3,lim*4]:[12,16,20];
+ openModal('Meta do mês',lim?'Seu plano libera '+lim+' treinos por semana, cerca de '+sug+' no mês.':'Quantos treinos você quer concluir neste mês?','<div class="goal-picks">'+picks.map(n=>'<button type="button" class="wk-pick'+(n===cur?' on':'')+'" onclick="document.getElementById(\'goalValue\').value='+n+';this.parentNode.querySelectorAll(\'.wk-pick\').forEach(b=>b.classList.toggle(\'on\',b===this))">'+n+' treinos</button>').join('')+'</div><div class="field"><label for="goalValue">Ou digite a sua meta</label><input id="goalValue" type="number" inputmode="numeric" min="1" max="'+goalMax()+'" value="'+cur+'"></div><div class="actions"><button class="btn" onclick="saveGoal()">Salvar meta</button></div>')}
+window.saveGoal=()=>{const n=Math.round(Number($('goalValue').value)),max=goalMax();if(!(n>=1&&n<=max)){toast('A meta precisa ficar entre 1 e '+max+' treinos'+(weekInfo?.limiteSemana?', pelo limite do seu plano.':'.'));return;}closeModal();action(()=>put('/me',{nome:profile.nome,celular:profile.celular,objetivo:profile.objetivo||'',metaMensal:n,revisao:profile.revisao},'PATCH'),'Meta salva.')};
+
+// Registro de cargas: o aluno digita o nome ou o músculo e escolhe o exercício na lista.
+const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmtKg=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
+const fmtDay=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
+let loadPick=null,acItems=[],acIndex=-1;
+function loadOptions(){const w=officialSheet();const seen=new Map();
+ const ordered=[...(w?[w]:[]),...sheets.filter(x=>x!==w&&x.status==='APROVADO')];
+ for(const sh of ordered)for(const e of sh.exercicios||[])if(!seen.has(e.exercicioId))seen.set(e.exercicioId,{id:e.id,exId:e.exercicioId,nome:e.nome||'Exercício',grupo:e.grupoMuscular||'',dia:sh===w?e.diaTreino:''});
+ return [...seen.values()]}
+function loadHistory(){const byFe=new Map();for(const sh of sheets)for(const e of sh.exercicios||[])byFe.set(e.id,{exId:e.exercicioId,nome:e.nome||'Exercício',grupo:e.grupoMuscular||''});
+ const byEx=new Map();for(const l of loads){const f=byFe.get(l.fichaExercicioId);if(!f)continue;if(!byEx.has(f.exId))byEx.set(f.exId,{nome:f.nome,grupo:f.grupo,list:[]});byEx.get(f.exId).list.push(l)}
+ for(const v of byEx.values())v.list.sort((a,b)=>String(b.registradoEm).localeCompare(String(a.registradoEm)));
+ return byEx}
+function highlight(text,q){if(!q)return esc(text);const i=norm(text).indexOf(q);return i<0?esc(text):esc(text.slice(0,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length))}
+function matchScore(o,q){if(!q)return 0;const n=norm(o.nome),g=norm(o.grupo);const words=q.split(/\s+/).filter(Boolean);if(!words.every(t=>n.includes(t)||g.includes(t)))return -1;return n.startsWith(q)?0:n.split(/\s+/).some(t=>t.startsWith(words[0]))?1:n.includes(q)?2:3}
+window.loadType=()=>{const input=$('loadSearch'),box=$('loadSuggest');if(!input||!box)return;const q=norm(input.value.trim());const opts=loadOptions();
+ if(loadPick&&norm(loadPick.nome)!==q)loadPick=null;
+ const hist=loadHistory();
+ acItems=opts.map(o=>[o,matchScore(o,q)]).filter(([,sc])=>sc>=0).sort((a,b)=>a[1]-b[1]||a[0].nome.localeCompare(b[0].nome,'pt-BR')).map(([o])=>o);
+ acIndex=acItems.length?0:-1;
+ box.innerHTML=!opts.length?'<div class="ac-empty">Escolha o seu treino em Meus treinos para registrar cargas.</div>':acItems.length?acItems.map((o,i)=>{const last=hist.get(o.exId)?.list[0];const info=[o.grupo,o.dia?'Treino '+o.dia:'',last?'Última: '+fmtKg(last.cargaKg):''].filter(Boolean).join(' · ');
+  return '<button type="button" class="ac-item'+(i===acIndex?' on':'')+'" role="option" aria-selected="'+(i===acIndex)+'" onclick="pickLoad('+i+')"><strong>'+highlight(o.nome,q)+'</strong>'+(info?'<small>'+esc(info)+'</small>':'')+'</button>'}).join(''):'<div class="ac-empty">Nenhum exercício do seu treino com esse nome.</div>';
+ box.hidden=false;input.setAttribute('aria-expanded','true')};
+function closeSuggest(){const box=$('loadSuggest');if(box)box.hidden=true;$('loadSearch')?.setAttribute('aria-expanded','false')}
+window.loadBlur=()=>setTimeout(closeSuggest,120);
+window.pickLoad=i=>{const o=acItems[i];if(!o)return;loadPick=o;$('loadSearch').value=o.nome;closeSuggest();const last=loadHistory().get(o.exId)?.list[0];const kg=$('loadKg');kg.placeholder=last?'Última: '+fmtKg(last.cargaKg).replace(' kg',''):'Ex.: 20';kg.focus()};
+window.loadKey=ev=>{const box=$('loadSuggest');if(!box||box.hidden){if(ev.key==='ArrowDown')loadType();return;}
+ if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();if(!acItems.length)return;acIndex=(acIndex+(ev.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;box.querySelectorAll('.ac-item').forEach((b,i)=>{b.classList.toggle('on',i===acIndex);b.setAttribute('aria-selected',String(i===acIndex));if(i===acIndex)b.scrollIntoView({block:'nearest'})})}
+ else if(ev.key==='Enter'){ev.preventDefault();if(acIndex>=0)pickLoad(acIndex)}
+ else if(ev.key==='Escape')closeSuggest()};
+function renderLoadHistory(){const hist=[...loadHistory().values()].sort((a,b)=>String(b.list[0].registradoEm).localeCompare(String(a.list[0].registradoEm)));
+ $('loadList').innerHTML=hist.length?'<h3 style="margin:8px 0 2px">Minhas cargas</h3>'+hist.map(h=>{const last=h.list[0],first=h.list[h.list.length-1];const diff=Number(last.cargaKg)-Number(first.cargaKg);
+  const trend=h.list.length<2?'<small class="ld-same">Primeiro registro</small>':diff>0?'<small class="ld-up">+'+fmtKg(diff)+' desde '+fmtDay(first.registradoEm)+'</small>':diff<0?'<small class="ld-down">'+fmtKg(diff)+' desde '+fmtDay(first.registradoEm)+'</small>':'<small class="ld-same">Mesma carga desde '+fmtDay(first.registradoEm)+'</small>';
+  return '<details class="ld-item"><summary><span class="ld-name"><strong>'+esc(h.nome)+'</strong><small>'+esc([h.grupo,h.list.length+' registro'+(h.list.length>1?'s':''),'última em '+fmtDay(last.registradoEm)].filter(Boolean).join(' · '))+'</small></span><span class="ld-kg"><strong>'+fmtKg(last.cargaKg)+'</strong>'+trend+'</span></summary><div class="ld-hist">'+h.list.map(l=>row(fmtDay(l.registradoEm),fmtKg(l.cargaKg))).join('')+'</div></details>'}).join(''):'<p class="muted">Nenhuma carga registrada ainda.</p>'}
+function addLoad(){let o=loadPick;const typed=norm($('loadSearch').value.trim());if(!o&&typed)o=loadOptions().find(x=>norm(x.nome)===typed)||null;
+ if(!o){toast('Escolha o exercício na lista.');$('loadSearch').focus();loadType();return;}
+ const kg=Number(String($('loadKg').value).replace(',','.').trim());if(!(kg>0&&kg<100000)){toast('Informe a carga em kg.');$('loadKg').focus();return;}
+ action(async()=>{await put('/me/cargas',{fichaExercicioId:o.id,cargaKg:Math.round(kg*100)/100,observacao:''});$('loadKg').value='';$('loadSearch').value='';loadPick=null},'Carga de '+fmtKg(kg)+' registrada.')}
 function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm))await put('/me/notificacoes/'+n.id+'/leitura',undefined)})}
 function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
 function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}

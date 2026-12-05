@@ -153,6 +153,14 @@ public class StudentService {
             clock.today().withDayOfMonth(1),
             clock.zone().getId(),
             clock.today()));
+    // Treinos concluídos no portal neste mês (um por dia), usados no início e na meta do mês.
+    result.put(
+        "treinosNoMes",
+        sql.count(
+            "SELECT count(*) FROM treino_realizado WHERE aluno_id=? AND data BETWEEN ? AND ?",
+            id,
+            clock.today().withDayOfMonth(1),
+            clock.today()));
     result.put(
         "quantidadeFichas", sql.count("SELECT count(*) FROM ficha_treino WHERE aluno_id=?", id));
     result.put("metaMensal", get(id).get("metaMensal"));
