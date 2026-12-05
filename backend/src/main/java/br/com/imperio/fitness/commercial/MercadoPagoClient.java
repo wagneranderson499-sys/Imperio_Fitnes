@@ -100,6 +100,16 @@ public class MercadoPagoClient {
     return send("GET", "/v1/payments/" + encode(id), null, null, true);
   }
 
+  /** Mensagem para o portal conforme o motivo devolvido pelo Mercado Pago. */
+  static String refusal(String body) {
+    String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
+    if (text.contains("without key enabled for qr render"))
+      return "A conta do Mercado Pago da academia ainda não tem chave Pix cadastrada. Pague na recepção.";
+    if (text.contains("invalid users involved"))
+      return "O Mercado Pago recusou o e-mail de quem está pagando. Pague na recepção ou fale com a academia.";
+    return "O Mercado Pago não aceitou o pedido agora. Tente de novo em instantes.";
+  }
+
   /** Credenciais de teste antigas (TEST-...) abrem o checkout de teste do Mercado Pago. */
   public boolean sandbox() {
     return token.startsWith("TEST-");
@@ -149,8 +159,7 @@ public class MercadoPagoClient {
             response.statusCode(),
             route,
             text.length() > 400 ? text.substring(0, 400) : text);
-        throw new ApiException(
-            502, "O Mercado Pago não aceitou o pedido agora. Tente de novo em instantes.");
+        throw new ApiException(502, refusal(text));
       }
       return json.readTree(response.body());
     } catch (IOException e) {

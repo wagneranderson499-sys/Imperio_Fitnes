@@ -28,11 +28,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class OnlinePaymentService {
   private static final Logger log = LoggerFactory.getLogger(OnlinePaymentService.class);
   /**
-   * No modo de teste o Mercado Pago recusa quando o e-mail de quem paga é o da própria conta que
-   * recebe (caso comum quando o dono testa com a sua conta de aluno). Por isso, com credenciais de
-   * teste, o PIX usa o e-mail de teste do Mercado Pago e o cartão não preenche o e-mail.
+   * Com as credenciais de teste da conta real, o Mercado Pago exige um e-mail de pagador diferente
+   * do e-mail da conta que recebe e que não seja de usuário de teste (@testuser.com); senão responde
+   * "Invalid users involved". No modo de teste o pagador é sempre este e-mail genérico.
    */
-  private static final String SANDBOX_PAYER = "test@testuser.com";
+  private static final String SANDBOX_PAYER = "test@test.com";
 
   private static final String[] MESES = {
     "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
@@ -168,7 +168,7 @@ public class OnlinePaymentService {
             amount,
             description(bill),
             chargeId.toString(),
-            mp.sandbox() ? null : String.valueOf(bill.get("email")),
+            mp.sandbox() ? SANDBOX_PAYER : String.valueOf(bill.get("email")),
             back,
             notificationUrl);
     String url = preference.path("init_point").asText("");
