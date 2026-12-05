@@ -92,8 +92,17 @@ public class MercadoPagoClient {
     return send("POST", "/checkout/preferences", body, null);
   }
 
-  public JsonNode getPayment(String id) {
-    return send("GET", "/v1/payments/" + encode(id), null, null);
+  /**
+   * Pagamento pelo id, ou null quando o Mercado Pago não conhece esse id (por exemplo, o aviso de
+   * teste do botão Simular do painel).
+   */
+  public JsonNode findPayment(String id) {
+    return send("GET", "/v1/payments/" + encode(id), null, null, true);
+  }
+
+  /** Credenciais de teste antigas (TEST-...) abrem o checkout de teste do Mercado Pago. */
+  public boolean sandbox() {
+    return token.startsWith("TEST-");
   }
 
   /** Pagamentos de uma mensalidade (external_reference), do mais recente para o mais antigo. */
@@ -111,6 +120,11 @@ public class MercadoPagoClient {
   }
 
   private JsonNode send(String method, String path, Object body, String idempotencyKey) {
+    return send(method, path, body, idempotencyKey, false);
+  }
+
+  private JsonNode send(
+      String method, String path, Object body, String idempotencyKey, boolean nullWhenNotFound) {
     if (!enabled())
       throw new ApiException(503, "Pagamento online ainda não configurado. Pague na recepção.");
     String route = path.replaceAll("\\?.*", "").replaceAll("/\\d+$", "/{id}");
@@ -127,6 +141,7 @@ public class MercadoPagoClient {
               ? HttpRequest.BodyPublishers.noBody()
               : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
       var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+      if (nullWhenNotFound && response.statusCode() == 404) return null;
       if (response.statusCode() >= 300) {
         String text = response.body() == null ? "" : response.body();
         log.warn(

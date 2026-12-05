@@ -165,7 +165,8 @@ public class OnlinePaymentService {
             back,
             notificationUrl);
     String url = preference.path("init_point").asText("");
-    if (url.isBlank()) url = preference.path("sandbox_init_point").asText("");
+    if (mp.sandbox() || url.isBlank())
+      url = preference.path("sandbox_init_point").asText(url);
     require(!url.isBlank(), "O Mercado Pago não devolveu o link de pagamento. Tente de novo.");
     sql.update(
         "INSERT INTO pagamento_online(cobranca_id,metodo,externo_id,valor,status,link) VALUES(?,?,?,?,?,?) ON CONFLICT (metodo,externo_id) DO NOTHING",
@@ -193,14 +194,14 @@ public class OnlinePaymentService {
     if (mp.enabled() && "ABERTA".equals(bill.get("status"))) {
       if (paymentId != null && !paymentId.isBlank()) {
         require(paymentId.matches("\\d{1,30}"), "Pagamento inválido.");
-        paymentStatus = apply(mp.getPayment(paymentId), chargeId);
+        paymentStatus = apply(mp.findPayment(paymentId), chargeId);
       } else {
         var pendingPix =
             sql.optional(
                 "SELECT externo_id FROM pagamento_online WHERE cobranca_id=? AND metodo='PIX' AND status='pending' ORDER BY criado_em DESC LIMIT 1",
                 chargeId);
         if (pendingPix.isPresent())
-          paymentStatus = apply(mp.getPayment((String) pendingPix.get().get("externoId")), chargeId);
+          paymentStatus = apply(mp.findPayment((String) pendingPix.get().get("externoId")), chargeId);
       }
     }
     var result = new LinkedHashMap<String, Object>();
@@ -211,19 +212,24 @@ public class OnlinePaymentService {
   }
 
   /**
-   * Confere pagamentos online ainda pendentes do aluno (por exemplo, PIX pago com o portal
-   * fechado). Roda ao abrir Meu plano, no máximo uma vez a cada 30 segundos por mensalidade.
+   * Confere pagamentos online ainda pendentes (por exemplo, PIX pago com o portal fechado e aviso
+   * perdido enquanto o servidor dormia). Roda ao abrir Meu plano (só o aluno) e ao abrir as
+   * mensalidades no painel da academia (student null, todos), no máximo uma vez a cada 30 segundos
+   * por mensalidade e 5 mensalidades por vez.
    */
   public void reconcile(UUID student) {
     if (!mp.enabled()) return;
     var charges =
         sql.list(
             """
-            SELECT DISTINCT o.cobranca_id FROM pagamento_online o
+            SELECT o.cobranca_id FROM pagamento_online o
             JOIN cobranca b ON b.id=o.cobranca_id JOIN contrato c ON c.id=b.contrato_id
-            WHERE c.aluno_id=? AND b.status='ABERTA' AND o.status='pending'
-            AND o.criado_em>now()-interval '3 days' AND o.atualizado_em<now()-interval '30 seconds'
+            WHERE (?::uuid IS NULL OR c.aluno_id=?) AND b.status='ABERTA' AND o.status='pending'
+            AND o.criado_em>now()-interval '3 days'
+            GROUP BY o.cobranca_id HAVING max(o.atualizado_em)<now()-interval '30 seconds'
+            ORDER BY max(o.atualizado_em) LIMIT 5
             """,
+            student,
             student);
     for (var row : charges) {
       UUID chargeId = (UUID) row.get("cobrancaId");
@@ -233,8 +239,12 @@ public class OnlinePaymentService {
       try {
         for (JsonNode payment : mp.searchByReference(chargeId.toString()).path("results"))
           apply(payment, chargeId);
-      } catch (ApiException e) {
-        log.warn("event=pagamento_online_conferencia_falhou cobranca={}", chargeId);
+      } catch (RuntimeException e) {
+        // A conferência nunca derruba a tela que a chamou; o aviso e a próxima abertura tentam de novo.
+        log.warn(
+            "event=pagamento_online_conferencia_falhou cobranca={} erro={}",
+            chargeId,
+            e.getClass().getSimpleName());
       }
     }
   }
@@ -249,14 +259,26 @@ public class OnlinePaymentService {
             body.path("data").path("id").asText(""),
             "payment".equals(query.get("topic")) ? query.get("id") : null);
     if (!"payment".equals(type) || dataId == null || !dataId.matches("\\d{1,30}")) return;
-    if (!webhookSecret.isBlank() && signature != null && !signature.isBlank())
-      verifySignature(signature, requestId, query.get("data.id"));
+    // A assinatura usa o data.id da URL; o aviso no formato antigo (topic/id) vem sem ele. Em todo
+    // caso nada é registrado sem consultar o pagamento na API com o token da academia.
+    String urlId = query.get("data.id");
+    if (!webhookSecret.isBlank()
+        && urlId != null
+        && !urlId.isBlank()
+        && signature != null
+        && !signature.isBlank()) verifySignature(signature, requestId, urlId);
     if (!mp.enabled()) return;
-    apply(mp.getPayment(dataId), null);
+    JsonNode payment = mp.findPayment(dataId);
+    if (payment == null) {
+      log.info("event=webhook_mercadopago_pagamento_desconhecido id={}", dataId);
+      return;
+    }
+    apply(payment, null);
   }
 
   /** Atualiza a tentativa local e, se o pagamento estiver aprovado, registra na mensalidade. */
   private String apply(JsonNode payment, UUID expectedCharge) {
+    if (payment == null) return null;
     String status = payment.path("status").asText("");
     String id = payment.path("id").asText("");
     UUID chargeId;

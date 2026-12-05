@@ -154,6 +154,7 @@ public class CommercialController {
       @RequestParam(defaultValue = "TODOS") String status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
+    online.reconcile(alunoId);
     return service.charges(alunoId, page, size, inicio, fim, status);
   }
 
