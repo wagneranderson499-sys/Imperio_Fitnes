@@ -2120,6 +2120,14 @@ const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').que
 const preferenceForm=document.querySelector('form[action="/portal/notificacoes"]');
 preferenceForm?.addEventListener('submit',e=>{e.preventDefault();toast('Preferências: gravação ainda pendente de integração.')});
 
-try{if(new URLSearchParams(location.search).get('demo')==='1')throw Error('Demonstração');const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');connected=true;await refresh();for(const id of ['planDemoTag','planDemoAlert'])if($(id))$(id).style.display='none';document.querySelectorAll('.footer-note').forEach(n=>n.style.display='none');if(!contract())navigate('plano');api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){connected=false;fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent='Visualização do portal — dados ilustrativos. Entre com uma conta de aluno para carregar seus dados reais.'; $('inicio').prepend(notice);renderNav();}
+try{if(new URLSearchParams(location.search).get('demo')==='1')throw Error('Demonstração');const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');connected=true;try{sessionStorage.removeItem('imperio-portal-tentativas')}catch{}await refresh();for(const id of ['planDemoTag','planDemoAlert'])if($(id))$(id).style.display='none';document.querySelectorAll('.footer-note').forEach(n=>n.style.display='none');if(!contract())navigate('plano');api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(e=>toast(e.message))})}catch(e){
+ // Sem ?demo=1, o portal nunca mostra dados fictícios: sem login vai para o login; servidor acordando tenta de novo.
+ const demoMode=new URLSearchParams(location.search).get('demo')==='1';
+ let tries=0;try{tries=Number(sessionStorage.getItem('imperio-portal-tentativas')||0)}catch{}
+ if(!demoMode&&(e.status===401||e.status===403)){location.replace('/login.html?modo=login');}
+ else if(!demoMode&&e.message==='Use uma conta de aluno.'){location.replace('/admin/home');}
+ else if(!demoMode&&tries<24){try{sessionStorage.setItem('imperio-portal-tentativas',String(tries+1))}catch{}const wait=document.createElement('div');wait.className='alert';wait.textContent='Conectando ao servidor… na primeira visita do dia isso pode levar até 1 minuto.';$('inicio').prepend(wait);setTimeout(()=>location.reload(),5000);}
+ else{connected=false;fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent=demoMode?'Modo apresentação: dados ilustrativos.':'Não foi possível conectar ao servidor agora. Recarregue a página em instantes.'; $('inicio').prepend(notice);renderNav();}
+}
 </script>
 </body></html>
