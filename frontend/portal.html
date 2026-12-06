@@ -2048,6 +2048,7 @@
   <div class="toast" id="toast"></div>
   <script type="module">
 import {api,list,identity,logout} from './src/shared/api.js';
+import {ytId,playSegment} from './src/shared/youtube.js';
     const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
 
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2160,10 +2161,12 @@ function renderPlanAlert(){const box=$('planAlert');if(!box)return;const st=plan
 const statusLabel={APROVADO:'Liberado',RASCUNHO:'Rascunho',PENDENTE:'Aguardando aprovação',REJEITADO:'Não aprovado'};
 const safeVideo=u=>/^https:\/\/\S+$/.test(u||'')?u:'';
 const safeImg=u=>/^(https:\/\/|\/img\/)[^\s"'<>]+$/.test(u||'')?u:'';
-const ytId=u=>(String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/)||[])[1]||'';
+// Foto enviada pela academia no painel (guardada no banco).
+const midiaUrl=id=>/^[0-9a-f-]{36}$/i.test(id||'')?'/api/me/midias/'+id:'';
+const segundo=v=>Number.isInteger(v)&&v>=0?v:null;
 const wkView={mode:'list',sheet:null,day:null,ex:null,running:false,done:new Set()};
 const modelDetails={};
-function exInfo(e){const ex=exercises.find(x=>x.id===e.exercicioId)||{};return {nome:e.nome||ex.nome||'Exercício',grupo:e.grupoMuscular||ex.grupoMuscular||'',instr:e.instrucoes||ex.instrucoes||'',video:safeVideo(e.videoUrl||ex.videoUrl),img:safeImg(e.imagemUrl||ex.imagemUrl),img2:safeImg(e.imagemFimUrl||ex.imagemFimUrl)}}
+function exInfo(e){const ex=exercises.find(x=>x.id===e.exercicioId)||{};return {nome:e.nome||ex.nome||'Exercício',grupo:e.grupoMuscular||ex.grupoMuscular||'',instr:e.instrucoes||ex.instrucoes||'',video:safeVideo(e.videoUrl||ex.videoUrl),img:midiaUrl(e.midiaId||ex.midiaId)||safeImg(e.imagemUrl||ex.imagemUrl),img2:midiaUrl(e.midiaFimId||ex.midiaFimId)||safeImg(e.imagemFimUrl||ex.imagemFimUrl),vi:segundo(e.videoInicio??ex.videoInicio),vf:segundo(e.videoFim??ex.videoFim)}}
 function orderedEx(w){return (w.exercicios||[]).slice().sort((a,b)=>String(a.diaTreino).localeCompare(String(b.diaTreino))||a.ordem-b.ordem)}
 function sheetDays(w){const list=orderedEx(w);return {list,days:[...new Set(list.map(e=>e.diaTreino))]}}
 const lastDayKey=w=>'imperio-ultimo-dia-'+w.id;
@@ -2210,12 +2213,12 @@ function viewDay(w,d){const items=sheetDays(w).list.filter(e=>e.diaTreino===d);c
 
 // Tela 3: um exercício, com vídeo (ou demonstração em fotos) e a descrição embaixo
 function viewExercise(w,d,id){const items=sheetDays(w).list.filter(e=>e.diaTreino===d);const i=items.findIndex(e=>e.id===id);const e=items[i];if(!e)return viewDay(w,d);const x=exInfo(e);const yt=ytId(x.video);
- const media=yt?'<div class="wk-media wk-video" id="wkVideo"><button class="wk-poster" onclick="playVideo(\''+yt+'\')" aria-label="Assistir vídeo: '+esc(x.nome)+'"><img src="https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="wk-bigplay"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span><span class="wk-demotag">Toque para assistir</span></button></div>'
+ const media=yt?'<div class="wk-media wk-video" id="wkVideo"><button class="wk-poster" onclick="playVideo(\''+yt+'\','+x.vi+','+x.vf+')" aria-label="Assistir vídeo: '+esc(x.nome)+'"><img src="https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="wk-bigplay"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span><span class="wk-demotag">Toque para assistir</span></button></div>'
   :x.img?'<div class="wk-media wk-demo"><img src="'+esc(x.img)+'" alt="'+esc(x.nome)+': posição inicial">'+(x.img2?'<img class="wk-demo2" src="'+esc(x.img2)+'" alt="'+esc(x.nome)+': posição final">':'')+'<span class="wk-demotag"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg> Demonstração</span></div>':'';
  const box=(ic,label,val)=>'<div class="wk-box"><i data-lucide="'+ic+'"></i><small>'+label+'</small><strong>'+esc(val)+'</strong></div>';
  const carga=Number(e.cargaInicialKg)>0?e.cargaInicialKg+' kg':'Livre';
  const nav='<div class="wk-nav">'+(i>0?'<button class="btn outline" onclick="openExercise(\''+esc(items[i-1].id)+'\')">‹ Anterior</button>':'<span></span>')+(i<items.length-1?'<button class="btn outline" onclick="openExercise(\''+esc(items[i+1].id)+'\')">Próximo ›</button>':'<span></span>')+'</div>';
- return '<div class="wk-panel">'+bar(x.nome,'backToDay()','TREINO '+d+' · '+(i+1)+' de '+items.length)+media+'<div class="wk-inner"><h2 class="wk-exname">'+esc(x.nome)+'</h2>'+chips(x.grupo?[x.grupo]:[])+'<div class="wk-boxes">'+box('layers','Séries',e.series)+box('repeat','Repetições',e.repeticoes)+box('weight','Carga',carga)+box('timer','Descanso',(e.descansoSeg??60)+' seg')+'</div><h3 class="wk-h3">Como executar</h3><p class="wk-desc">'+esc(x.instr||'Peça orientação ao instrutor da academia.')+'</p>'+(x.video?'<a class="btn '+(yt?'outline ':'')+'wk-yt" href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i> '+(yt?'Abrir no YouTube':'Assistir vídeo no YouTube')+'</a>':'')+nav+(x.img&&!yt?'<p class="wk-credit">Fotos: Free Exercise DB (domínio público).</p>':'')+'</div></div>'}
+ return '<div class="wk-panel">'+bar(x.nome,'backToDay()','TREINO '+d+' · '+(i+1)+' de '+items.length)+media+'<div class="wk-inner"><h2 class="wk-exname">'+esc(x.nome)+'</h2>'+chips(x.grupo?[x.grupo]:[])+'<div class="wk-boxes">'+box('layers','Séries',e.series)+box('repeat','Repetições',e.repeticoes)+box('weight','Carga',carga)+box('timer','Descanso',(e.descansoSeg??60)+' seg')+'</div><h3 class="wk-h3">Como executar</h3><p class="wk-desc">'+esc(x.instr||'Peça orientação ao instrutor da academia.')+'</p>'+(x.video?'<a class="btn '+(yt?'outline ':'')+'wk-yt" href="'+esc(yt?'https://www.youtube.com/watch?v='+yt+(x.vi?'&t='+x.vi+'s':''):x.video)+'" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i> '+(yt?'Abrir no YouTube':'Assistir vídeo no YouTube')+'</a>':'')+nav+(x.img&&!yt&&x.img.startsWith('/img/exercicios/')?'<p class="wk-credit">Fotos: Free Exercise DB (domínio público).</p>':'')+'</div></div>'}
 
 // Tela 4: escolher o tipo de treino
 function viewTypes(){const cur=officialSheet();const c=contract();const rec=plans.find(p=>p.id===c?.planoId)?.modeloPadraoId;
@@ -2232,7 +2235,8 @@ window.openDays=()=>{dayPick.clear();(weekInfo?.diasTreino||[]).forEach(d=>dayPi
 window.closeDays=()=>{wkView.mode='list';renderWorkouts();window.scrollTo(0,0)};
 window.togglePick=wd=>{const lim=weekInfo?.limiteSemana||7;if(dayPick.has(wd))dayPick.delete(wd);else{if(dayPick.size>=lim){toast('Seu plano libera '+lim+' dias. Desmarque um dia antes de escolher outro.');return;}dayPick.add(wd)}renderWorkouts()};
 window.saveDays=()=>action(async()=>{await put('/me/rotina',{dias:[...dayPick].sort((a,b)=>a-b)},'PUT');wkView.mode='list'},'Dias de treino salvos.');
-window.playVideo=id=>{if(!/^[\w-]{11}$/.test(id))return;const box=$('wkVideo');if(box)box.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&loop=1&playlist='+id+'" title="Vídeo do exercício" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'};
+// Com trecho marcado pela academia, o vídeo repete só a parte da execução.
+window.playVideo=(id,ini,fim)=>{if(!/^[\w-]{11}$/.test(id))return;const box=$('wkVideo');if(box&&(ini!=null||fim!=null)){playSegment(box,{id,start:ini||0,end:fim,autoplay:true}).catch(()=>toast('Não consegui abrir o vídeo agora. Tente de novo.'));return}if(box)box.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&loop=1&playlist='+id+'" title="Vídeo do exercício" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'};
 async function loadModelDetails(){await Promise.all(models.filter(m=>!modelDetails[m.id]).map(m=>api('/me/modelos/'+m.id).then(d=>{modelDetails[m.id]=d}).catch(()=>{})));if(wkView.mode==='types')renderWorkouts()}
 window.openDay=d=>{wkView.mode='day';wkView.day=d;wkView.running=false;wkView.done=new Set();renderWorkouts();window.scrollTo(0,0)};
 window.closeDay=()=>{if(wkView.running&&wkView.done.size&&!confirm('Sair sem concluir o treino?'))return;wkView.mode='list';wkView.running=false;renderWorkouts();window.scrollTo(0,0)};
