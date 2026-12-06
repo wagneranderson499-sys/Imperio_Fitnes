@@ -39,7 +39,9 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o plano.');}finally{setBusy(false)}
   }
   const available=ready?all:catalog.map(p=>({...p,ativo:true,publico:true,revisao:0,limiteAcessosSemana:null}));
-  const preview={...content,planos:items.flatMap(p=>{const live=available.find(x=>x.id===p.id);return live?.ativo&&live.publico?[{...p,...snapshot(live)}]:[]})};
+  // Todo plano ativo e público aparece na Home: os escolhidos antes guardam a ordem e o destaque, os novos entram no fim.
+  const homeList:Fields[]=[...items.filter(p=>available.some(x=>x.id===p.id&&x.ativo&&x.publico)),...available.filter(p=>p.ativo&&p.publico&&!items.some(x=>x.id===p.id)).map(p=>({...snapshot(p),destaque:false}))];
+  const preview={...content,planos:homeList.map(p=>{const live=available.find(x=>x.id===p.id);return live?{...p,...snapshot(live)}:p})};
   return <div className="ah-grid"><div>
     <Card title="Gerenciar planos">
       {error&&<div role="alert"><p className="ah-alert">{error}</p>{location.pathname.endsWith("/demo")?<a href="/admin/home">Abrir Admin Home real</a>:<button type="button" onClick={reload}>Tentar novamente</button>}</div>}
@@ -49,7 +51,6 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
           <button type="button" disabled={!ready||busy} onClick={()=>{setForm(fields(p));setEditing(p.id)}}>Editar</button>
           <button type="button" disabled={!ready||busy} onClick={()=>void mutate(p.id,{...fields(p),ativo:!p.ativo,publico:!p.ativo?true:p.publico})}>{p.ativo?'Desativar':'Ativar'}</button>
           <button type="button" className="ah-danger" disabled={!ready||busy} onClick={()=>confirm('Arquivar plano?','O plano será desativado e retirado da oferta pública. Contratos existentes são protegidos.',()=>void mutate(p.id,fields(p),true))}>Excluir (arquivar)</button>
-          {p.ativo&&p.publico&&!items.some(x=>x.id===p.id)&&<button type="button" onClick={()=>write([...items,snapshot(p)])}>Adicionar à Home</button>}
         </div></div>)}
       {ready&&!all.length&&<p>Nenhum plano cadastrado.</p>}
       {editing!==null&&<form onSubmit={e=>{e.preventDefault();void mutate(editing==='new'?null:editing,form)}} className="ah-row">
@@ -59,11 +60,11 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
         <label className="ah-field">Periodicidade<select value={form.periodicidade} onChange={e=>setForm(f=>({...f,periodicidade:e.target.value}))}>{['MENSAL','TRIMESTRAL','ANUAL'].map(v=><option key={v}>{v}</option>)}</select></label>
         <label className="ah-field">Limite semanal (vazio = livre)<input type="number" min="1" max="7" value={form.limiteAcessosSemana??''} onChange={e=>setForm(f=>({...f,limiteAcessosSemana:e.target.value?Number(e.target.value):null}))}/></label>
         <TextField label="Benefícios (um por linha)" multiline value={form.beneficios} change={beneficios=>setForm(f=>({...f,beneficios}))}/>
-        <Toggle label="Ativo" value={form.ativo} change={ativo=>setForm(f=>({...f,ativo}))}/><Toggle label="Público" value={form.publico} change={publico=>setForm(f=>({...f,publico}))}/>
+        <Toggle label="Ativo" value={form.ativo} change={ativo=>setForm(f=>({...f,ativo}))}/><Toggle label="Público (aparece na Home e no portal do aluno)" value={form.publico} change={publico=>setForm(f=>({...f,publico}))}/>
         <button className="ah-primary" disabled={busy} type="submit">Salvar plano</button><button type="button" onClick={()=>setEditing(null)}>Cancelar</button>
       </form>}
     </Card>
-    <Card title="Planos selecionados para a Home">{items.map((p,i)=><div className="ah-row" key={itemKey(p,i)}><strong>{field(p.nome)}</strong><Toggle label="Destaque" value={p.destaque} change={destaque=>write(items.map((x,j)=>i===j?{...x,destaque}:x))}/><OrderButtons index={i} length={items.length} move={step=>write(move(items,i,step))}/><button type="button" onClick={()=>write(items.filter((_,j)=>i!==j))}>Retirar da Home</button></div>)}<p>Salve o rascunho e publique para alterar a seleção da Home.</p></Card>
+    <Card title="Ordem e destaque na Home">{homeList.map((p,i)=><div className="ah-row" key={itemKey(p,i)}><strong>{field(p.nome)}</strong><Toggle label="Destaque" value={p.destaque} change={destaque=>write(homeList.map((x,j)=>i===j?{...x,destaque}:x))}/><OrderButtons index={i} length={homeList.length} move={step=>write(move(homeList,i,step))}/></div>)}<p>Todo plano ativo e público aparece na Home e no portal do aluno assim que é salvo. Aqui você muda só a ordem e o destaque, e para isso precisa salvar o rascunho e publicar a Home. Para tirar um plano do site, desative ou deixe oculto.</p></Card>
   </div><Card title="Pré-visualização"><HomePreview content={preview} only="planos"/></Card></div>
 }
 

@@ -822,3 +822,4 @@ body > #root:first-child { padding: 0; background: transparent !important; color
 @media (max-width: 760px) { .lib-item { flex-direction: row; flex-wrap: wrap; } .lib-item .actions { width: 100%; } }
 .total-line { margin: 4px 0 12px; color: var(--text-soft); }
 #pagamentos-resumo .stats { margin: 4px 0 16px; }
+.toolbar a.btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
