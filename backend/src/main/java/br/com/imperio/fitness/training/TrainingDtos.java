@@ -20,7 +20,15 @@ public final class TrainingDtos {
       UUID midiaId,
       boolean ativo,
       // Link do vídeo de execução (YouTube ou outro, sempre https). Opcional.
-      @Size(max = 500) @Pattern(regexp = "https://\\S+") String videoUrl) {}
+      @Size(max = 500) @Pattern(regexp = "https://\\S+") String videoUrl,
+      // Foto do fim do movimento enviada pelo painel.
+      UUID midiaFimId,
+      // Fotos por link (catálogo antigo). Uma foto enviada no lugar apaga o link daquela posição.
+      @Size(max = 300) @Pattern(regexp = "(https://|/img/)\\S+") String imagemUrl,
+      @Size(max = 300) @Pattern(regexp = "(https://|/img/)\\S+") String imagemFimUrl,
+      // Trecho do vídeo que mostra só a execução, em segundos. Fim vazio = até o fim do vídeo.
+      @Min(0) @Max(36000) Integer videoInicio,
+      @Min(1) @Max(36000) Integer videoFim) {}
 
   public record Prescription(
       @NotNull UUID exercicioId,

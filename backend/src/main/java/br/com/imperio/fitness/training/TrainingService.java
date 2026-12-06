@@ -48,29 +48,40 @@ public class TrainingService {
 
   @Transactional
   public Map<String, Object> exercise(Actor actor, UUID id, TrainingDtos.Exercise input) {
-    if (input.midiaId() != null)
-      sql.one("SELECT id FROM arquivo_midia WHERE id=? AND ativo", input.midiaId());
+    for (UUID media : new UUID[] {input.midiaId(), input.midiaFimId()})
+      if (media != null) sql.one("SELECT id FROM arquivo_midia WHERE id=? AND ativo", media);
+    String video = blankToNull(input.videoUrl());
+    // Sem vídeo não existe trecho.
+    Integer start = video == null ? null : input.videoInicio();
+    Integer end = video == null ? null : input.videoFim();
+    require(
+        end == null || end > (start == null ? 0 : start),
+        "O fim do trecho precisa ser depois do começo.");
+    Object[] values = {
+      input.nome(),
+      input.grupoMuscular(),
+      input.instrucoes(),
+      input.midiaId(),
+      input.midiaFimId(),
+      blankToNull(input.imagemUrl()),
+      blankToNull(input.imagemFimUrl()),
+      input.ativo(),
+      video,
+      start,
+      end
+    };
     if (id == null)
       id =
           sql.id(
-              "INSERT INTO exercicio(nome,grupo_muscular,instrucoes,midia_id,ativo,video_url) VALUES(?,?,?,?,?,?) RETURNING id",
-              input.nome(),
-              input.grupoMuscular(),
-              input.instrucoes(),
-              input.midiaId(),
-              input.ativo(),
-              blankToNull(input.videoUrl()));
+              "INSERT INTO exercicio(nome,grupo_muscular,instrucoes,midia_id,midia_fim_id,imagem_url,imagem_fim_url,ativo,video_url,video_inicio,video_fim) VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
+              values);
     else {
       sql.one("SELECT id FROM exercicio WHERE id=? FOR UPDATE", id);
+      Object[] args = Arrays.copyOf(values, values.length + 1);
+      args[values.length] = id;
       sql.update(
-          "UPDATE exercicio SET nome=?,grupo_muscular=?,instrucoes=?,midia_id=?,ativo=?,video_url=coalesce(?,video_url) WHERE id=?",
-          input.nome(),
-          input.grupoMuscular(),
-          input.instrucoes(),
-          input.midiaId(),
-          input.ativo(),
-          blankToNull(input.videoUrl()),
-          id);
+          "UPDATE exercicio SET nome=?,grupo_muscular=?,instrucoes=?,midia_id=?,midia_fim_id=?,imagem_url=?,imagem_fim_url=?,ativo=?,video_url=?,video_inicio=?,video_fim=? WHERE id=?",
+          args);
     }
     audit.record(actor.id(), "exercicio", id, "SALVAR", null, Map.of("ativo", input.ativo()));
     return sql.one("SELECT * FROM exercicio WHERE id=?", id);
@@ -186,7 +197,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
+            "SELECT m.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url,e.midia_fim_id,e.video_inicio,e.video_fim FROM modelo_exercicio m JOIN exercicio e ON e.id=m.exercicio_id WHERE modelo_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }
@@ -263,7 +274,7 @@ public class TrainingService {
     result.put(
         "exercicios",
         sql.list(
-            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
+            "SELECT f.*,e.nome,e.grupo_muscular,e.instrucoes,e.midia_id,e.video_url,e.imagem_url,e.imagem_fim_url,e.midia_fim_id,e.video_inicio,e.video_fim FROM ficha_exercicio f JOIN exercicio e ON e.id=f.exercicio_id WHERE ficha_id=? ORDER BY dia_treino,ordem",
             id));
     return result;
   }

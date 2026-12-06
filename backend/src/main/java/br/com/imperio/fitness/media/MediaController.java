@@ -1,6 +1,7 @@
 package br.com.imperio.fitness.media;
 
 import br.com.imperio.fitness.security.Actor;
+import java.time.Duration;
 import java.util.*;
 import org.springframework.core.io.*;
 import org.springframework.http.*;
@@ -27,25 +28,31 @@ public class MediaController {
 
   @GetMapping("/api/public/midias/{id}")
   public ResponseEntity<Resource> publicFile(@PathVariable UUID id) {
-    return response(service.file(id, false, false));
+    return response(service.file(id, false, false), true);
   }
 
   @GetMapping("/api/admin/midias/{id}")
   public ResponseEntity<Resource> adminFile(@PathVariable UUID id) {
-    return response(service.file(id, true, false));
+    return response(service.file(id, true, false), false);
   }
 
   @GetMapping("/api/me/midias/{id}")
   public ResponseEntity<Resource> studentFile(@PathVariable UUID id) {
-    return response(service.file(id, false, true));
+    return response(service.file(id, false, true), false);
   }
 
-  private ResponseEntity<Resource> response(MediaService.FileData file) {
+  // O conteúdo de um id nunca muda, então o navegador pode guardar a imagem por 30 dias.
+  private ResponseEntity<Resource> response(MediaService.FileData file, boolean publico) {
+    var cache = CacheControl.maxAge(Duration.ofDays(30));
+    Resource body =
+        file.bytes() != null
+            ? new ByteArrayResource(file.bytes())
+            : new FileSystemResource(file.path());
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(file.mime()))
-        .contentLength(file.size())
+        .contentLength(file.bytes() != null ? file.bytes().length : file.size())
         .header("X-Content-Type-Options", "nosniff")
-        .cacheControl(CacheControl.noStore())
-        .body(new FileSystemResource(file.path()));
+        .cacheControl(publico ? cache.cachePublic() : cache.cachePrivate())
+        .body(body);
   }
 }
