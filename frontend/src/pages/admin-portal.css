@@ -820,3 +820,5 @@ body > #root:first-child { padding: 0; background: transparent !important; color
 .lib-item > div:not(.actions) { flex: 1; }
 .lib-thumb { flex: none; width: 72px; height: 45px; object-fit: cover; border-radius: 8px; background: var(--surface-hover); }
 @media (max-width: 760px) { .lib-item { flex-direction: row; flex-wrap: wrap; } .lib-item .actions { width: 100%; } }
+.total-line { margin: 4px 0 12px; color: var(--text-soft); }
+#pagamentos-resumo .stats { margin: 4px 0 16px; }

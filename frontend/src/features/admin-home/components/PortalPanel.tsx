@@ -6,6 +6,7 @@ export const portalSections = {
   treinos: 'Gestão de treinos',
   biblioteca: 'Biblioteca de exercícios',
   planos: 'Planos e mensalidades',
+  pagamentos: 'Pagamentos',
   notificacoes: 'Notificações',
 } as const;
 
