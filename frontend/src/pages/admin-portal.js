@@ -36,7 +36,7 @@ function requestRows(){return (state.requests||[]).filter(r=>r.status==='PENDENT
 let current='visao', query='', filter='';
 function save(message){$('#feedback').textContent=message;render()}
 // Com um modal aberto, o aviso aparece dentro dele; senão, no topo da página.
-function note(message,ok){if(!modal.open){save(message);return}let p=modal.querySelector('.modal-note');if(!p){p=document.createElement('p');p.className='modal-note';p.setAttribute('role','alert');modal.querySelector('h2').after(p)}p.textContent=message;p.style.cssText='margin:10px 0 0;padding:10px 12px;border-radius:10px;font-weight:600;'+(ok?'background:rgba(46,160,67,.16);color:#56d364':'background:rgba(248,81,73,.16);color:#ff7b72')}
+function note(message,ok){if(!modal.open){save(message);return}let p=modal.querySelector('.modal-note');if(!p){p=document.createElement('p');p.className='modal-note';p.setAttribute('role','alert');modal.querySelector('h2').after(p)}p.textContent=message;p.style.cssText='margin:10px 0 0;padding:10px 12px;border-radius:10px;font-weight:600;'+(ok?'background:#dafbe1;color:#1a7f37':'background:#ffebe9;color:#cf222e')}
 const fail=message=>note(message,false);
 const mesDe=b=>MESES[Number(String(b.competencia||b.vencimento).slice(5,7))-1]||'';
 // Plano, situação e vencimento de cada aluno a partir do contrato vigente e da mensalidade em aberto.
