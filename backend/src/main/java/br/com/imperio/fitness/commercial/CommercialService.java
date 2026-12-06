@@ -76,6 +76,167 @@ public class CommercialService {
   }
 
   /**
+   * Plano do aluno definido pela academia (no cadastro e no botão Plano do painel).
+   *
+   * <p>Sem plano vigente: aprova a matrícula pendente do mesmo plano (ou cria uma) e abre o
+   * contrato aguardando pagamento, com a primeira mensalidade na data escolhida (hoje, se não
+   * vier). Com plano vigente: troca de plano a qualquer momento (a mensalidade em aberto ainda sem
+   * pagamento passa a ser do plano novo, com o mesmo vencimento), muda o vencimento da mensalidade
+   * em aberto, suspende, reativa ou cancela. Ativar um plano aguardando pagamento continua sendo
+   * só pelo pagamento.
+   */
+  @Transactional
+  public void adminPlan(Actor actor, UUID student, CommercialDtos.AdminPlan input) {
+    sql.one("SELECT id FROM aluno WHERE id=? FOR UPDATE", student);
+    LocalDate today = clock.today();
+    var live =
+        sql.optional(
+            "SELECT * FROM contrato WHERE aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO') FOR UPDATE",
+            student);
+    if ("CANCELADO".equals(input.situacao())) {
+      var contract =
+          live.orElseThrow(() -> ApiException.conflict("Este aluno não tem plano para cancelar."));
+      cancelOpenCharges(contract.get("id"));
+      sql.update(
+          "UPDATE contrato SET status='CANCELADO',fim_em=? WHERE id=?",
+          endDate(contract, today),
+          contract.get("id"));
+      audit.record(
+          actor.id(),
+          "contrato",
+          (UUID) contract.get("id"),
+          "CANCELAR",
+          Map.of("status", contract.get("status")),
+          Map.of("status", "CANCELADO", "origem", "ADMIN"));
+      return;
+    }
+    var plan = sql.one("SELECT * FROM plano WHERE id=? AND ativo FOR SHARE", input.planoId());
+    if (live.isEmpty()) {
+      var pending =
+          sql.optional(
+              "SELECT id,plano_id FROM matricula WHERE aluno_id=? AND status='PENDENTE' FOR UPDATE",
+              student);
+      UUID enrollment;
+      if (pending.isPresent() && input.planoId().equals(pending.get().get("planoId"))) {
+        enrollment = (UUID) pending.get().get("id");
+        sql.update(
+            "UPDATE matricula SET status='APROVADA',decidida_em=now(),decidida_por=?,motivo='Plano definido pela academia' WHERE id=?",
+            actor.id(),
+            enrollment);
+      } else {
+        sql.update(
+            "UPDATE matricula SET status='REJEITADA',decidida_em=now(),decidida_por=?,motivo='Substituída pelo plano definido pela academia' WHERE aluno_id=? AND status='PENDENTE'",
+            actor.id(),
+            student);
+        enrollment =
+            sql.id(
+                "INSERT INTO matricula(aluno_id,plano_id,origem,status,decidida_em,decidida_por,motivo) VALUES(?,?,'ADMIN','APROVADA',now(),?,'Plano definido pela academia') RETURNING id",
+                student,
+                input.planoId(),
+                actor.id());
+      }
+      LocalDate due = input.vencimento() != null ? input.vencimento() : today;
+      UUID created =
+          newContract(
+              student, input.planoId(), enrollment, plan, today, due.getDayOfMonth(), null, due);
+      audit.record(
+          actor.id(),
+          "contrato",
+          created,
+          "DEFINIR_PLANO",
+          null,
+          Map.of("planoId", input.planoId(), "vencimento", due.toString()));
+      return;
+    }
+    var contract = live.get();
+    UUID contractId = (UUID) contract.get("id");
+    var open =
+        sql.optional(
+            """
+            SELECT b.id,b.valor,b.vencimento,
+            b.valor-coalesce((SELECT sum(p.valor) FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO'),0) AS saldo
+            FROM cobranca b WHERE b.contrato_id=? AND b.status='ABERTA' ORDER BY b.vencimento,b.id LIMIT 1
+            """,
+            contractId);
+    if (!input.planoId().equals(contract.get("planoId"))) {
+      require(
+          open.isEmpty()
+              || ((BigDecimal) open.get().get("saldo"))
+                      .compareTo((BigDecimal) open.get().get("valor"))
+                  == 0,
+          "A mensalidade em aberto já tem pagamento registrado. Registre o restante antes de trocar o plano.");
+      LocalDate due =
+          input.vencimento() != null
+              ? input.vencimento()
+              : open.isPresent()
+                  ? (LocalDate) open.get().get("vencimento")
+                  : nextDue(((Number) contract.get("diaVencimento")).intValue());
+      cancelOpenCharges(contractId);
+      sql.update(
+          "UPDATE contrato SET status='ENCERRADO',fim_em=? WHERE id=?",
+          endDate(contract, today),
+          contractId);
+      contractId =
+          newContract(
+              student,
+              input.planoId(),
+              null,
+              plan,
+              today,
+              due.getDayOfMonth(),
+              (String) contract.get("status"),
+              due);
+      switchDefaultTraining(actor, student, input.planoId());
+      audit.record(
+          actor.id(),
+          "contrato",
+          contractId,
+          "TROCAR_PLANO",
+          Map.of("planoId", contract.get("planoId")),
+          Map.of("planoId", input.planoId(), "origem", "ADMIN"));
+    } else if (input.vencimento() != null) {
+      LocalDate due = input.vencimento();
+      boolean moved =
+          open.isPresent() && !due.equals(open.get().get("vencimento"));
+      if (moved)
+        sql.update("UPDATE cobranca SET vencimento=? WHERE id=?", due, open.get().get("id"));
+      if (moved || ((Number) contract.get("diaVencimento")).intValue() != due.getDayOfMonth()) {
+        sql.update(
+            "UPDATE contrato SET dia_vencimento=? WHERE id=?", due.getDayOfMonth(), contractId);
+        audit.record(
+            actor.id(),
+            "contrato",
+            contractId,
+            "ALTERAR_VENCIMENTO",
+            open.isPresent() ? Map.of("vencimento", open.get().get("vencimento").toString()) : null,
+            Map.of("vencimento", due.toString()));
+      }
+    }
+    if (input.situacao() != null) {
+      String now = (String) sql.one("SELECT status FROM contrato WHERE id=?", contractId).get("status");
+      if (!input.situacao().equals(now)) {
+        require(
+            !"AGUARDANDO".equals(now),
+            "O plano fica ativo quando a mensalidade é paga. Registre o pagamento logo abaixo.");
+        sql.update("UPDATE contrato SET status=? WHERE id=?", input.situacao(), contractId);
+        audit.record(
+            actor.id(),
+            "contrato",
+            contractId,
+            "ALTERAR_STATUS",
+            Map.of("status", now),
+            Map.of("status", input.situacao(), "origem", "ADMIN"));
+      }
+    }
+  }
+
+  /** Data de fim de um contrato encerrado hoje (nunca antes do início). */
+  private static LocalDate endDate(Map<String, Object> contract, LocalDate today) {
+    LocalDate start = (LocalDate) contract.get("inicioEm");
+    return today.isBefore(start) ? start : today;
+  }
+
+  /**
    * Na troca para um plano com limite de dias (ex.: FLEX, 3 por semana), se o treino atual pede
    * mais dias do que o plano libera, o treino padrão do novo plano passa a ser o treino atual.
    */

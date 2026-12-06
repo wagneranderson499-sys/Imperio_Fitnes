@@ -126,6 +126,15 @@ public class CommercialController {
     return service.contracts(alunoId, page, size);
   }
 
+  @PostMapping("/api/admin/alunos/{id}/plano")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void adminPlan(
+      @AuthenticationPrincipal Actor a,
+      @PathVariable UUID id,
+      @Valid @RequestBody CommercialDtos.AdminPlan b) {
+    service.adminPlan(a, id, b);
+  }
+
   @PatchMapping("/api/admin/contratos/{id}/status")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void status(

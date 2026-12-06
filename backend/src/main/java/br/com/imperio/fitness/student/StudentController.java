@@ -11,12 +11,19 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class StudentController {
+  private static final org.slf4j.Logger log =
+      org.slf4j.LoggerFactory.getLogger(StudentController.class);
   private final StudentService service;
   private final AuthService auth;
+  private final br.com.imperio.fitness.commercial.CommercialService commercial;
 
-  public StudentController(StudentService service, AuthService auth) {
+  public StudentController(
+      StudentService service,
+      AuthService auth,
+      br.com.imperio.fitness.commercial.CommercialService commercial) {
     this.service = service;
     this.auth = auth;
+    this.commercial = commercial;
   }
 
   @GetMapping("/api/me/consentimentos")
@@ -75,6 +82,17 @@ public class StudentController {
   public ResponseEntity<Map<String, UUID>> invite(
       @AuthenticationPrincipal Actor actor, @Valid @RequestBody AuthDtos.Invite body) {
     UUID id = auth.invite(body, actor.id());
+    // O plano escolhido no cadastro já vale: contrato aguardando pagamento, mensalidade hoje.
+    try {
+      commercial.adminPlan(
+          actor,
+          id,
+          new br.com.imperio.fitness.commercial.CommercialDtos.AdminPlan(
+              body.planoId(), null, null));
+    } catch (br.com.imperio.fitness.shared.ApiException e) {
+      // O aluno fica com a matrícula pendente; a academia define o plano pelo botão Plano.
+      log.warn("event=cadastro_admin_sem_plano aluno={} motivo={}", id, e.getMessage());
+    }
     return ResponseEntity.created(java.net.URI.create("/api/admin/alunos/" + id))
         .body(Map.of("id", id));
   }

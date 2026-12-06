@@ -15,7 +15,10 @@ public class StudentService {
   private static final String PROFILE =
       """
       SELECT a.id,a.usuario_id,u.nome,u.email,u.ativo,a.celular,a.data_nascimento,a.objetivo,
-      a.meta_mensal,a.status_biometria,a.revisao,a.criado_em
+      a.meta_mensal,a.status_biometria,a.revisao,a.criado_em,
+      (SELECT f.modelo_id FROM ficha_treino f WHERE f.aluno_id=a.id AND f.status='APROVADO'
+       AND f.origem<>'ALUNO' AND (f.vigencia_fim IS NULL OR f.vigencia_fim>=current_date)
+       ORDER BY f.criada_em DESC,f.id LIMIT 1) AS modelo_id
       FROM aluno a JOIN usuario u ON u.id=a.usuario_id
       """;
 

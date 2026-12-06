@@ -23,6 +23,12 @@ public final class CommercialDtos {
 
   public record Swap(@NotNull UUID planoId) {}
 
+  /** Plano do aluno definido pela academia: plano, vencimento da mensalidade e situação. */
+  public record AdminPlan(
+      @NotNull UUID planoId,
+      LocalDate vencimento,
+      @Pattern(regexp = "ATIVO|SUSPENSO|CANCELADO") String situacao) {}
+
   public record Decision(
       boolean aprovar,
       @NotBlank @Size(max = 500) String motivo,
