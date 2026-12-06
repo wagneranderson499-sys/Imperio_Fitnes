@@ -115,11 +115,14 @@ public class OnlinePaymentService {
     sql.one("SELECT id FROM cobranca WHERE id=? FOR UPDATE", chargeId);
     var bill = openCharge(student, chargeId);
     BigDecimal amount = (BigDecimal) bill.get("saldo");
+    // Só reaproveita PIX gerado com as mesmas credenciais: um QR de teste, ou de outra conta
+    // que recebia antes, não pode ser pago na conta atual.
     var reuse =
         sql.optional(
-            "SELECT * FROM pagamento_online WHERE cobranca_id=? AND metodo='PIX' AND status='pending' AND valor=? AND expira_em>now()+interval '5 minutes' ORDER BY criado_em DESC LIMIT 1",
+            "SELECT * FROM pagamento_online WHERE cobranca_id=? AND metodo='PIX' AND status='pending' AND valor=? AND conta=? AND expira_em>now()+interval '5 minutes' ORDER BY criado_em DESC LIMIT 1",
             chargeId,
-            amount);
+            amount,
+            mp.account());
     if (reuse.isPresent()) return pixView(reuse.get());
     String firstName = String.valueOf(bill.get("alunoNome")).trim().split("\\s+")[0];
     JsonNode payment =
@@ -144,7 +147,7 @@ public class OnlinePaymentService {
     }
     UUID id =
         sql.id(
-            "INSERT INTO pagamento_online(cobranca_id,metodo,externo_id,valor,status,qr_code,qr_code_base64,link,expira_em) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
+            "INSERT INTO pagamento_online(cobranca_id,metodo,externo_id,valor,status,qr_code,qr_code_base64,link,expira_em,conta) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id",
             chargeId,
             "PIX",
             payment.path("id").asText(),
@@ -153,7 +156,8 @@ public class OnlinePaymentService {
             code,
             data.path("qr_code_base64").asText(null),
             data.path("ticket_url").asText(null),
-            expires);
+            expires,
+            mp.account());
     return pixView(sql.one("SELECT * FROM pagamento_online WHERE id=?", id));
   }
 

@@ -100,6 +100,21 @@ public class MercadoPagoClient {
     return send("GET", "/v1/payments/" + encode(id), null, null, true);
   }
 
+  /**
+   * Identifica as credenciais atuais sem guardar o token: os 12 primeiros hex do SHA-256. Muda
+   * quando o token muda (teste para produção, ou a conta que recebe passa a ser outra).
+   */
+  public String account() {
+    try {
+      byte[] digest =
+          java.security.MessageDigest.getInstance("SHA-256")
+              .digest(token.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest, 0, 6);
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** Mensagem para o portal conforme o motivo devolvido pelo Mercado Pago. */
   static String refusal(String body) {
     String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
