@@ -779,3 +779,14 @@ h2 { font-size:1.75rem; } h3 { font-size:1.45rem; }
 /* Página única de administração: o portal roda dentro do #root do React.
    Anula a faixa de aviso antiga (body > div:first-child) e o tamanho de fonte global. */
 body > #root:first-child { padding: 0; background: transparent !important; color: inherit !important; border: 0 !important; font-size: inherit; font-weight: inherit; }
+
+/* Treinos: explicação da divisão e busca de exercício digitando */
+.help { padding: 12px 14px; border: 1px solid var(--gold-border); background: var(--gold-dark); border-radius: 10px; color: var(--text-soft); line-height: 1.5; font-size: 14px; }
+.help strong { color: var(--text); }
+.ex-pick { position: relative; }
+.ex-sug { position: absolute; z-index: 30; top: 100%; left: 0; right: 0; margin-top: 4px; max-height: 264px; overflow-y: auto; padding: 4px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); }
+.ex-opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ex-opt small { color: var(--muted); white-space: nowrap; font-size: 12px; }
+.ex-opt:hover, .ex-opt.on { background: var(--surface-hover); }
+.ex-none { margin: 0; padding: 9px 10px; color: var(--muted); font-size: 13px; }
+.modal h3 { margin: 18px 0 4px; }

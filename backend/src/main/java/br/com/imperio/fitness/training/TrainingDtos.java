@@ -32,6 +32,8 @@ public final class TrainingDtos {
   public record Template(
       @NotBlank @Size(max = 160) String nome,
       @NotBlank @Size(max = 20) String divisao,
+      // Dias de treino por semana; decide para quais planos o treino aparece. Opcional.
+      @Min(1) @Max(7) Integer frequenciaSemanal,
       @NotNull @Size(max = 2000) String descricao,
       @NotBlank @Pattern(regexp = "RASCUNHO|APROVADO|ARQUIVADO") String status,
       @NotNull @Size(min = 1, max = 100) List<@Valid Prescription> exercicios,

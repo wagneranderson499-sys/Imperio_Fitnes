@@ -197,18 +197,20 @@ public class TrainingService {
     if (id == null)
       id =
           sql.id(
-              "INSERT INTO modelo_treino(nome,divisao,descricao,status,criado_por) VALUES(?,?,?,?,?) RETURNING id",
+              "INSERT INTO modelo_treino(nome,divisao,frequencia_semanal,descricao,status,criado_por) VALUES(?,?,?,?,?,?) RETURNING id",
               input.nome(),
               input.divisao(),
+              input.frequenciaSemanal(),
               input.descricao(),
               input.status(),
               actor.id());
     else {
       int n =
           sql.update(
-              "UPDATE modelo_treino SET nome=?,divisao=?,descricao=?,status=?,revisao=revisao+1 WHERE id=? AND revisao=?",
+              "UPDATE modelo_treino SET nome=?,divisao=?,frequencia_semanal=?,descricao=?,status=?,revisao=revisao+1 WHERE id=? AND revisao=?",
               input.nome(),
               input.divisao(),
+              input.frequenciaSemanal(),
               input.descricao(),
               input.status(),
               id,
