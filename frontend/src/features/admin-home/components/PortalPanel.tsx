@@ -5,8 +5,8 @@ export const portalSections = {
   cadastrar: 'Gerenciar alunos',
   treinos: 'Gestão de treinos',
   biblioteca: 'Biblioteca de exercícios',
-  planos: 'Planos e mensalidades',
-  pagamentos: 'Pagamentos',
+  planos: 'Planos',
+  pagamentos: 'Pagamentos e mensalidades',
   notificacoes: 'Notificações',
 } as const;
 
