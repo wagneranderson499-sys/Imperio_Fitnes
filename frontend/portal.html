@@ -1295,12 +1295,6 @@
     .ac-item mark{background:none;color:#ffc21a;font-weight:800}
     .ac-item.on,.ac-item:hover{background:#ffc21a1a}
     .ac-empty{padding:12px;font-size:13px;color:var(--muted,#a5a5aa)}
-    .goal-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:6px}
-    .goal-head strong{font:800 30px/1 'Barlow Condensed',Impact,sans-serif;color:#ffc21a}
-    .goal-head span{font-size:13px;color:var(--muted,#a5a5aa)}
-    .goal-bar{height:12px;margin:12px 0 4px}
-    .goal-picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-    .goal-picks .wk-pick{min-height:42px;flex:1 1 70px;text-transform:none}
     .ld-item{border-bottom:1px solid var(--line,#2b2b30)}
     .ld-item:last-child{border-bottom:0}
     .ld-item summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;cursor:pointer;list-style:none}
@@ -1849,15 +1843,7 @@
           <div class="heading">
             <div>
               <div class="eyebrow">ACOMPANHE SUAS CONQUISTAS</div>
-              <h1>Minha evolução</h1><span class="muted">Sua meta do mês e o registro das suas cargas.</span>
-            </div>
-          </div>
-          <div class="grid g2">
-            <div class="card" style="grid-column:1/-1">
-              <h2>Meta do mês</h2>
-              <p class="small-note">Quantos treinos você quer fazer neste mês. Cada treino que você conclui em Meus
-                treinos conta aqui sozinho.</p>
-              <div id="goals"></div>
+              <h1>Minha evolução</h1><span class="muted">O registro das cargas que você usa em cada exercício.</span>
             </div>
           </div>
           <div class="section-head">
@@ -2262,7 +2248,7 @@ function renderWorkouts(){const w=officialSheet();const head=document.querySelec
  $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Escolha seu treino';icons();}
 function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,heroCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,statPlan:planInfo?.contrato?'Plano '+shortPlan(planInfo.contrato.planoNome):c?.planoNome||'Sem plano',statDue:dayMonth(planInfo?.mensalidade?.vencimento||dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 renderWorkouts();
-renderLibrary();$('goals').innerHTML=goalCard();renderLoadHistory();
+renderLibrary();renderLoadHistory();
 $('planDemoV4').innerHTML=planSection(c);renderPlanAlert();renderNav();
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
@@ -2276,17 +2262,6 @@ function createWorkout(){const nome=$('newWorkoutName').value.trim();if(!nome){t
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}
 function submitSheet(i){action(()=>put('/me/treinos/'+sheets[i].id+'/aprovacao',undefined))}
 function saveProfile(){action(()=>put('/me',{nome:$('profileFullName').value,celular:$('profilePhone').value.replace(/[^0-9+]/g,''),objetivo:profile.objetivo||'',metaMensal:profile.metaMensal||0,revisao:profile.revisao},'PATCH'))}
-// Meta do mês: quantos treinos o aluno quer concluir; o progresso vem dos treinos concluídos no portal.
-const monthDone=()=>Number(dashboard.treinosNoMes??0);
-function goalCard(){const meta=Number(profile.metaMensal)||0,done=monthDone();
- if(!meta)return '<p class="muted" style="margin:6px 0 0">Você ainda não definiu a sua meta deste mês.'+(done?' Até agora foram '+done+' treino'+(done>1?'s':'')+' concluído'+(done>1?'s':'')+'.':'')+'</p><div class="actions"><button class="btn sm" onclick="openGoalModal()">Definir minha meta</button></div>';
- const pct=Math.min(100,Math.round(done*100/meta)),left=Math.max(0,meta-done);
- return '<div class="goal-head"><strong>'+done+' de '+meta+' treinos</strong><span>'+(left?'Faltam '+left:'Meta batida!')+'</span></div><div class="wk-progress goal-bar"><span style="width:'+pct+'%"></span></div><div class="actions"><button class="btn outline sm" onclick="openGoalModal()">Alterar meta</button></div>'}
-const goalMax=()=>{const lim=weekInfo?.limiteSemana;return lim?Math.min(31,lim*5):31};
-function openGoalModal(){const lim=weekInfo?.limiteSemana;const sug=lim?lim*4:16;const cur=Math.min(goalMax(),Number(profile.metaMensal)||sug);
- const picks=lim?[lim*3,lim*4]:[12,16,20];
- openModal('Meta do mês',lim?'Seu plano libera '+lim+' treinos por semana, cerca de '+sug+' no mês.':'Quantos treinos você quer concluir neste mês?','<div class="goal-picks">'+picks.map(n=>'<button type="button" class="wk-pick'+(n===cur?' on':'')+'" onclick="document.getElementById(\'goalValue\').value='+n+';this.parentNode.querySelectorAll(\'.wk-pick\').forEach(b=>b.classList.toggle(\'on\',b===this))">'+n+' treinos</button>').join('')+'</div><div class="field"><label for="goalValue">Ou digite a sua meta</label><input id="goalValue" type="number" inputmode="numeric" min="1" max="'+goalMax()+'" value="'+cur+'"></div><div class="actions"><button class="btn" onclick="saveGoal()">Salvar meta</button></div>')}
-window.saveGoal=()=>{const n=Math.round(Number($('goalValue').value)),max=goalMax();if(!(n>=1&&n<=max)){toast('A meta precisa ficar entre 1 e '+max+' treinos'+(weekInfo?.limiteSemana?', pelo limite do seu plano.':'.'));return;}closeModal();action(()=>put('/me',{nome:profile.nome,celular:profile.celular,objetivo:profile.objetivo||'',metaMensal:n,revisao:profile.revisao},'PATCH'),'Meta salva.')};
 
 // Registro de cargas: o aluno digita o nome ou o músculo e escolhe o exercício na lista.
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -2330,7 +2305,7 @@ function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm)
 function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
 function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
 async function resetDemo(){if(new URLSearchParams(location.search).get('demo')==='1'){location.href='/login.html';return;}try{await logout()}finally{location.href='/login.html'}}
-Object.assign(window,{navigate,toggleMenu,closeMenu,openModal,closeModal,renderLibrary,showBuilder,chooseExercise,createWorkout,useModel,submitSheet,saveProfile,openGoalModal,addLoad,markRead,uploadPhoto,openAcademyWhatsApp,resetDemo});
+Object.assign(window,{navigate,toggleMenu,closeMenu,openModal,closeModal,renderLibrary,showBuilder,chooseExercise,createWorkout,useModel,submitSheet,saveProfile,addLoad,markRead,uploadPhoto,openAcademyWhatsApp,resetDemo});
 renderNav();
 let connected=false;
 const demoExercises=[['Supino reto','Peito','3 × 12','Controle a descida e mantenha os pés apoiados.'],['Tríceps na polia','Tríceps','3 × 12','Mantenha os cotovelos próximos ao corpo.'],['Remada baixa','Costas','3 × 12','Mantenha a coluna neutra.'],['Rosca direta','Bíceps','3 × 10','Evite balançar o tronco.'],['Agachamento livre','Pernas','3 × 10','Respeite sua amplitude confortável.'],['Leg press','Pernas','3 × 12','Controle o movimento sem travar os joelhos.']];
@@ -2340,7 +2315,7 @@ window.demoFilter=g=>{demoGroup=g;demoLibrary()};
 function fillDemo(){
 $('routineList').innerHTML=[['Treino A · Peito e tríceps',0,1],['Treino B · Costas e bíceps',2,3],['Treino C · Pernas',4,5]].map(([n,...ids])=>card(n,ids.map(i=>row(demoExercises[i][0],demoExercises[i][2])).join(''))).join('')+card('Minha rotina semanal','<p>Escolha seus dias de treino:</p>'+['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>'<label style="display:inline-block;margin:8px"><input type="checkbox" '+([0,2,4].includes(i)?'checked':'')+'> '+d+'</label>').join('')+'<p class="small-note">Seleção ilustrativa, sem gravação.</p>');
 demoLibrary();
-$('goals').innerHTML=card('Meta mensal de treinos',row('Progresso','12 de 16 treinos')+'<progress value="12" max="16" style="width:100%;accent-color:#ffc21a"></progress>'+row('Conclusão','75%'));
+
 $('loadList').innerHTML=card('Histórico de cargas',row('Supino reto','20 kg')+row('Leg press','60 kg')+row('Remada baixa','25 kg'));
 $('planDemoV4').innerHTML=card('Plano FULL',row('Mensalidade','R$ 99,99')+row('Situação','Ativo · exemplo')+row('Próximo vencimento','20/12')+'<button class="btn outline" onclick="toast(\'Demonstração: entre para solicitar cancelamento.\')">Solicitar cancelamento</button>')+card('Outros planos',row('Plano FLEX','R$ 84,99/mês')+'<button class="btn" onclick="toast(\'Demonstração: entre para solicitar troca.\')">Solicitar troca</button>')+card('Histórico de pagamentos',row('Mensalidade anterior','R$ 99,99 · Pago (exemplo)'));
 $('notifList').hidden=false;$('notifList').innerHTML=card('Bem-vindo à Império Fitness!','<p>Conheça sua rotina de treinos e acompanhe sua evolução.</p>')+card('Lembrete de mensalidade','<p>Confira seu próximo vencimento na aba Meu plano.</p>');
@@ -2348,7 +2323,7 @@ for(const [id,v] of Object.entries({profileFullName:'Aluno demonstração',profi
 $('profileName').textContent='Aluno demonstração';
 }
 
-let demoPlan='FULL',demoActive=true,demoPaid=false,demoGoals=[{name:'Treinos no mês',start:0,target:16,current:12,unit:'treinos'}];
+let demoPlan='FULL',demoActive=true,demoPaid=false;
 const variations=[
 ['Supino reto','Peito','Barbell_Bench_Press_-_Medium_Grip','3 × 12','Apoie os pés, controle a barra até o peito e estenda os braços.'],
 ['Supino inclinado com halteres','Peito','Incline_Dumbbell_Press','3 × 10','Ajuste o banco inclinado e eleve os halteres sem bater um no outro.'],
@@ -2365,10 +2340,6 @@ const variations=[
 function richLibrary(){const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML=['Todos',...new Set(variations.map(e=>e[1]))].map(g=>'<button class="btn '+(demoGroup===g?'':'outline')+' sm" onclick="demoFilter(\''+g+'\')">'+g+'</button>').join('');$('libraryList').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">'+variations.filter(e=>(demoGroup==='Todos'||e[1]===demoGroup)&&e.join(' ').toLowerCase().includes(q)).map(e=>card(e[0],'<div style="display:flex;gap:6px">'+[0,1].map(i=>'<img loading="lazy" alt="Posição '+(i+1)+' de '+esc(e[0])+'" style="width:49%;aspect-ratio:1;object-fit:contain;background:white;border-radius:8px" src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'+e[2]+'/'+i+'.jpg" onerror="this.style.display=\'none\'">').join('')+'</div>'+row('Grupo muscular',e[1])+'<p>'+esc(e[4])+'</p>')).join('')+'</div>'}
 demoLibrary=richLibrary;
 window.demoFilter=g=>{demoGroup=g;richLibrary()};
-function renderDemoGoals(){$('goals').innerHTML=demoGoals.map((g,i)=>{const pct=Math.max(0,Math.min(100,Math.round((g.current-g.start)/(g.target-g.start)*100)));return card(g.name,'<div style="font-size:32px;color:#ffc21a;font-weight:800">'+pct+'%</div>'+row('Progresso',g.current+' / '+g.target+' '+g.unit)+'<progress style="width:100%;height:18px;accent-color:#ffc21a" max="100" value="'+pct+'"></progress><button class="btn outline sm" onclick="demoProgress('+i+')">Atualizar progresso</button>')}).join('')}
-window.demoProgress=i=>{const g=demoGoals[i],v=prompt('Novo valor de progresso:',g.current);if(v!==null&&v.trim()&&Number.isFinite(Number(v))){g.current=Number(v);renderDemoGoals()}};
-window.demoGoalSave=()=>{const name=$('dgName').value.trim(),start=Number($('dgStart').value),target=Number($('dgTarget').value),unit=$('dgUnit').value;if(!name||target<=start){toast('Informe uma meta e um objetivo maior que o valor inicial.');return;}demoGoals.push({name,start,target,current:start,unit});closeModal();renderDemoGoals()};
-const realGoal=openGoalModal;window.openGoalModal=()=>connected?realGoal():openModal('Criar minha meta','Defina um objetivo mensurável.','<div class="formgrid"><div class="field"><label>Nome da meta</label><input id="dgName" placeholder="Ex.: aumentar carga no supino"></div><div class="field"><label>Unidade</label><select id="dgUnit"><option>treinos</option><option>kg</option><option>minutos</option></select></div><div class="field"><label>Valor inicial</label><input id="dgStart" type="number" value="0"></div><div class="field"><label>Objetivo</label><input id="dgTarget" type="number" value="16"></div></div><button class="btn" onclick="demoGoalSave()">Criar meta</button>');
 function renderDemoPlan(){const price=demoPlan==='FULL'?'99,99':'84,99';if($('statPlan'))$('statPlan').textContent=demoActive?'Plano '+demoPlan:'Plano inativo';$('planDemoV4').innerHTML=card('Plano '+demoPlan,row('Mensalidade','R$ '+price)+row('Situação',demoActive?'Ativo':'Inativo')+row('Pagamento',demoPaid?'Pago (simulação)':'Pendente')+'<div class="actions"><button class="btn" onclick="demoPay()">Simular pagamento</button><button class="btn outline" onclick="demoCancel()">Cancelar plano</button><button class="btn outline" onclick="demoExpire()">Simular vencimento</button></div>')+card('Escolha seu plano',['FULL','FLEX'].map(p=>row('Plano '+p,p==='FULL'?'R$ 99,99/mês':'R$ 84,99/mês')+'<button class="btn outline" onclick="demoChoose(\''+p+'\')">'+(p===demoPlan?'Selecionar novamente':'Escolher plano')+'</button>').join(''))+card('Histórico de pagamentos',demoPaid?row('Pagamento simulado','R$ '+price+' · Pago'):'<p>Nenhum pagamento simulado nesta sessão.</p>');}
 window.demoPay=()=>openModal('Simular pagamento','Nenhuma cobrança real será efetuada.','<label>Forma de pagamento</label><select id="demoMethod" class="search"><option>PIX</option><option>Cartão</option></select><button class="btn" onclick="demoConfirmPay()">Confirmar pagamento simulado</button>');
 window.demoConfirmPay=()=>{demoActive=true;demoPaid=true;closeModal();renderDemoPlan();toast('Pagamento simulado aprovado. Acesso liberado.')};
@@ -2376,7 +2347,7 @@ window.demoCancel=async()=>{if(await ask('Simular cancelamento do plano?')){demo
 window.demoExpire=()=>{demoActive=false;demoPaid=false;renderDemoPlan();toast('Mensalidade vencida. Acesso restrito.')};
 window.demoChoose=async p=>{if(await ask('Selecionar plano '+p+'?')){demoPlan=p;demoActive=false;demoPaid=false;renderDemoPlan();toast('Plano selecionado. Simule o pagamento para liberar o acesso.')}};
 const baseNavigate=navigate;window.navigate=id=>{if(!connected&&!demoActive&&!['plano','perfil','suporte'].includes(id)){baseNavigate('plano');toast('Plano inativo. Regularize sua mensalidade para acessar esta área.');return;}if(isBlocked()&&!OPEN_WHEN_BLOCKED.includes(id)){if(current!=='plano')baseNavigate('plano');toast('Seu acesso está bloqueado até o pagamento da mensalidade.');return;}if(id==='plano'&&current!=='plano')planView='main';baseNavigate(id)};
-const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').querySelector('.card');if(official)official.innerHTML='<h2>Treinos atribuídos pela academia</h2><span class="tag gold">Ficha ABC · demonstração</span>'+[['A · Peito e tríceps',0,1,3],['B · Costas e bíceps',4,5,6],['C · Pernas e ombros',8,9,11]].map(([n,...ids])=>card(n,ids.map(i=>row(variations[i][0],variations[i][3])).join(''))).join('');renderDemoGoals();renderDemoPlan();richLibrary()};
+const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').querySelector('.card');if(official)official.innerHTML='<h2>Treinos atribuídos pela academia</h2><span class="tag gold">Ficha ABC · demonstração</span>'+[['A · Peito e tríceps',0,1,3],['B · Costas e bíceps',4,5,6],['C · Pernas e ombros',8,9,11]].map(([n,...ids])=>card(n,ids.map(i=>row(variations[i][0],variations[i][3])).join(''))).join('');renderDemoPlan();richLibrary()};
 const preferenceForm=document.querySelector('form[action="/portal/notificacoes"]');
 preferenceForm?.addEventListener('submit',e=>{e.preventDefault();toast('Preferências: gravação ainda pendente de integração.')});
 
