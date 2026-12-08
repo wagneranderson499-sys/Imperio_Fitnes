@@ -1,6 +1,7 @@
 package br.com.imperio.fitness.identity;
 
 import br.com.imperio.fitness.security.*;
+import br.com.imperio.fitness.shared.ApiException;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
 import java.util.*;
@@ -21,18 +22,21 @@ public class AuthController {
   private final RateLimiter limiter;
   private final SecurityContextRepository contexts;
   private final CsrfTokenRepository tokens;
+  private final SecurityEvents events;
 
   public AuthController(
       AuthService service,
       UserRepository users,
       RateLimiter limiter,
       SecurityContextRepository contexts,
-      CsrfTokenRepository tokens) {
+      CsrfTokenRepository tokens,
+      SecurityEvents events) {
     this.service = service;
     this.users = users;
     this.limiter = limiter;
     this.contexts = contexts;
     this.tokens = tokens;
+    this.events = events;
   }
 
   @GetMapping("/csrf")
@@ -71,7 +75,14 @@ public class AuthController {
       HttpServletRequest request,
       HttpServletResponse response) {
     limit(request, "login", body.email());
-    var user = service.authenticate(body, request.getRequestURI().endsWith("/admin/login"));
+    UserEntity user;
+    try {
+      user = service.authenticate(body, request.getRequestURI().endsWith("/admin/login"));
+    } catch (ApiException e) {
+      if (e.status() == 401)
+        events.record("LOGIN_FALHOU", request.getRequestURI().endsWith("/admin/login") ? "admin" : "login", ClientIp.of(request), body.email());
+      throw e;
+    }
     request.getSession();
     request.changeSessionId();
     var actor =
@@ -157,10 +168,31 @@ public class AuthController {
     SecurityContextHolder.clearContext();
   }
 
+  // Limites por ação, por IP e por conta. Os que mandam e-mail são mais baixos para ninguém gastar
+  // a cota mensal do EmailJS (200) pedindo link repetido.
+  private record Limit(int perIp, int perAccount, int minutes) {}
+
+  private static final Map<String, Limit> LIMITS =
+      Map.of(
+          "login", new Limit(20, 10, 15),
+          "forgot", new Limit(10, 3, 60),
+          "register", new Limit(10, 3, 60),
+          "email", new Limit(10, 3, 60),
+          "token", new Limit(20, 20, 15),
+          "password", new Limit(20, 10, 15));
+
   private void limit(HttpServletRequest request, String action, String account) {
-    limiter.check(action + ":ip:" + request.getRemoteAddr());
-    if (!account.isBlank())
-      limiter.check(action + ":account:" + AuthService.normalizeEmail(account));
+    Limit l = LIMITS.getOrDefault(action, new Limit(20, 20, 15));
+    String ip = ClientIp.of(request);
+    try {
+      limiter.check(action + ":ip:" + ip, l.perIp(), l.minutes());
+      if (!account.isBlank())
+        limiter.check(
+            action + ":account:" + AuthService.normalizeEmail(account), l.perAccount(), l.minutes());
+    } catch (ApiException e) {
+      if (e.status() == 429) events.record("LIMITE_EXCEDIDO", action, ip, account);
+      throw e;
+    }
   }
 
   private Map<String, String> generic() {

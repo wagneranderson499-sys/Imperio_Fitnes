@@ -1,6 +1,9 @@
 package br.com.imperio.fitness.commercial;
 
 import br.com.imperio.fitness.security.Actor;
+import br.com.imperio.fitness.security.ClientIp;
+import br.com.imperio.fitness.security.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import br.com.imperio.fitness.student.StudentService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,21 +19,29 @@ public class OnlinePaymentController {
   private final OnlinePaymentService service;
   private final StudentService students;
   private final ObjectMapper json;
+  private final RateLimiter limiter;
 
   public OnlinePaymentController(
-      OnlinePaymentService service, StudentService students, ObjectMapper json) {
+      OnlinePaymentService service,
+      StudentService students,
+      ObjectMapper json,
+      RateLimiter limiter) {
     this.service = service;
     this.students = students;
     this.json = json;
+    this.limiter = limiter;
   }
 
   @PostMapping("/api/me/mensalidades/{id}/pix")
   public Map<String, Object> pix(@AuthenticationPrincipal Actor a, @PathVariable UUID id) {
+    // Cada pedido abre uma cobrança no Mercado Pago; ninguém precisa de mais que isso.
+    limiter.check("pagamento:" + a.id(), 15, 15);
     return service.pix(students.student(a), id);
   }
 
   @PostMapping("/api/me/mensalidades/{id}/cartao")
   public Map<String, Object> card(@AuthenticationPrincipal Actor a, @PathVariable UUID id) {
+    limiter.check("pagamento:" + a.id(), 15, 15);
     return service.card(students.student(a), id);
   }
 
@@ -48,7 +59,10 @@ public class OnlinePaymentController {
       @RequestParam Map<String, String> query,
       @RequestBody(required = false) String body,
       @RequestHeader(value = "x-signature", required = false) String signature,
-      @RequestHeader(value = "x-request-id", required = false) String requestId) {
+      @RequestHeader(value = "x-request-id", required = false) String requestId,
+      HttpServletRequest request) {
+    // Rota pública que consulta a API do Mercado Pago: limite por IP contra abuso.
+    limiter.check("webhook:ip:" + ClientIp.of(request), 300, 15);
     JsonNode parsed = MissingNode.getInstance();
     if (body != null && !body.isBlank()) {
       try {

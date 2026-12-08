@@ -22,11 +22,19 @@ class RulesTest {
 
   @Test
   void passwordAcceptsSixToSixtyFourCharacters() {
-    AuthService.checkPassword("abc123", "abc123");
-    AuthService.checkPassword("x".repeat(64), "x".repeat(64));
+    AuthService.checkPassword("tr3ino", "tr3ino");
+    AuthService.checkPassword("ab1".repeat(21) + "x", "ab1".repeat(21) + "x");
     assertThatThrownBy(() -> AuthService.checkPassword("abc12", "abc12"))
         .isInstanceOf(ApiException.class);
     assertThatThrownBy(() -> AuthService.checkPassword("x".repeat(65), "x".repeat(65)))
+        .isInstanceOf(ApiException.class);
+  }
+
+  @Test
+  void passwordRejectsEasyToGuess() {
+    assertThatThrownBy(() -> AuthService.checkPassword("123456", "123456"))
+        .isInstanceOf(ApiException.class);
+    assertThatThrownBy(() -> AuthService.checkPassword("Imperio123", "Imperio123"))
         .isInstanceOf(ApiException.class);
   }
 

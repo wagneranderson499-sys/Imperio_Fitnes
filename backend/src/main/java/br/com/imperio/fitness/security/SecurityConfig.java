@@ -35,6 +35,7 @@ public class SecurityConfig {
       UserRepository users,
       SecurityContextRepository contexts,
       CsrfTokenRepository csrfTokens,
+      SecurityEvents events,
       @Value("${app.origin}") String origin,
       @Value("${springdoc.api-docs.enabled}") boolean docs)
       throws Exception {
@@ -63,7 +64,15 @@ public class SecurityConfig {
                 c.authenticationEntryPoint(
                         (req, res, ex) -> error(res, 401, "Autenticação necessária."))
                     .accessDeniedHandler(
-                        (req, res, ex) -> error(res, 403, "Acesso negado ou token CSRF inválido.")))
+                        (req, res, ex) -> {
+                          // Painel sem permissão, rota bloqueada ou escrita sem o token CSRF certo.
+                          events.record(
+                              "ACESSO_NEGADO",
+                              req.getMethod() + " " + req.getRequestURI(),
+                              ClientIp.of(req),
+                              null);
+                          error(res, 403, "Acesso negado ou token CSRF inválido.");
+                        }))
         .headers(
             h ->
                 h.contentSecurityPolicy(

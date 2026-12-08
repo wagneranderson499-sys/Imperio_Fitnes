@@ -302,6 +302,9 @@ public class AuthService {
             && password.getBytes(StandardCharsets.UTF_8).length <= 72
             && password.equals(confirmation),
         "A senha deve ter de 6 a 64 caracteres e a confirmação precisa ser igual.");
+    require(
+        !CommonPasswords.isCommon(password),
+        "Essa senha é fácil demais de adivinhar. Use outra, por exemplo uma frase curta com um número.");
   }
 
   private static String randomToken() {

@@ -20,17 +20,32 @@ public class RateLimiter {
 
   @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
   public void check(String key) {
+    count(key, limit, 15);
+  }
+
+  /**
+   * No máximo {@code max} tentativas por {@code minutes} minutos para a mesma chave. O valor de
+   * app.auth-rate-limit escala todos os limites (20 = normal; os testes usam um valor alto).
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
+  public void check(String key, int max, int minutes) {
+    count(key, Math.max(1, (long) max * limit / 20), minutes);
+  }
+
+  private void count(String key, long max, int minutes) {
     var row =
         sql.one(
             """
       INSERT INTO tentativa_autenticacao(chave,janela,quantidade) VALUES(?,now(),1)
       ON CONFLICT(chave) DO UPDATE SET
-      quantidade=CASE WHEN tentativa_autenticacao.janela < now()-interval '15 minutes' THEN 1 ELSE tentativa_autenticacao.quantidade+1 END,
-      janela=CASE WHEN tentativa_autenticacao.janela < now()-interval '15 minutes' THEN now() ELSE tentativa_autenticacao.janela END
+      quantidade=CASE WHEN tentativa_autenticacao.janela < now()-(? * interval '1 minute') THEN 1 ELSE tentativa_autenticacao.quantidade+1 END,
+      janela=CASE WHEN tentativa_autenticacao.janela < now()-(? * interval '1 minute') THEN now() ELSE tentativa_autenticacao.janela END
       RETURNING quantidade
       """,
-            hash(key));
-    if (((Number) row.get("quantidade")).intValue() > limit)
+            hash(key),
+            minutes,
+            minutes);
+    if (((Number) row.get("quantidade")).intValue() > max)
       throw new ApiException(429, "Muitas tentativas. Tente novamente mais tarde.");
   }
 
