@@ -179,12 +179,12 @@
                             </div>
                             <div><label for="senha" class="block text-sm font-semibold mb-2">Senha segura</label>
                                 <div class="relative"><input class="auth-field pr-20" id="senha" name="senha"
-                                        type="password" autocomplete="new-password" minlength="12" maxlength="64"
+                                        type="password" autocomplete="new-password" minlength="6" maxlength="64"
                                         required placeholder="Crie uma senha forte"><button type="button"
                                         class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400 hover:text-amber-200"
                                         onclick="togglePassword('senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
-                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 12 caracteres. Dica: uma frase
+                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 6 caracteres. Dica: uma frase
                                     fácil de lembrar é mais segura que uma palavra curta.</p>
                             </div>
                             <div><label for="confirmacaoSenha" class="block text-sm font-semibold mb-2">Confirme a senha</label><input class="auth-field" id="confirmacaoSenha" type="password" autocomplete="new-password" required></div><label class="flex gap-2 text-sm"><input id="aceite" type="checkbox" required> Aceito os termos de matrícula (versão <span id="termos"></span>).</label><button type="submit" data-loading="CRIANDO SUA CONTA…" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR

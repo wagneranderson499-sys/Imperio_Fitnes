@@ -297,11 +297,11 @@ public class AuthService {
   public static void checkPassword(String password, String confirmation) {
     require(
         password != null
-            && password.length() >= 12
+            && password.length() >= 6
             && password.length() <= 64
             && password.getBytes(StandardCharsets.UTF_8).length <= 72
             && password.equals(confirmation),
-        "Senha deve ter 12–64 caracteres, até 72 bytes, e confirmação igual.");
+        "A senha deve ter de 6 a 64 caracteres e a confirmação precisa ser igual.");
   }
 
   private static String randomToken() {

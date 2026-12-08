@@ -20,7 +20,7 @@ public final class AuthDtos {
       @NotNull @PastOrPresent LocalDate dataNascimento,
       // Opcional: sem plano, o aluno escolhe depois, na aba Planos do Portal (POST /api/me/matriculas).
       UUID planoId,
-      @NotBlank @Size(min = 12, max = 64) String senha,
+      @NotBlank @Size(min = 6, max = 64) String senha,
       @NotBlank String confirmacaoSenha,
       @AssertTrue boolean aceite,
       @NotBlank @Size(max = 40) String versaoTermos) {}
@@ -39,12 +39,12 @@ public final class AuthDtos {
 
   public record TokenPassword(
       @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{43}") String token,
-      @NotBlank @Size(min = 12, max = 64) String senha,
+      @NotBlank @Size(min = 6, max = 64) String senha,
       @NotBlank String confirmacaoSenha) {}
 
   public record PasswordChange(
       @NotBlank @Size(max = 64) String senhaAtual,
-      @NotBlank @Size(min = 12, max = 64) String senha,
+      @NotBlank @Size(min = 6, max = 64) String senha,
       @NotBlank String confirmacaoSenha) {}
 
   public record Session(UUID id, String nome, String papel) {}

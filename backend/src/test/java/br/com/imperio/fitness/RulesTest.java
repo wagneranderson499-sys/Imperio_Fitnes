@@ -21,6 +21,16 @@ class RulesTest {
   }
 
   @Test
+  void passwordAcceptsSixToSixtyFourCharacters() {
+    AuthService.checkPassword("abc123", "abc123");
+    AuthService.checkPassword("x".repeat(64), "x".repeat(64));
+    assertThatThrownBy(() -> AuthService.checkPassword("abc12", "abc12"))
+        .isInstanceOf(ApiException.class);
+    assertThatThrownBy(() -> AuthService.checkPassword("x".repeat(65), "x".repeat(65)))
+        .isInstanceOf(ApiException.class);
+  }
+
+  @Test
   void passwordRejectsBcryptTruncation() {
     String multibyte = "界".repeat(30);
     assertThatThrownBy(() -> AuthService.checkPassword(multibyte, multibyte))
