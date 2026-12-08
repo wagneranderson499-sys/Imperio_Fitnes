@@ -24,4 +24,15 @@ class PlanVisibilityTest {
     assertThat(PlanVisibility.canEnroll(false, false, true)).isFalse();
     assertThat(PlanVisibility.canEnroll(false, true, false)).isFalse();
   }
+
+  @Test
+  void deletingAPlanWithStudentsExplainsWhatToDo() {
+    assertThat(PlanVisibility.archiveBlocked(1))
+        .isEqualTo(
+            "Não dá para excluir: 1 aluno ainda está nesse plano. Mude o plano dele em Gerenciar"
+                + " alunos (botão Plano) e tente de novo. Para só impedir que alguém novo entre,"
+                + " use Desativar.");
+    assertThat(PlanVisibility.archiveBlocked(3))
+        .startsWith("Não dá para excluir: 3 alunos ainda estão nesse plano. Mude o plano deles");
+  }
 }

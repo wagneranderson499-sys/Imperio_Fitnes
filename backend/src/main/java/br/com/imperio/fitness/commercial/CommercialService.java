@@ -285,8 +285,8 @@ public class CommercialService {
 
   public SqlRepository.Page plans(boolean publicOnly, int page, int size) {
     return sql.page(
-        "SELECT * FROM plano"
-            + (publicOnly ? " WHERE ativo AND publico" : "")
+        "SELECT * FROM plano WHERE arquivado_em IS NULL"
+            + (publicOnly ? " AND ativo AND publico" : "")
             + " ORDER BY nome,id",
         page,
         size);
@@ -338,13 +338,26 @@ public class CommercialService {
     return sql.one("SELECT * FROM plano WHERE id=?", id);
   }
 
+  /**
+   * Exclui o plano da vista da academia: some das listas, da Home e do portal, mas fica no banco
+   * para o histórico. Não deixa excluir enquanto houver aluno no plano ou matrícula esperando.
+   */
   @Transactional
   public void archivePlan(Actor actor, UUID id) {
-    sql.one("SELECT id FROM plano WHERE id=? FOR UPDATE", id);
-    if (sql.count("SELECT count(*) FROM contrato WHERE plano_id=?", id) > 0)
-      throw ApiException.conflict(
-          "Plano com contratos: edite sua disponibilidade, preservando o histórico.");
-    sql.update("UPDATE plano SET ativo=false,publico=false,revisao=revisao+1 WHERE id=?", id);
+    sql.one("SELECT id FROM plano WHERE id=? AND arquivado_em IS NULL FOR UPDATE", id);
+    long students =
+        sql.count(
+            """
+            SELECT count(DISTINCT aluno_id) FROM (
+              SELECT aluno_id FROM contrato WHERE plano_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO')
+              UNION SELECT aluno_id FROM matricula WHERE plano_id=? AND status='PENDENTE') x
+            """,
+            id,
+            id);
+    if (students > 0) throw ApiException.conflict(PlanVisibility.archiveBlocked(students));
+    sql.update(
+        "UPDATE plano SET ativo=false,publico=false,arquivado_em=now(),revisao=revisao+1 WHERE id=?",
+        id);
     audit.record(actor.id(), "plano", id, "ARQUIVAR", null, Map.of("ativo", false));
   }
 

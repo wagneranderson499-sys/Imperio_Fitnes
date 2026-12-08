@@ -136,7 +136,8 @@
 .admin-home .ah-entry-main h1 { margin-top: 1rem; }
 
 @media (max-width: 1050px) {
-  .admin-home .ah-grid { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr): a prévia larga rola por dentro em vez de alargar a página no celular */
+  .admin-home .ah-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 750px) {
   .admin-home .ah-layout { grid-template-columns: minmax(0, 1fr); }

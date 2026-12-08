@@ -38,7 +38,7 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
       try{localStorage.setItem('imperio-home-publicada',String(Date.now()));}catch{}
       setEditing(null);
       // Aviso de sucesso no canto da tela, dizendo onde o plano aparece.
-      toast(done||(archive?'Plano '+data.nome+' arquivado.':'Plano '+data.nome+(id?' salvo.':' cadastrado.')+(!data.ativo?' Ele está desativado: não aparece na Home e não pode ser dado a alunos.':data.publico?' Ele aparece na Home e no portal do aluno.':' Ele fica só no administrador: não aparece na Home nem no portal, e você atribui ao aluno em Gerenciar alunos.')),'ok');
+      toast(done||(archive?'Plano '+data.nome+' excluído.':'Plano '+data.nome+(id?' salvo.':' cadastrado.')+(!data.ativo?' Ele está desativado: não aparece na Home e não pode ser dado a alunos.':data.publico?' Ele aparece na Home e no portal do aluno.':' Ele fica só no administrador: não aparece na Home nem no portal, e você atribui ao aluno em Gerenciar alunos.')),'ok');
     }catch(e){const m=e instanceof Error?e.message:'Não foi possível salvar o plano.';setError(m);toast(m,'erro',9000);}finally{setBusy(false)}
   }
   const available=ready?all:catalog.map(p=>({...p,ativo:true,publico:true,revisao:0,limiteAcessosSemana:null}));
@@ -53,7 +53,7 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
         <div className="ah-actions">
           <button type="button" disabled={!ready||busy} onClick={()=>{setForm(fields(p));setEditing(p.id)}}>Editar</button>
           <button type="button" disabled={!ready||busy} onClick={()=>void mutate(p.id,{...fields(p),ativo:!p.ativo},false,p.ativo?'Plano '+p.nome+' desativado.'+(p.publico?' Ele saiu da Home e do portal do aluno.':''):'Plano '+p.nome+' ativado.'+(p.publico?' Ele aparece na Home e no portal do aluno.':' Ele continua só no administrador: você atribui ao aluno em Gerenciar alunos.'))}>{p.ativo?'Desativar':'Ativar'}</button>
-          <button type="button" className="ah-danger" disabled={!ready||busy} onClick={()=>confirm('Arquivar plano?','O plano será desativado e sai da Home e do portal. Contratos existentes são protegidos.',()=>void mutate(p.id,fields(p),true))}>Excluir (arquivar)</button>
+          <button type="button" className="ah-danger" disabled={!ready||busy} onClick={()=>confirm('Excluir o plano '+p.nome+'?','Ele sai desta lista, da Home e do portal. O histórico de quem já teve esse plano continua guardado. Se ainda houver aluno nele, o sistema avisa e não exclui.',()=>void mutate(p.id,fields(p),true))}>Excluir</button>
         </div></div>)}
       {ready&&!all.length&&<p>Nenhum plano cadastrado.</p>}
       {editing!==null&&<form onSubmit={e=>{e.preventDefault();void mutate(editing==='new'?null:editing,form)}} className="ah-row">
