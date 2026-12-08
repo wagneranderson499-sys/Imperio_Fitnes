@@ -1,0 +1,14 @@
+# Acorda o servidor todo dia às 6h03 (Belém/Fortaleza), logo que a academia abre. No plano grátis do Render ele dorme quando
+# ninguém usa; ao acordar, o próprio servidor confere as mensalidades e manda os lembretes do dia.
+# O GitHub só roda tarefas agendadas que estão no ramo principal (main).
+name: Acordar o servidor
+on:
+  schedule:
+    - cron: "3 9 * * *"
+  workflow_dispatch:
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o servidor até ele responder
+        run: curl -fsS --retry 8 --retry-delay 30 --retry-all-errors --max-time 120 https://imperio-fitness-backend.onrender.com/actuator/health
