@@ -2,6 +2,7 @@ package br.com.imperio.fitness.identity;
 
 import static br.com.imperio.fitness.shared.ApiException.require;
 
+import br.com.imperio.fitness.commercial.PlanVisibility;
 import br.com.imperio.fitness.security.*;
 import br.com.imperio.fitness.shared.*;
 import java.nio.charset.StandardCharsets;
@@ -114,8 +115,15 @@ public class AuthService {
     require(
         name.trim().length() >= 3 && !birth.isAfter(LocalDate.now()),
         "Dados cadastrais inválidos.");
-    if (plan != null)
-      sql.one("SELECT id FROM plano WHERE id=? AND ativo AND publico FOR SHARE", plan);
+    if (plan != null) {
+      // Plano "só no administrador" entra só no cadastro feito pela academia; pelo site responde
+      // como plano inexistente.
+      var row = sql.one("SELECT ativo,publico FROM plano WHERE id=? FOR SHARE", plan);
+      if (!PlanVisibility.canEnroll(
+          Boolean.TRUE.equals(row.get("ativo")),
+          Boolean.TRUE.equals(row.get("publico")),
+          "ADMIN".equals(origin))) throw new ApiException(404, "Recurso não encontrado.");
+    }
     String normalized = normalizeEmail(email);
     String mobile = phone.replaceAll("[^0-9+]", "");
     require(mobile.matches("\\+?[0-9]{10,15}"), "Celular inválido.");
