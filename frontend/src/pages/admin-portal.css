@@ -823,3 +823,7 @@ body > #root:first-child { padding: 0; background: transparent !important; color
 .total-line { margin: 4px 0 12px; color: var(--text-soft); }
 #pagamentos-resumo .stats { margin: 4px 0 16px; }
 .toolbar a.btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+/* Números da Visão geral são botões que levam à seção do assunto. */
+button.stat{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+button.stat:hover,button.stat:focus-visible{border-color:var(--gold);transform:translateY(-1px)}
+.note[hidden]{display:none}

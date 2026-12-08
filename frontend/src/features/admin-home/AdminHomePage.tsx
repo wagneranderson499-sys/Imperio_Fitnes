@@ -53,7 +53,8 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     function readHash() {
       const route = currentRoute();
       setArea(route.area);
-      setOpen(current => ({ ...current, [route.area]: true }));
+      // Só o grupo da área aberta fica expandido, para o menu não empurrar as seções para fora da tela.
+      setOpen({ home: route.area === 'home', portal: route.area === 'portal' });
       if (route.area === 'home') setSection(route.section);
       else setPortalSection(route.section);
     }
@@ -88,14 +89,15 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     if (window.location.hash === hash) { setArea('portal'); return; }
     window.location.hash = hash;
   };
-  const toggleGroup = (group: Area) => setOpen(current => ({ ...current, [group]: !current[group] }));
+  // Abrir um grupo fecha o outro.
+  const toggleGroup = (group: Area) => setOpen(current => ({ home: group === 'home' ? !current.home : false, portal: group === 'portal' ? !current.portal : false }));
 
   const { content, draft, published, dirty, busy } = model;
   const status = dirty ? 'Alterações não salvas' : draft.id ? 'Rascunho salvo' :
     published.id ? (demo ? 'Publicado na simulação' : 'Conteúdo publicado') : 'Nenhuma versão publicada';
   const editor = { content, update: model.update, upload: model.upload, confirm };
   const panels = {
-    inicio: <Dashboard content={content} status={status} navigate={navigate} />,
+    inicio: <Dashboard content={content} status={status} navigate={navigate} plansOnHome={model.catalog.length} />,
     banner: <Banner {...editor} />,
     apresentacao: <About {...editor} />,
     planos: <Plans {...editor} catalog={model.catalog} />,
@@ -199,6 +201,9 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           )}>{demo ? 'Simular publicação' : 'Publicar alterações'}</button>
         </div>
         {busy && <p role="status" className="ah-muted">Processando…</p>}
+        {!busy && (dirty || !draft.id) && <p className="ah-muted ah-publish-hint">{dirty
+          ? 'Salve o rascunho para poder publicar.'
+          : 'Nada novo para publicar. Edite algo e salve o rascunho.'}</p>}
         {model.error && <div className="ah-alert">
           <p role="alert">{model.error}</p>
           {!demo && <button type="button" disabled={busy} onClick={() => {
@@ -206,7 +211,6 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
             else void model.load();
           }}>Recarregar dados</button>}
         </div>}
-        {model.feedback && <p role="status" className="ah-feedback">{model.feedback}</p>}
         <fieldset className="ah-editor" disabled={busy} aria-label={sections[section]}>{panels[section]}</fieldset>
         </div>
         <PortalPanel active={area === 'portal'} />

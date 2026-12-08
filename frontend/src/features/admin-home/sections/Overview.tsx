@@ -5,17 +5,16 @@ import type { Content, Section, Version } from '../types';
 import { patchSection } from './ContentEditors';
 import type { EditorProps } from './ContentEditors';
 
-export function Dashboard({ content, status, navigate }: { content: Content; status: string; navigate: (section: Section) => void }) {
-  const plans = records(content.planos);
+export function Dashboard({ content, status, navigate, plansOnHome }: { content: Content; status: string; navigate: (section: Section) => void; plansOnHome: number }) {
   const photos = records(content.galeria);
   return <>
     <section className="ah-card ah-welcome">
       <h2>Bem-vindo ao painel</h2>
       <p>Edite o conteúdo da Home, confira a prévia e publique quando estiver pronto.</p>
       <div className="ah-stats">
-        <div><small>Planos ativos</small><strong>{plans.filter(plan => plan.ativo === true).length} de {plans.length}</strong></div>
-        <div><small>Fotos visíveis</small><strong>{photos.filter(photo => photo.visivel !== false).length} de {photos.length}</strong></div>
-        <div><small>Banner</small><strong>{content.banner?.ativo === true ? 'Ativo' : 'Inativo'}</strong></div>
+        <button type="button" onClick={() => navigate('planos')}><small>Planos na Home</small><strong>{plansOnHome}</strong></button>
+        <button type="button" onClick={() => navigate('galeria')}><small>Fotos visíveis</small><strong>{photos.filter(photo => photo.visivel !== false).length} de {photos.length}</strong></button>
+        <button type="button" onClick={() => navigate('banner')}><small>Banner</small><strong>{content.banner?.ativo === true ? 'Ativo' : 'Inativo'}</strong></button>
       </div>
     </section>
     <Card title="Áreas de gerenciamento">

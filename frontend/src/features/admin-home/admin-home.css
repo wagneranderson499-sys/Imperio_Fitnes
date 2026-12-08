@@ -82,7 +82,7 @@
 .admin-home .ah-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .admin-home .ah-shortcuts, .admin-home .ah-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
 .admin-home .ah-welcome { margin-bottom: 1rem; border-top: 2px solid var(--ah-gold); }
-.admin-home .ah-stats > div, .admin-home .ah-shortcuts > button, .admin-home .ah-row {
+.admin-home .ah-stats > div, .admin-home .ah-stats > button, .admin-home .ah-shortcuts > button, .admin-home .ah-row {
   padding: .85rem; border: 1px solid var(--ah-border); border-radius: 11px; background: var(--ah-surface);
 }
 .admin-home .ah-stats strong { display: block; font: 700 1.8rem 'Barlow Condensed', Impact, sans-serif; color: var(--ah-gold); }
@@ -198,3 +198,8 @@
 /* Área do Portal dentro da página única */
 .admin-home .ah-portal { font-size: 14px; }
 .admin-home .ah-portal .note { margin: 0 0 1rem; color: var(--ah-muted); font-size: 13px; }
+/* Números do início levam à seção correspondente. */
+.admin-home .ah-stats > button { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.admin-home .ah-stats > button:hover, .admin-home .ah-stats > button:focus-visible { border-color: var(--ah-gold); }
+.admin-home .ah-stats > button small { display: block; }
+.admin-home .ah-publish-hint { margin: -.25rem 0 1rem; font-size: .85rem; }
