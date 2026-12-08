@@ -3,6 +3,7 @@ package br.com.imperio.fitness.commercial;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
@@ -20,6 +21,15 @@ public final class BillingReminders {
 
   /** Dias depois do vencimento para pagar antes de o portal ser bloqueado. */
   public static final int PRAZO_DIAS = 5;
+
+  /** A academia funciona das 6h às 22h; os avisos só saem nesse horário. */
+  public static final LocalTime OPENS = LocalTime.of(6, 0);
+
+  public static final LocalTime CLOSES = LocalTime.of(22, 0);
+
+  public static boolean withinOpeningHours(LocalTime now) {
+    return !now.isBefore(OPENS) && now.isBefore(CLOSES);
+  }
 
   public enum Stage {
     ANTES,

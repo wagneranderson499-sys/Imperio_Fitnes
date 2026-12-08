@@ -33,6 +33,14 @@ class BillingRemindersTest {
   }
 
   @Test
+  void remindersOnlyDuringOpeningHours() {
+    assertThat(BillingReminders.withinOpeningHours(java.time.LocalTime.of(5, 59))).isFalse();
+    assertThat(BillingReminders.withinOpeningHours(java.time.LocalTime.of(6, 0))).isTrue();
+    assertThat(BillingReminders.withinOpeningHours(java.time.LocalTime.of(21, 59))).isTrue();
+    assertThat(BillingReminders.withinOpeningHours(java.time.LocalTime.of(22, 0))).isFalse();
+  }
+
+  @Test
   void portalNoticesArriveByDefaultAndEmailOnlyForBilling() {
     assertThat(DefaultPreferences.enabled("GERAL", "PORTAL")).isTrue();
     assertThat(DefaultPreferences.enabled("COBRANCA", "EMAIL")).isTrue();

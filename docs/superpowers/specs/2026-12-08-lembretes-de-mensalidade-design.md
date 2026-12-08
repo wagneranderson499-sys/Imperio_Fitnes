@@ -9,7 +9,7 @@
 
 Vai no portal (sino) e por e-mail (EmailJS, modelo próprio `docs/emailjs-template-aviso.html`, variável `EMAILJS_NOTICE_TEMPLATE_ID`). Sem esse modelo, vai só no portal.
 
-**Quando roda:** ao o servidor acordar e de hora em hora, das 8h às 20h. Um GitHub Actions no `main` acorda o servidor às 8h. Chave por mensalidade e etapa evita repetição.
+**Quando roda:** ao o servidor acordar e de hora em hora, no horário da academia (6h às 22h). Um GitHub Actions no `main` acorda o servidor às 6h. Chave por mensalidade e etapa evita repetição.
 
 **Correção junto:** o servidor só entregava aviso para quem tivesse ligado a preferência, e o portal nunca gravava preferência; nenhum aviso chegava. Agora, sem escolha do aluno, vale o padrão: avisos do portal chegam; e-mail só de mensalidade; frequência e aniversário só ligando. O botão do perfil grava de verdade (geral, treino, promoção). Mensalidade não pode ser desligada.
 

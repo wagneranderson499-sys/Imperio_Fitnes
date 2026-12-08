@@ -21,14 +21,13 @@ import org.springframework.stereotype.Service;
 
 /**
  * Lembretes automáticos de mensalidade: antes de vencer, no dia e perto do bloqueio. Roda quando o
- * servidor acorda e de hora em hora enquanto está acordado, só entre 8h e 20h. Cada aviso tem uma
- * chave por mensalidade e etapa, então rodar várias vezes no mesmo dia não repete nada.
+ * servidor acorda e de hora em hora enquanto está acordado, só no horário da academia (6h às 22h).
+ * Cada aviso tem uma chave por mensalidade e etapa, então rodar várias vezes no mesmo dia não
+ * repete nada.
  */
 @Service
 public class BillingReminderService {
   private static final Logger log = LoggerFactory.getLogger(BillingReminderService.class);
-  private static final LocalTime FROM = LocalTime.of(8, 0);
-  private static final LocalTime UNTIL = LocalTime.of(20, 0);
 
   private final SqlRepository sql;
   private final NotificationService notifications;
@@ -61,8 +60,7 @@ public class BillingReminderService {
 
   private void runIfDaytime() {
     if (!enabled) return;
-    LocalTime now = LocalTime.now(clock.zone());
-    if (now.isBefore(FROM) || !now.isBefore(UNTIL)) return;
+    if (!BillingReminders.withinOpeningHours(LocalTime.now(clock.zone()))) return;
     try {
       var result = run(clock.today());
       if (((Number) result.get("criados")).intValue() > 0)

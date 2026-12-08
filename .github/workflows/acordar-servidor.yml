@@ -1,10 +1,10 @@
-# Acorda o servidor todo dia às 8h (Belém/Fortaleza). No plano grátis do Render ele dorme quando
+# Acorda o servidor todo dia às 6h03 (Belém/Fortaleza), logo que a academia abre. No plano grátis do Render ele dorme quando
 # ninguém usa; ao acordar, o próprio servidor confere as mensalidades e manda os lembretes do dia.
 # O GitHub só roda tarefas agendadas que estão no ramo principal (main).
 name: Acordar o servidor
 on:
   schedule:
-    - cron: "0 11 * * *"
+    - cron: "3 9 * * *"
   workflow_dispatch:
 jobs:
   acordar:
