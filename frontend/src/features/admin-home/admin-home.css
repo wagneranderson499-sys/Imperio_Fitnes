@@ -38,13 +38,12 @@
   font-weight: 700;
   cursor: pointer;
 }
-.admin-home button:not(:disabled):hover, .admin-home button[aria-pressed="true"]:not(:disabled) {
-  background: #30291b; border-color: var(--ah-gold);
-}
+.admin-home button[aria-pressed="true"]:not(:disabled) { background: #30291b; border-color: var(--ah-gold); }
+@media (hover: hover) { .admin-home button:not(:disabled):hover { background: #30291b; border-color: var(--ah-gold); } }
 .admin-home button.ah-primary { background: var(--ah-gold); color: #14120a; border-color: var(--ah-gold); }
-.admin-home button.ah-primary:not(:disabled):hover { background: #ffda6b; }
+@media (hover: hover) { .admin-home button.ah-primary:not(:disabled):hover { background: #ffda6b; } }
 .admin-home button.ah-danger { color: #ffb9b9; border-color: #704044; }
-.admin-home button.ah-danger:not(:disabled):hover { background: #4b262b; border-color: #ffb9b9; }
+@media (hover: hover) { .admin-home button.ah-danger:not(:disabled):hover { background: #4b262b; border-color: #ffb9b9; } }
 .admin-home button:disabled { background: #29292d; color: #b1b1bb; border-color: #62626b; cursor: default; }
 .admin-home :focus-visible { outline: 2px solid var(--ah-gold); outline-offset: 3px; }
 .admin-home :is(h1, h2)[tabindex="-1"]:focus-visible { outline: none; }
@@ -60,7 +59,8 @@
 .admin-home .ah-menu { margin-top: 1.4rem; }
 .admin-home .ah-menu-toggle { display: none; }
 .admin-home nav a { display: block; padding: .7rem; border-radius: 9px; text-decoration: none; color: #e6e8ed; font-weight: 700; }
-.admin-home nav a:hover, .admin-home nav a[aria-current] { background: #352c17; color: var(--ah-gold); }
+.admin-home nav a[aria-current] { background: #352c17; color: var(--ah-gold); }
+@media (hover: hover) { .admin-home nav a:hover { background: #352c17; color: var(--ah-gold); } }
 .admin-home .ah-sidebar-footer { display: grid; justify-items: start; gap: .8rem; margin-top: 1.3rem; border-top: 1px solid var(--ah-border); padding-top: 1rem; }
 .admin-home main.ah-main, .admin-home main.ah-entry-main { border: 0; margin: 0; max-width: none; border-radius: 0; }
 .admin-home main.ah-main { padding: clamp(1rem, 3vw, 2.5rem); min-width: 0; width: 100%; max-width: 1680px; }
@@ -140,10 +140,35 @@
 }
 @media (max-width: 750px) {
   .admin-home .ah-layout { grid-template-columns: minmax(0, 1fr); }
-  .admin-home .ah-sidebar { border-right: 0; border-bottom: 1px solid var(--ah-border); }
-  .admin-home .ah-menu-toggle { display: block; margin-top: .75rem; }
-  .admin-home .ah-menu:not(.ah-menu-open) { display: none; }
+  /* Celular: barra fina fixa no topo com o botão do menu à esquerda e a marca */
+  .admin-home .ah-sidebar {
+    position: sticky; top: 0; z-index: 40; display: flex; align-items: center; height: 64px; box-sizing: border-box;
+    gap: .8rem; padding: .6rem 1rem; border-right: 0; border-bottom: 1px solid #292b30;
+  }
+  .admin-home .ah-sidebar .ah-brand img { width: 36px; height: 36px; }
+  .admin-home .ah-sidebar .ah-brand strong { font-size: 1.15rem; }
+  .admin-home .ah-sidebar .ah-brand small { font-size: .7rem; }
+  .admin-home .ah-menu-toggle, .admin-home .ah-menu-close {
+    display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; height: 44px; padding: 0; border-radius: 11px;
+  }
+  /* O menu lateral esquerdo: ocupa a altura toda e desliza da esquerda por cima da página */
+  .admin-home .ah-menu {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 51; width: min(84vw, 310px); margin: 0;
+    overflow-y: auto; overscroll-behavior: contain; background: #141518; border-right: 1px solid #292b30;
+    padding: 0 1rem 1.5rem; box-shadow: 18px 0 40px #0008;
+    transform: translateX(-105%); visibility: hidden; transition: transform .25s ease, visibility .25s;
+  }
+  /* Ao abrir fica visível na hora (o foco já pode ir para o X); ao fechar some só depois de deslizar */
+  .admin-home .ah-menu.ah-menu-open { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
+  .admin-home .ah-menu-head {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+    height: 64px; margin: 0 -1rem; padding: 0 .75rem 0 1rem; background: #141518; border-bottom: 1px solid #292b30;
+  }
+  .admin-home .ah-backdrop { position: fixed; inset: 0; z-index: 50; background: #0009; backdrop-filter: blur(2px); }
 }
+.admin-home .ah-menu-head { display: none; }
+@media (max-width: 750px) { .admin-home .ah-menu-head { display: flex; } }
+@media (max-width: 750px) and (prefers-reduced-motion: reduce) { .admin-home .ah-menu { transition: none; } }
 @media (max-width: 420px) {
   .admin-home .ah-gallery-row { grid-template-columns: 1fr; }
 }
@@ -154,15 +179,16 @@
 .admin-home .ah-sidebar .ah-brand small{color:#a5a5aa}
 .admin-home .ah-sidebar-footer{border-color:#303238}
 .admin-home .ah-sidebar-footer a{color:#dce0e6}
-.admin-home .ah-sidebar-footer button,.admin-home .ah-menu-toggle{background:#24262a;color:#fff;border-color:#45474d}
+.admin-home .ah-sidebar-footer button,.admin-home .ah-menu-toggle,.admin-home .ah-menu-close{background:#24262a;color:#fff;border-color:#45474d}
 .admin-home .ah-header,.admin-home .ah-card,.admin-home .ah-workflow{box-shadow:0 5px 18px #18233308}
 .admin-home .ah-header small,.admin-home .ah-stats strong,.admin-home .ah-management [aria-hidden="true"]{color:#182333}
 .admin-home .ah-status{background:#fff6d7;color:#715300;border-color:#ead69a}
 .admin-home .ah-field input,.admin-home .ah-field textarea,.admin-home .ah-field select{background:#fff;border-color:#dfe3e8}
-.admin-home button:not(:disabled):hover,.admin-home button[aria-pressed="true"]:not(:disabled){background:#fff5d6}
+.admin-home button[aria-pressed="true"]:not(:disabled){background:#fff5d6}
+@media (hover: hover){.admin-home main button:not(:disabled):hover{background:#fff5d6}.admin-home .ah-sidebar button:not(:disabled):hover{background:#24262a;color:#fff}}
 .admin-home button:disabled{background:#eef0f3;color:#747d88;border-color:#dfe3e8}
 .admin-home button.ah-danger{color:#a32935;border-color:#e6b5ba}
-.admin-home button.ah-danger:not(:disabled):hover{background:#fff0f1;color:#a32935}
+@media (hover: hover){.admin-home button.ah-danger:not(:disabled):hover{background:#fff0f1;color:#a32935}}
 .admin-home .ah-alert{color:#a32935;background:#fff0f1;border-color:#e6b5ba}
 .admin-home .ah-feedback{color:#22643a;background:#edf8ef;border-color:#b8dec2}
 .admin-home .ah-sidebar .ah-area-label{font-size:10px;letter-spacing:1.4px;color:#a5a5aa;font-weight:800;margin:18px 10px 8px}
@@ -187,7 +213,7 @@
   width: 100%; min-height: 44px; padding: .7rem .8rem; border-radius: 9px; text-align: left;
   background: transparent; color: #f7f5ef; border: 1px solid #3a3c42; font-size: 14px; font-weight: 800;
 }
-.admin-home .ah-sidebar .ah-group-toggle:not(:disabled):hover { background: #24262a; border-color: #ffc21a; color: #fff; }
+@media (hover: hover) { .admin-home .ah-sidebar .ah-group-toggle:not(:disabled):hover { background: #24262a; border-color: #ffc21a; color: #fff; } }
 .admin-home .ah-sidebar .ah-group-toggle.ah-group-current { border-color: #ffc21a; color: #ffc21a; }
 .admin-home .ah-sidebar .ah-chevron { color: #ffc21a; transition: transform .2s ease; }
 .admin-home .ah-sidebar .ah-group-toggle[aria-expanded="false"] .ah-chevron { transform: rotate(-90deg); }

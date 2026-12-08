@@ -44,6 +44,23 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
   const [portalSection, setPortalSection] = useState<PortalSection>(initial.area === 'portal' ? initial.section : 'visao');
   const [open, setOpen] = useState<Record<Area, boolean>>({ home: initial.area === 'home', portal: initial.area === 'portal' });
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
+  // Celular: o menu lateral abre por cima da página; a página atrás não rola, Esc fecha
+  // e o foco vai para o X ao abrir e volta para o botão do menu ao fechar.
+  useEffect(() => {
+    if (!menu) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    menuClose.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenu(false); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+      if (menuButton.current && getComputedStyle(menuButton.current).display !== 'none') menuButton.current.focus();
+    };
+  }, [menu]);
   const [preview, setPreview] = useState<Content | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -138,11 +155,21 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     {demo && <div className="ah-demo">Demonstração local · dados temporários, sem conexão com a API</div>}
     <div className="ah-layout">
       <aside className="ah-sidebar">
-        <Brand />
-        <button className="ah-menu-toggle" type="button" aria-expanded={menu} aria-controls="ah-navigation" onClick={() => setMenu(!menu)}>
-          {menu ? 'Fechar menu' : 'Abrir menu'}
+        <button ref={menuButton} className="ah-menu-toggle" type="button" aria-expanded={menu} aria-controls="ah-navigation"
+          aria-label="Abrir menu" title="Abrir menu" onClick={() => setMenu(true)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
         </button>
+        <Brand />
+        {menu && <div className="ah-backdrop" aria-hidden="true" onClick={() => setMenu(false)} />}
         <div className={menu ? 'ah-menu ah-menu-open' : 'ah-menu'} id="ah-navigation">
+          <div className="ah-menu-head">
+            <Brand />
+            <button ref={menuClose} className="ah-menu-close" type="button" aria-label="Fechar menu" title="Fechar menu" onClick={() => setMenu(false)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
           <div className="ah-area-label">ÁREAS DO ADMIN</div>
           <div className="ah-group">
             <button type="button" className={'ah-group-toggle' + (area === 'home' ? ' ah-group-current' : '')}

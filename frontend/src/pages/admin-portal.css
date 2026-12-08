@@ -831,3 +831,18 @@ button.stat:hover,button.stat:focus-visible{border-color:var(--gold);transform:t
 /* Efeitos: voltar ao topo no tema claro do painel */
 .voltar-topo { --vt-fundo: var(--surface, #151517); --vt-cor: var(--gold, #ffc21a); }
 @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+
+/* Celular: cada linha das tabelas vira um cartão, com o nome da coluna ao lado de cada valor */
+@media (max-width: 600px) {
+  .tablewrap { border: 0; overflow: visible; }
+  .tablewrap table, .tablewrap tbody, .tablewrap tr, .tablewrap td { display: block; width: 100%; }
+  .tablewrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tablewrap tr { border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px; margin-bottom: 10px; background: var(--surface); }
+  .tablewrap td {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0;
+    white-space: normal; text-align: right; overflow-wrap: anywhere;
+  }
+  .tablewrap tr td:last-child { border-bottom: 0; }
+  .tablewrap td::before { content: attr(data-label); flex: 0 0 auto; max-width: 45%; text-align: left; color: var(--muted); font-weight: 700; }
+  .tablewrap td > .actions, .tablewrap td > div { justify-content: flex-end; }
+}
