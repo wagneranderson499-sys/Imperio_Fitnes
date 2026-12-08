@@ -1,4 +1,5 @@
 // Cliente compartilhado: sessão HttpOnly e CSRF, sem credenciais locais.
+import {slowStart, slowEnd} from './toast.js';
 export class ApiError extends Error {
   constructor(status, detail) { super(detail); this.status = status; }
 }
@@ -14,7 +15,15 @@ export async function api(path, {method = 'GET', body, headers = {}} = {}) {
     h.set('Content-Type','application/json');
     body = JSON.stringify(body);
   }
-  const response = await fetch('/api' + path, {method, body, headers:h, credentials:'include', cache:'no-store'});
+  let response;
+  slowStart();
+  try {
+    response = await fetch('/api' + path, {method, body, headers:h, credentials:'include', cache:'no-store'});
+  } catch {
+    throw new ApiError(0, 'Não consegui falar com o servidor. Confira a internet e tente de novo.');
+  } finally {
+    slowEnd();
+  }
   const data = response.status === 204 ? null : await response.json().catch(()=>null);
   if (!response.ok) throw new ApiError(response.status, data?.detail || 'Falha na solicitação (' + response.status + ')');
   return data;

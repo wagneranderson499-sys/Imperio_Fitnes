@@ -11,6 +11,7 @@ import { createDemoService, spring } from './services/adminHomeService';
 import { sectionIds, sections } from './types';
 import type { Content, Section } from './types';
 import './admin-home.css';
+import { toast } from '../../shared/toast.js';
 
 type Confirmation = { title: string; message: string; action: () => void };
 type Area = 'home' | 'portal';
@@ -34,6 +35,9 @@ function currentRoute(): Route {
 export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
   const [service] = useState(() => demo ? createDemoService() : spring);
   const model = useAdminHome(service, demo);
+  // Avisos no canto da tela para salvar, publicar, restaurar e erros (o texto no rodapé nem sempre está à vista).
+  useEffect(() => { if (model.feedback) toast(model.feedback, 'ok'); }, [model.feedback]);
+  useEffect(() => { if (model.error) toast(model.error, 'erro', 9000); }, [model.error]);
   const [initial] = useState(currentRoute);
   const [area, setArea] = useState<Area>(initial.area);
   const [section, setSection] = useState<Section>(initial.area === 'home' ? initial.section : 'inicio');

@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { api, ApiError } from '../../../lib/api';
+import { toast } from '../../../shared/toast.js';
 import { HomePreview } from '../components/HomePreview';
 import { Card, Image, ImageInput, OrderButtons, TextField, Toggle } from '../components/Controls';
 import { field, orderedRecords } from '../types';
@@ -27,7 +28,7 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
   function reload(){setError('');setReady(false);if(location.pathname.endsWith('/demo')){setError('Você está no modo demonstração. Acesse o Admin Home real para gerenciar os planos do banco.');return;}load().catch(e=>setError(e instanceof ApiError ? 'Erro HTTP '+e.status+': '+(e.detail || (e.status===401||e.status===403?'Entre novamente com a conta administrativa.':'Falha na API de planos.')) : 'Falha ao conectar com o backend: '+String(e)));}
   useEffect(()=>{reload();},[]);
   const write=(plans:Fields[])=>update(c=>({...c,planos:plans.map((p,ordem)=>({...p,ordem}))}));
-  async function mutate(id:string|null, data:typeof blankPlan, archive=false){
+  async function mutate(id:string|null, data:typeof blankPlan, archive=false, done=''){
     setBusy(true);setError('');
     try{
       const csrf=await api<{headerName:string;token:string}>('/auth/csrf');
@@ -36,7 +37,9 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
       update(c=>({...c,planos:orderedRecords(c.planos).flatMap(p=>{const live=next.find(x=>x.id===p.id);return live?.ativo&&live.publico?[{...p,...snapshot(live)}]:[];})}));
       try{localStorage.setItem('imperio-home-publicada',String(Date.now()));}catch{}
       setEditing(null);
-    }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o plano.');}finally{setBusy(false)}
+      // Aviso de sucesso no canto da tela, dizendo onde o plano aparece.
+      toast(done||(archive?'Plano '+data.nome+' arquivado.':id?'Plano '+data.nome+' salvo.':'Plano '+data.nome+' cadastrado.'+(data.ativo&&data.publico?' Ele já aparece na Home e no portal do aluno.':' Ele está oculto: não aparece na Home nem no portal.')),'ok');
+    }catch(e){const m=e instanceof Error?e.message:'Não foi possível salvar o plano.';setError(m);toast(m,'erro',9000);}finally{setBusy(false)}
   }
   const available=ready?all:catalog.map(p=>({...p,ativo:true,publico:true,revisao:0,limiteAcessosSemana:null}));
   // Todo plano ativo e público aparece na Home: os escolhidos antes guardam a ordem e o destaque, os novos entram no fim.
@@ -49,7 +52,7 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
       {available.map(p=><div className="ah-row" key={p.id}><strong>{p.nome}</strong><p>{Number(p.precoAtual).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} · {p.periodicidade} · {p.ativo?'Ativo':'Inativo'} · {p.publico?'Público':'Oculto'}</p>
         <div className="ah-actions">
           <button type="button" disabled={!ready||busy} onClick={()=>{setForm(fields(p));setEditing(p.id)}}>Editar</button>
-          <button type="button" disabled={!ready||busy} onClick={()=>void mutate(p.id,{...fields(p),ativo:!p.ativo,publico:!p.ativo?true:p.publico})}>{p.ativo?'Desativar':'Ativar'}</button>
+          <button type="button" disabled={!ready||busy} onClick={()=>void mutate(p.id,{...fields(p),ativo:!p.ativo,publico:!p.ativo?true:p.publico},false,p.ativo?'Plano '+p.nome+' desativado. Ele saiu da Home e do portal do aluno.':'Plano '+p.nome+' ativado. Ele aparece na Home e no portal do aluno.')}>{p.ativo?'Desativar':'Ativar'}</button>
           <button type="button" className="ah-danger" disabled={!ready||busy} onClick={()=>confirm('Arquivar plano?','O plano será desativado e retirado da oferta pública. Contratos existentes são protegidos.',()=>void mutate(p.id,fields(p),true))}>Excluir (arquivar)</button>
         </div></div>)}
       {ready&&!all.length&&<p>Nenhum plano cadastrado.</p>}
