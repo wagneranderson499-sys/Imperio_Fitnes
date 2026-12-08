@@ -203,3 +203,14 @@
 .admin-home .ah-stats > button:hover, .admin-home .ah-stats > button:focus-visible { border-color: var(--ah-gold); }
 .admin-home .ah-stats > button small { display: block; }
 .admin-home .ah-publish-hint { margin: -.25rem 0 1rem; font-size: .85rem; }
+
+/* Efeitos: resposta ao passar o mouse e ao apertar, sem nada chamativo (é ferramenta de trabalho) */
+.admin-home button { transition: background .2s, border-color .2s, color .2s, transform .12s; }
+.admin-home button:not(:disabled):active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .admin-home .ah-stats > button:hover, .admin-home .ah-management > button:hover, .admin-home .ah-shortcuts > button:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-home button { transition: none; }
+  .admin-home button:not(:disabled):active, .admin-home .ah-stats > button:hover, .admin-home .ah-management > button:hover, .admin-home .ah-shortcuts > button:hover { transform: none; }
+}

@@ -458,7 +458,7 @@ textarea:disabled {
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(.97);
 }
 
 .btn.primary {
@@ -827,3 +827,7 @@ body > #root:first-child { padding: 0; background: transparent !important; color
 button.stat{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
 button.stat:hover,button.stat:focus-visible{border-color:var(--gold);transform:translateY(-1px)}
 .note[hidden]{display:none}
+
+/* Efeitos: voltar ao topo no tema claro do painel */
+.voltar-topo { --vt-fundo: var(--surface, #151517); --vt-cor: var(--gold, #ffc21a); }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }

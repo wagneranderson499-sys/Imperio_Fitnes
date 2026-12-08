@@ -1737,6 +1737,21 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap"
     rel="stylesheet">
+  <style id="efeitos-portal">
+    /* Efeitos leves: resposta ao toque, cartões que sobem de leve e voltar ao topo acima do menu do celular */
+    .btn, .pay-opt, .wk-row, .wk-poster, .round, .mobile-bottom button { transition: transform .12s ease, background .2s, box-shadow .2s, filter .2s; }
+    .btn:active, .pay-opt:active, .wk-row:active, .wk-poster:active, .round:active { transform: scale(.97); }
+    .mobile-bottom button:active { transform: scale(.92); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { filter: brightness(1.06); }
+      .wk-row:hover, .pay-opt:hover { transform: translateY(-2px); }
+    }
+    @media (max-width: 760px) { .voltar-topo { --vt-baixo: calc(80px + env(safe-area-inset-bottom)); } }
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .pay-opt, .wk-row, .wk-poster, .round, .mobile-bottom button { transition: none; }
+      .btn:active, .pay-opt:active, .wk-row:active, .wk-poster:active, .round:active, .mobile-bottom button:active { transform: none; }
+    }
+  </style>
 </head>
 
 <body class="booting">
@@ -2034,6 +2049,7 @@
 import {api,list,identity,logout} from './src/shared/api.js';
 import {ytId,playSegment} from './src/shared/youtube.js';
 import {ask} from './src/shared/ask.js';
+import {voltarAoTopo,surgir} from './src/shared/efeitos.js';
     const sections = [['inicio', '<i data-lucide="house"></i>', 'Início'], ['treinos', '<i data-lucide="dumbbell"></i>', 'Meus treinos'], ['evolucao', '<i data-lucide="trending-up"></i>', 'Minha evolução'], ['plano', '<i data-lucide="wallet"></i>', 'Meu plano'], ['notificacoes', '<i data-lucide="bell"></i>', 'Notificações'], ['perfil', '<i data-lucide="user-round"></i>', 'Meu perfil'], ['suporte', '<i data-lucide="headset"></i>', 'Ajuda e suporte']];
 
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2052,7 +2068,10 @@ const OPEN_WHEN_BLOCKED=['inicio','plano','perfil','suporte','notificacoes'];
 const lockMark=id=>isBlocked()&&!OPEN_WHEN_BLOCKED.includes(id)?'<svg class="nav-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="bloqueado"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':'';
 function renderNav(){$('nav').innerHTML=sections.map(([id,ico,name])=>'<button class="nav '+(current===id?'active':'')+'" onclick="navigate(\''+id+'\')"><span class="ico">'+ico+'</span>'+name+lockMark(id)+'</button>').join('');// No celular: Início, Meus treinos, Minha evolução, Meu plano e Notificações. Perfil e Ajuda ficam no menu.
 $('mobileBottom').innerHTML=[sections[0],sections[1],sections[2],sections[3],sections[4]].map(([id,ico,name])=>'<button'+(current===id?' class="active" aria-current="page"':'')+' onclick="navigate(\''+id+'\')">'+ico+esc(name)+'</button>').join('');icons()}
-function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));$('crumb').textContent=sections.find(x=>x[0]===id)?.[2]||'Início';renderNav();closeMenu();window.scrollTo(0,0);if(connected)render()}
+const telasVistas=new Set();
+function entradaDaTela(id){if(telasVistas.has(id))return;telasVistas.add(id);requestAnimationFrame(()=>surgir($(id).querySelectorAll(':scope .card, :scope .extra-card')))}
+voltarAoTopo({depois:500});
+function navigate(id){if(!$(id))return;current=id;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));$('crumb').textContent=sections.find(x=>x[0]===id)?.[2]||'Início';renderNav();closeMenu();window.scrollTo(0,0);if(connected)render();entradaDaTela(id)}
 const row=(a,b)=>'<div class="mini-row"><span>'+esc(a)+'</span><strong>'+esc(b)+'</strong></div>';
 const card=(title,body)=>'<div class="card" style="margin-bottom:12px"><h3>'+esc(title)+'</h3>'+body+'</div>';
 const contract=()=>contracts.find(c=>['ATIVO','AGUARDANDO','SUSPENSO'].includes(c.status));

@@ -75,6 +75,19 @@
             transform: translateY(-1px)
         }
 
+        /* Efeitos: entrada suave do cartão, troca suave entre Criar conta e Entrar, resposta ao apertar */
+        main > div { animation: entrar .5s ease-out both; }
+        [role="tabpanel"]:not([hidden]) { animation: trocar .25s ease-out; }
+        @keyframes entrar { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        @keyframes trocar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .gold-button:active { transform: scale(.98); }
+        .tab { transition: color .2s, border-color .2s, background .2s; }
+        .tab[aria-selected="false"]:hover { color: #e4e4e7; background: #ffffff08; }
+        @media (prefers-reduced-motion: reduce) {
+            main > div, [role="tabpanel"]:not([hidden]) { animation: none; }
+            .gold-button:hover, .gold-button:active { transform: none; }
+        }
+
         .im-modal { border: 0; padding: 0; background: transparent; max-width: calc(100% - 32px); }
         .im-modal::backdrop { background: #000c; backdrop-filter: blur(3px); }
         .im-modal[open] .im-card { animation: im-pop .22s ease-out; }
@@ -114,7 +127,7 @@
                 class="pattern hidden lg:flex flex-col justify-between p-12 xl:p-16 border-r border-zinc-800 min-h-[690px]">
                 <div><span
                         class="inline-flex items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs tracking-[.2em] text-amber-300 font-bold">PORTAL
-                        DO CLIENTE</span>
+                        DO ALUNO</span>
                     <h1 class="mt-10 text-6xl xl:text-7xl font-black uppercase leading-[.96]">Seu próximo<br>nível
                         começa<br><span class="text-amber-400">aqui.</span></h1>
                     <p class="mt-7 text-zinc-400 max-w-sm leading-7">Faça parte da Império Fitness. Crie sua conta,
