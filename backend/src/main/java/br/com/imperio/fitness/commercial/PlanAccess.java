@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PlanAccess {
   /** Dias depois do vencimento para pagar antes de o acesso ser bloqueado. */
-  public static final int PRAZO_DIAS = 5;
+  public static final int PRAZO_DIAS = BillingReminders.PRAZO_DIAS;
 
   private final SqlRepository sql;
   private final BusinessClock clock;

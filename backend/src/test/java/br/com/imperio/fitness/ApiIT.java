@@ -36,7 +36,7 @@ import org.testcontainers.junit.jupiter.*;
       "app.require-activation=false", "server.servlet.session.cookie.secure=false",
           "app.auth-rate-limit=10000",
       "springdoc.api-docs.enabled=true", "springdoc.swagger-ui.enabled=true",
-          "app.absence-enabled=true",
+          "app.absence-enabled=true", "app.billing-reminders=false",
       "logging.level.br.com.imperio.fitness.config.RequestLoggingFilter=WARN"
     })
 @Testcontainers

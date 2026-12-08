@@ -1948,14 +1948,12 @@
                 <h2>Preferências de notificações</h2>
               </div><span class="tag gray">Meu perfil</span>
             </div>
-            <p class="muted">Ative ou desative todas as notificações da academia com um único controle.</p>
-            <form action="/portal/notificacoes" method="post"
-              style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><input
-                type="hidden" name="_csrf" th:value="${_csrf.token}"><label
-                style="display:flex;align-items:center;gap:13px"><input type="checkbox" class="switch" name="ativas"
-                  value="true" th:checked="${aluno.notificacoesAtivas != false}"
-                  aria-label="Ativar ou desativar notificações"><strong>Receber notificações</strong></label><button
-                type="submit" class="btn">Salvar preferência</button></form>
+            <p class="muted">Avisos da academia que aparecem no sino: avisos gerais, treino e promoções. Os avisos de mensalidade continuam chegando, porque fazem parte do seu plano.</p>
+            <form id="prefForm"
+              style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><label
+                style="display:flex;align-items:center;gap:13px"><input type="checkbox" class="switch" id="prefNotificacoes"
+                  checked aria-label="Receber avisos da academia"><strong>Receber notificações</strong></label><button
+                type="submit" class="btn" id="prefSalvar">Salvar preferência</button></form>
           </div>
         </section>
         <section class="section" id="suporte">
@@ -2348,8 +2346,11 @@ window.demoExpire=()=>{demoActive=false;demoPaid=false;renderDemoPlan();toast('M
 window.demoChoose=async p=>{if(await ask('Selecionar plano '+p+'?')){demoPlan=p;demoActive=false;demoPaid=false;renderDemoPlan();toast('Plano selecionado. Simule o pagamento para liberar o acesso.')}};
 const baseNavigate=navigate;window.navigate=id=>{if(!connected&&!demoActive&&!['plano','perfil','suporte'].includes(id)){baseNavigate('plano');toast('Plano inativo. Regularize sua mensalidade para acessar esta área.');return;}if(isBlocked()&&!OPEN_WHEN_BLOCKED.includes(id)){if(current!=='plano')baseNavigate('plano');toast('Seu acesso está bloqueado até o pagamento da mensalidade.');return;}if(id==='plano'&&current!=='plano')planView='main';baseNavigate(id)};
 const baseFill=fillDemo;fillDemo=()=>{baseFill();const official=$('treinos').querySelector('.card');if(official)official.innerHTML='<h2>Treinos atribuídos pela academia</h2><span class="tag gold">Ficha ABC · demonstração</span>'+[['A · Peito e tríceps',0,1,3],['B · Costas e bíceps',4,5,6],['C · Pernas e ombros',8,9,11]].map(([n,...ids])=>card(n,ids.map(i=>row(variations[i][0],variations[i][3])).join(''))).join('');renderDemoPlan();richLibrary()};
-const preferenceForm=document.querySelector('form[action="/portal/notificacoes"]');
-preferenceForm?.addEventListener('submit',e=>{e.preventDefault();toast('Preferências: gravação ainda pendente de integração.')});
+// Um botão só liga ou desliga os avisos da academia no portal. A mensalidade não entra: chega sempre.
+const PREF_CATS=['GERAL','TREINO','PROMOCOES'];
+async function loadPrefs(){try{const l=await api('/me/preferencias');$('prefNotificacoes').checked=!(Array.isArray(l)?l:[]).some(p=>p.canal==='PORTAL'&&PREF_CATS.includes(p.categoria)&&p.habilitada===false)}catch{}}
+$('prefForm')?.addEventListener('submit',e=>{e.preventDefault();if(!connected){toast('No modo apresentação a preferência não é salva.');return;}const on=$('prefNotificacoes').checked,b=$('prefSalvar');b.disabled=true;
+ put('/me/preferencias',{preferencias:PREF_CATS.map(c=>({categoria:c,canal:'PORTAL',habilitada:on}))},'PUT').then(()=>toast(on?'Preferência salva. Você vai receber os avisos da academia.':'Preferência salva. Os avisos da academia não vão mais aparecer para você.')).catch(err=>toast(err.message||'Não foi possível salvar agora.')).finally(()=>b.disabled=false)});
 
 // Abertura do portal. Sem ?demo=1 nunca mostra dados fictícios: sem login vai para o login;
 // com o servidor acordando (plano gratuito do Render), tenta de novo aqui mesmo a cada 5 segundos.
@@ -2361,7 +2362,7 @@ async function boot(attempt=0){
  try{
   if(demoMode)throw Error('Demonstração');
   const u=await identity();if(u.papel!=='ALUNO')throw Error('Use uma conta de aluno.');
-  connected=true;await refresh();booted=true;document.body.classList.remove('booting');
+  connected=true;await refresh();loadPrefs();booted=true;document.body.classList.remove('booting');
   if(!planInfo?.contrato&&!contract()||isBlocked())navigate('plano');
   handlePaymentReturn();
   api('/public/home').then(h=>{const v=h.conteudo?.contato?.waLink;if(/^https:\/\/wa\.me\/[0-9]+$/.test(v||''))contact=v}).catch(()=>{});

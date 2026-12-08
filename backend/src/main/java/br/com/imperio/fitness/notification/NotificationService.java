@@ -147,14 +147,20 @@ public class NotificationService {
         """,
             limit);
     for (var e : rows) {
+      // A escolha do aluno vale; sem escolha, vale o padrão (avisos do portal chegam).
+      Boolean choice =
+          sql.optional(
+                  "SELECT habilitada FROM preferencia_notificacao WHERE aluno_id=? AND categoria=? AND canal=?",
+                  e.get("alunoId"),
+                  e.get("categoria"),
+                  e.get("canal"))
+              .map(p -> (Boolean) p.get("habilitada"))
+              .orElse(null);
       boolean allowed =
           Boolean.TRUE.equals(e.get("ativo"))
-              && sql.count(
-                      "SELECT count(*) FROM preferencia_notificacao WHERE aluno_id=? AND categoria=? AND canal=? AND habilitada",
-                      e.get("alunoId"),
-                      e.get("categoria"),
-                      e.get("canal"))
-                  > 0;
+              && (choice != null
+                  ? choice
+                  : DefaultPreferences.enabled((String) e.get("categoria"), (String) e.get("canal")));
       var result =
           allowed
               ? delivery.send(
@@ -192,6 +198,13 @@ public class NotificationService {
         null,
         Map.of("quantidade", rows.size()));
     return Map.of("id", job, "processadas", rows.size());
+  }
+
+  /** Conta de admin usada como autora dos avisos que o próprio sistema manda. */
+  public Optional<Actor> systemActor() {
+    return sql.optional(
+            "SELECT id FROM usuario WHERE papel='ADMIN' AND ativo ORDER BY criado_em,id LIMIT 1")
+        .map(u -> new Actor((UUID) u.get("id"), "ADMIN", 0, 0));
   }
 
   public SqlRepository.Page mine(UUID student, int page, int size) {

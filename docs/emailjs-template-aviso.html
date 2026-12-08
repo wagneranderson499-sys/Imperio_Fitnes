@@ -1,0 +1,37 @@
+<!--
+  Template do EmailJS para os AVISOS da Império Fitness (lembretes de mensalidade).
+  É um segundo template, separado do de segurança, porque não tem o texto sobre validade do link.
+  No EmailJS: Email Templates > Create New Template > aba "Content" > "Edit Content" > modo código (<>),
+  cole TODO este arquivo. Depois copie o Template ID e coloque no Render, na variável
+  EMAILJS_NOTICE_TEMPLATE_ID do serviço do backend. Na aba de configurações do template:
+    Subject:   {{subject}}
+    To Email:  {{to_email}}
+    From Name: Império Fitness
+  Variáveis enviadas pelo sistema: to_email, subject, title, message, action_label, action_url.
+-->
+<div style="margin:0;padding:24px 12px;background:#08090b;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#151517;border-radius:16px;border-top:4px solid #ffc21a;">
+    <tr>
+      <td style="padding:28px 28px 8px;">
+        <div style="font-size:22px;font-weight:800;letter-spacing:1px;color:#f7f5ef;">IMPÉRIO <span style="color:#ffc21a;">FITNESS</span></div>
+        <div style="font-size:11px;letter-spacing:2px;color:#a5a5aa;margin-top:4px;">ACADEMIA · SÃO CAETANO DE ODIVELAS</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:20px 28px 8px;">
+        <h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;color:#f7f5ef;">{{title}}</h1>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#d5d5d9;">{{message}}</p>
+        <a href="{{action_url}}" style="display:inline-block;background:#ffc21a;color:#14120a;font-weight:800;font-size:15px;text-decoration:none;padding:14px 24px;border-radius:10px;">{{action_label}} →</a>
+        <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#a5a5aa;">Se você já pagou, pode ignorar este e-mail. Dúvidas, fale com a recepção pelo WhatsApp.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 28px 28px;">
+        <div style="border-top:1px solid #333337;padding-top:16px;font-size:12px;line-height:1.6;color:#85858c;">
+          Seu corpo, seu império, suas regras.<br>
+          Tv. Quintino Bocaiúva, 12 · WhatsApp (91) 98585-5804 · @imperiofitnesssco
+        </div>
+      </td>
+    </tr>
+  </table>
+</div>

@@ -73,12 +73,16 @@ app:
     template-id: ${EMAILJS_TEMPLATE_ID:}
     public-key: ${EMAILJS_PUBLIC_KEY:}
     private-key: ${EMAILJS_PRIVATE_KEY:}
+    # Modelo dos avisos (lembrete de mensalidade). Vazio = avisos só no portal.
+    notice-template-id: ${EMAILJS_NOTICE_TEMPLATE_ID:}
   # Mercado Pago (PIX e cartão). Sem access token, o portal mostra só o pagamento na recepção.
   mercadopago:
     access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
     webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET:}
     notification-url: ${MERCADOPAGO_NOTIFICATION_URL:https://imperio-fitness-backend.onrender.com/api/public/mercadopago/webhook}
   absence-enabled: ${ABSENCE_ENABLED:false}
+  # Lembretes automáticos de mensalidade (portal e e-mail)
+  billing-reminders: ${LEMBRETES_MENSALIDADE:true}
   absence-thresholds: ${ABSENCE_THRESHOLDS:3,7,14}
   demo-gate: false
 logging:
