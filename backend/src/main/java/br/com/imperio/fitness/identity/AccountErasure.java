@@ -50,6 +50,7 @@ public final class AccountErasure {
           "DELETE FROM entrega_notificacao WHERE aluno_id=" + ALUNO,
           "DELETE FROM preferencia_notificacao WHERE aluno_id=" + ALUNO,
           "DELETE FROM token_seguranca WHERE usuario_id=?",
+          "DELETE FROM token_app WHERE usuario_id=?",
           "DELETE FROM envio_seguranca WHERE usuario_id=?",
           "DELETE FROM spring_session WHERE principal_name=CAST(? AS text)",
           "UPDATE aluno SET celular='0000000000',data_nascimento=DATE '1900-01-01',objetivo=NULL,meta_mensal=0,revisao=revisao+1 WHERE usuario_id=?",

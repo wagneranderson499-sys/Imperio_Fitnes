@@ -36,6 +36,7 @@ public class SecurityConfig {
       SecurityContextRepository contexts,
       CsrfTokenRepository csrfTokens,
       SecurityEvents events,
+      br.com.imperio.fitness.identity.AppTokens appTokens,
       @Value("${app.origin}") String origin,
       @Value("${springdoc.api-docs.enabled}") boolean docs)
       throws Exception {
@@ -53,7 +54,10 @@ public class SecurityConfig {
                 c.csrfTokenRepository(csrfTokens)
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                     // Aviso do Mercado Pago: chamada de servidor para servidor, sem sessão.
-                    .ignoringRequestMatchers("/api/public/mercadopago/webhook"))
+                    .ignoringRequestMatchers("/api/public/mercadopago/webhook")
+                    // App com "Authorization: Bearer": o navegador nunca manda esse cabeçalho
+                    // sozinho, então não existe ataque CSRF nesse caminho.
+                    .ignoringRequestMatchers(AppTokenFilter::hasToken))
         .securityContext(c -> c.securityContextRepository(contexts))
         .requestCache(c -> c.disable())
         .formLogin(c -> c.disable())
@@ -84,6 +88,7 @@ public class SecurityConfig {
               a.requestMatchers(
                       "/api/auth/csrf",
                       "/api/auth/login",
+                      "/api/auth/app/login",
                       "/api/auth/admin/login",
                       "/api/auth/register",
                       "/api/auth/forgot-password",
@@ -103,11 +108,14 @@ public class SecurityConfig {
                       "/api/auth/me",
                       "/api/auth/logout",
                       "/api/auth/password",
+                      "/api/auth/delete-account",
+                      "/api/auth/app/logout",
                       "/api/auth/email-change")
                   .authenticated();
               a.anyRequest().denyAll();
             })
-        .addFilterAfter(new ActiveAccountFilter(users), SecurityContextHolderFilter.class);
+        .addFilterAfter(new AppTokenFilter(appTokens::resolve), SecurityContextHolderFilter.class)
+        .addFilterAfter(new ActiveAccountFilter(users), AppTokenFilter.class);
     return http.build();
   }
 

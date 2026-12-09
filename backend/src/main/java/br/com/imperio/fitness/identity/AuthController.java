@@ -24,6 +24,7 @@ public class AuthController {
   private final CsrfTokenRepository tokens;
   private final SecurityEvents events;
   private final AccountDeletionService deletion;
+  private final AppTokens appTokens;
 
   public AuthController(
       AuthService service,
@@ -32,7 +33,8 @@ public class AuthController {
       SecurityContextRepository contexts,
       CsrfTokenRepository tokens,
       SecurityEvents events,
-      AccountDeletionService deletion) {
+      AccountDeletionService deletion,
+      AppTokens appTokens) {
     this.service = service;
     this.users = users;
     this.limiter = limiter;
@@ -40,6 +42,7 @@ public class AuthController {
     this.tokens = tokens;
     this.events = events;
     this.deletion = deletion;
+    this.appTokens = appTokens;
   }
 
   @GetMapping("/csrf")
@@ -108,6 +111,38 @@ public class AuthController {
             actor.id().toString());
     tokens.saveToken(null, request, response);
     return new AuthDtos.Session(actor.id(), user.getName(), actor.role());
+  }
+
+  /**
+   * Login do aplicativo. Só aluno: devolve um token para o app guardar no cofre do celular e mandar
+   * em "Authorization: Bearer". Não cria sessão nem cookie.
+   */
+  @PostMapping("/app/login")
+  public AuthDtos.AppSession appLogin(
+      @Valid @RequestBody AuthDtos.AppLogin body, HttpServletRequest request) {
+    limit(request, "login", body.email());
+    UserEntity user;
+    try {
+      user = service.authenticate(new AuthDtos.Login(body.email(), body.senha()), false);
+    } catch (ApiException e) {
+      if (e.status() == 401) events.record("LOGIN_FALHOU", "app", ClientIp.of(request), body.email());
+      throw e;
+    }
+    if (!"ALUNO".equals(user.getRole()))
+      throw new ApiException(403, "O app é só para alunos. A equipe usa o painel no site.");
+    String token = appTokens.issue(user, body.dispositivo());
+    return new AuthDtos.AppSession(
+        token, user.getId(), user.getName(), user.getRole(), AppTokens.DAYS);
+  }
+
+  /** Sair do app: o token deste aparelho deixa de valer. */
+  @PostMapping("/app/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void appLogout(HttpServletRequest request) {
+    String header = request.getHeader("Authorization");
+    if (header != null && header.startsWith(AppTokenFilter.PREFIX))
+      appTokens.revoke(header.substring(AppTokenFilter.PREFIX.length()).trim());
+    SecurityContextHolder.clearContext();
   }
 
   @PostMapping("/register")

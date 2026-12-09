@@ -51,4 +51,12 @@ public final class AuthDtos {
       @NotBlank String confirmacaoSenha) {}
 
   public record Session(UUID id, String nome, String papel) {}
+
+  /** Login do aplicativo: o mesmo e-mail e senha, mais o nome do aparelho (só para referência). */
+  public record AppLogin(
+      @NotBlank @Email @Size(max = 254) String email,
+      @NotBlank @Size(max = 64) String senha,
+      @Size(max = 80) String dispositivo) {}
+
+  public record AppSession(String token, UUID id, String nome, String papel, int validadeDias) {}
 }
