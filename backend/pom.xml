@@ -30,7 +30,18 @@
     <dependency><groupId>org.testcontainers</groupId><artifactId>postgresql</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins>
+  <build>
+    <!-- O VS Code (extensão Java) roda o Spotless a cada salvamento e quebra quando usa um JDK mais novo que o do projeto.
+         Isto só vale dentro da IDE: o "mvn verify" continua checando a formatação. -->
+    <pluginManagement><plugins>
+      <plugin><groupId>org.eclipse.m2e</groupId><artifactId>lifecycle-mapping</artifactId><version>1.0.0</version>
+        <configuration><lifecycleMappingMetadata><pluginExecutions><pluginExecution>
+          <pluginExecutionFilter><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId><versionRange>[0,)</versionRange><goals><goal>check</goal></goals></pluginExecutionFilter>
+          <action><ignore/></action>
+        </pluginExecution></pluginExecutions></lifecycleMappingMetadata></configuration>
+      </plugin>
+    </plugins></pluginManagement>
+    <plugins>
     <plugin><groupId>org.flywaydb</groupId><artifactId>flyway-maven-plugin</artifactId><version>${flyway.version}</version>
       <configuration>
         <url>${env.DB_URL}</url><user>${env.DB_USER}</user><password>${env.DB_PASSWORD}</password>
