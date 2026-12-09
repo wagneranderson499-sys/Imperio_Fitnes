@@ -239,7 +239,7 @@ function renderContact() {
       <div class="contact-card">
         <label>${CONTACT_ICONS.instagram}<span>INSTAGRAM</span></label>
         <strong>${safe(contact.instagram || 'Não informado')}</strong>
-        <button class="btn btn-ghost" type="button" data-open-url="${safe(safeUrl(instagramUrl))}">${CONTACT_ICONS.instagram}<span>Abrir Instagram</span></button>
+        <button class="btn btn-gold" type="button" data-open-url="${safe(safeUrl(instagramUrl))}">${CONTACT_ICONS.instagram}<span>Abrir Instagram</span></button>
       </div>
       <div class="contact-card">
         <label>${CONTACT_ICONS.location}<span>ENDEREÇO</span></label>
