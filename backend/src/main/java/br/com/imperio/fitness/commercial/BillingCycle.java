@@ -26,4 +26,17 @@ public final class BillingCycle {
     LocalDate base = start.plusMonths(months);
     return base.withDayOfMonth(Math.min(billingDay, base.lengthOfMonth()));
   }
+
+  /** Dias depois de um pagamento em que o aluno ainda pode trocar de plano (mudou de ideia). */
+  public static final int SWAP_DAYS = 7;
+
+  /**
+   * O aluno pode trocar de plano pelo portal quando o mês de treino acabou (vence hoje ou já
+   * venceu) ou nos {@link #SWAP_DAYS} dias depois do último pagamento. Diferença de preço do mês já
+   * pago fica com a recepção.
+   */
+  public static boolean swapAllowed(LocalDate due, LocalDate today, LocalDate lastPaidOn) {
+    return !due.isAfter(today)
+        || (lastPaidOn != null && !today.isAfter(lastPaidOn.plusDays(SWAP_DAYS)));
+  }
 }

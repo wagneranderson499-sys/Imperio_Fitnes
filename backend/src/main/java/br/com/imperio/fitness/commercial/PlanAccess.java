@@ -85,14 +85,22 @@ public class PlanAccess {
                   """,
                   contractId)
               .orElse(null);
-      // Troca de plano só quando o plano atual acabou: a mensalidade em aberto já venceu (ou vence
-      // hoje) e ainda não foi paga. Assim o aluno já paga a próxima mensalidade no plano novo.
+      // Troca de plano pelo aluno: quando o mês de treino acabou ou nos primeiros dias depois de
+      // pagar (mudou de ideia). A próxima mensalidade já sai no plano novo (veja BillingCycle).
       if (open != null && !"SUSPENSO".equals(c.get("status"))) {
         LocalDate due = (LocalDate) open.get("vencimento");
         boolean partlyPaid =
             ((BigDecimal) open.get("saldo")).compareTo((BigDecimal) open.get("valor")) < 0;
-        swapOpen = !due.isAfter(today) && !partlyPaid && request == null;
-        if (due.isAfter(today)) swapFrom = due;
+        Object paidAt =
+            sql.one(
+                    "SELECT max((p.pago_em AT TIME ZONE ?)::date) AS d FROM pagamento p JOIN cobranca b ON b.id=p.cobranca_id WHERE b.contrato_id=? AND p.status='CONFIRMADO'",
+                    clock.zone().getId(),
+                    contractId)
+                .get("d");
+        LocalDate lastPaid = paidAt instanceof LocalDate d ? d : paidAt instanceof java.sql.Date d ? d.toLocalDate() : null;
+        swapOpen =
+            BillingCycle.swapAllowed(due, today, lastPaid) && !partlyPaid && request == null;
+        if (!swapOpen && due.isAfter(today)) swapFrom = due;
       }
     }
     result.put("trocaLiberada", swapOpen);

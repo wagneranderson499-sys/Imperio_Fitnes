@@ -185,6 +185,12 @@ public class CommercialController {
     return service.payments(students.student(a), page, size, inicio, fim, status);
   }
 
+  @PostMapping("/api/admin/pagamentos/{id}/estorno")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void reverse(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+    service.reversePayment(actor, id);
+  }
+
   @GetMapping("/api/admin/pagamentos")
   public SqlRepository.Page payments(
       @RequestParam(required = false) UUID alunoId,

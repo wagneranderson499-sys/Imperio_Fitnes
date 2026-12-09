@@ -46,9 +46,11 @@ public class CommercialService {
       Object from = status.get("trocaLiberadaEm");
       throw ApiException.conflict(
           from instanceof LocalDate d
-              ? "A troca de plano fica liberada quando o seu plano atual acabar, em "
+              ? "A troca de plano fica liberada nos "
+                  + BillingCycle.SWAP_DAYS
+                  + " dias depois de pagar ou quando o seu mês de treino acabar, em "
                   + d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                  + "."
+                  + ". Antes disso, fale com a recepção."
               : "Agora não dá para trocar de plano. Fale com a recepção.");
     }
     require(!planId.equals(current.get("planoId")), "Você já está nesse plano.");
@@ -164,7 +166,7 @@ public class CommercialService {
               || ((BigDecimal) open.get().get("saldo"))
                       .compareTo((BigDecimal) open.get().get("valor"))
                   == 0,
-          "A mensalidade em aberto já tem pagamento registrado. Registre o restante antes de trocar o plano.");
+          "A próxima mensalidade tem um pagamento parcial registrado. Registre o restante ou estorne esse pagamento em Pagamentos e mensalidades antes de trocar o plano.");
       LocalDate due =
           input.vencimento() != null
               ? input.vencimento()
@@ -669,6 +671,43 @@ public class CommercialService {
    * que a recepção registra, uma única vez por pagamento. Se a mensalidade não estiver mais em
    * aberto (por exemplo, já paga na recepção), só deixa o aviso no log para a academia conferir.
    */
+  /**
+   * Estorno de um pagamento registrado na recepção por engano: o pagamento fica no histórico como
+   * ESTORNADO e deixa de contar. Se ele tinha quitado a mensalidade, ela volta a ficar para pagar e a
+   * próxima, gerada por esse pagamento e ainda sem pagamento, é cancelada. Pagamento online se
+   * devolve pelo Mercado Pago.
+   */
+  @Transactional
+  public void reversePayment(Actor actor, UUID paymentId) {
+    var payment = sql.one("SELECT * FROM pagamento WHERE id=? FOR UPDATE", paymentId);
+    if (!"CONFIRMADO".equals(payment.get("status")))
+      throw ApiException.conflict("Esse pagamento já foi estornado.");
+    if ("MERCADO_PAGO".equals(payment.get("origem")))
+      throw ApiException.conflict(
+          "Pagamento feito pelo portal: devolva pelo Mercado Pago. Aqui só dá para estornar o que foi registrado na recepção.");
+    UUID chargeId = (UUID) payment.get("cobrancaId");
+    var bill = sql.one("SELECT * FROM cobranca WHERE id=? FOR UPDATE", chargeId);
+    sql.update("UPDATE pagamento SET status='ESTORNADO' WHERE id=?", paymentId);
+    if ("PAGA".equals(bill.get("status"))) {
+      sql.update("UPDATE cobranca SET status='ABERTA' WHERE id=?", chargeId);
+      sql.update(
+          """
+          UPDATE cobranca b SET status='CANCELADA' WHERE b.contrato_id=? AND b.status='ABERTA' AND b.id<>?
+          AND b.vencimento>? AND NOT EXISTS(SELECT 1 FROM pagamento x WHERE x.cobranca_id=b.id AND x.status='CONFIRMADO')
+          """,
+          bill.get("contratoId"),
+          chargeId,
+          bill.get("vencimento"));
+    }
+    audit.record(
+        actor.id(),
+        "pagamento",
+        paymentId,
+        "ESTORNAR",
+        Map.of("status", "CONFIRMADO"),
+        Map.of("status", "ESTORNADO", "valor", payment.get("valor")));
+  }
+
   @Transactional
   public void registerOnline(UUID chargeId, BigDecimal amount, String forma, String reference) {
     sql.list("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", "pagamento:" + reference);
