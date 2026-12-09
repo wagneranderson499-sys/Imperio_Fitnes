@@ -293,6 +293,7 @@ async function loadConfig(attempt=0){
  catch(e){config=undefined;if(attempt<24)setTimeout(()=>loadConfig(attempt+1),5000);else msg('Não foi possível conectar ao servidor agora. Recarregue a página em instantes.');}
 }
 loadConfig();
+if(new URLSearchParams(location.search).get('senha')==='alterada'){window.switchMode('login');history.replaceState(null,'',location.pathname);showModal({icon:'ok',title:'Senha alterada!',text:'Agora entre com o seu e-mail e a senha nova.',button:'Entrar agora',onClose:()=>el('login-email').focus()});}
 if(new URLSearchParams(location.search).get('confirmado')==='1'){window.switchMode('login');history.replaceState(null,'',location.pathname);showModal({icon:'ok',title:'E-mail confirmado!',text:'Sua conta está ativa. Agora é só entrar com o seu e-mail e a senha que você criou no cadastro.',button:'Entrar agora',onClose:()=>el('login-email').focus()});}
 </script>
 </body>
