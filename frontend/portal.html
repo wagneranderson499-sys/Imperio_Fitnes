@@ -1737,7 +1737,13 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap"
     rel="stylesheet">
-  <style id="efeitos-portal">
+  <style id="campo-senha">
+.pass-wrap{position:relative}
+.pass-wrap input{width:100%;padding-right:84px}
+.pass-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--gold2);font-weight:800;font-size:.8rem;padding:8px 10px;cursor:pointer;border-radius:8px;min-height:36px}
+.pass-toggle:focus-visible{outline:2px solid var(--gold2);outline-offset:1px}
+</style>
+<style id="efeitos-portal">
     /* Efeitos leves: resposta ao toque, cartões que sobem de leve e voltar ao topo acima do menu do celular */
     .btn, .pay-opt, .wk-row, .wk-poster, .round, .mobile-bottom button { transition: transform .12s ease, background .2s, box-shadow .2s, filter .2s; }
     .btn:active, .pay-opt:active, .wk-row:active, .wk-poster:active, .round:active { transform: scale(.97); }
@@ -2334,8 +2340,12 @@ function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener
 async function resetDemo(){if(new URLSearchParams(location.search).get('demo')==='1'){location.href='/login.html';return;}try{await logout()}finally{location.href='/login.html'}}
 // Troca de senha pelo Perfil. O servidor encerra todas as sessões depois da troca, então o aluno
 // entra de novo com a senha nova.
+// Campo de senha com o botão Mostrar/Ocultar (o clique é tratado em togglePassField).
+const passField=(id,label,ac)=>'<div class="field"><label for="'+id+'">'+label+'</label><div class="pass-wrap"><input id="'+id+'" type="password" autocomplete="'+ac+'" maxlength="64" required><button type="button" class="pass-toggle" aria-label="Mostrar senha" aria-pressed="false" onclick="togglePassField(this)">Mostrar</button></div></div>';
+function togglePassField(btn){const input=btn.previousElementSibling,show=input.type==='password';input.type=show?'text':'password';btn.textContent=show?'Ocultar':'Mostrar';btn.setAttribute('aria-pressed',String(show));btn.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');input.focus()}
+Object.assign(window,{togglePassField});
 function openChangePassword(){
- const campo=(id,label,ac)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="password" autocomplete="'+ac+'" maxlength="64" required></div>';
+ const campo=passField;
  openModal('Alterar senha','Depois de trocar, você entra de novo com a senha nova.',
   '<form id="senhaForm" novalidate style="display:grid;gap:12px">'+campo('senhaAtual','Senha atual','current-password')+campo('senhaNova','Senha nova','new-password')+campo('senhaConfirma','Repita a senha nova','new-password')+
   '<p class="small-note">De 6 a 64 caracteres. Evite senhas fáceis, como 123456 ou o seu nome.</p>'+
@@ -2364,8 +2374,7 @@ Object.assign(window,{openChangePassword});
 // Exclusão da conta pelo próprio aluno: confirma com a senha; a sessão termina no servidor.
 function openDeleteAccount(){
  openModal('Excluir minha conta','Isso apaga os seus dados e cancela o seu plano. Não dá para desfazer.',
-  '<form id="delForm" novalidate><div class="field"><label for="delSenha">Digite a sua senha para confirmar</label>'+
-  '<input id="delSenha" type="password" autocomplete="current-password" maxlength="64" required></div>'+
+  '<form id="delForm" novalidate>'+passField('delSenha','Digite a sua senha para confirmar','current-password')+
   '<p class="small-note" id="delErro" role="alert" style="color:#f87171;min-height:1.2em"></p>'+
   '<div class="actions"><button type="button" class="btn outline" onclick="closeModal()">Cancelar</button>'+
   '<button type="submit" class="btn danger-solid" id="delConfirmar">Excluir minha conta</button></div></form>');

@@ -348,8 +348,9 @@ async function loadPublishedHome() {
       data={...clone(DEFAULT),plans:[]};
       for(let page=0;page<10000;page++){const p=await get('/public/planos?size=100&page='+page);data.plans.push(...p.items.map(x=>({id:x.id,name:x.nome,description:x.descricao,price:price(x.precoAtual),period:period(x.periodicidade),benefits:benefits(x.beneficiosJson),active:true})));if(!p.items.length||data.plans.length>=p.total)break;}
     }
-    document.querySelector('.notice-plans').textContent='Confira as condições antes de contratar.';
-  }catch(e){data.plans=[];document.querySelector('.notice-plans').textContent='Não foi possível consultar os planos agora.';}
+    // Planos carregados: o aviso debaixo deles some (só aparece enquanto carrega ou se der erro).
+    const notice=document.querySelector('.notice-plans');notice.textContent='';notice.style.display='none';
+  }catch(e){data.plans=[];const notice=document.querySelector('.notice-plans');notice.style.display='';notice.textContent='Não foi possível consultar os planos agora.';}
   try { initHome(); } finally { homeLoading=false; if(homeReloadPending){homeReloadPending=false;loadPublishedHome();} }
 }
 window.addEventListener('storage',e=>{if(e.key==='imperio-home-publicada')loadPublishedHome()});
