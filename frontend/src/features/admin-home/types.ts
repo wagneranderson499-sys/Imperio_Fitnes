@@ -101,14 +101,12 @@ export function validate(content: Content): string | null {
       features.some(item => !valid(item.titulo, 160, true) || !valid(item.descricao, 500, true))) {
     return 'Apresentação: informe o título e os textos de cada diferencial. O limite é de 30 diferenciais.';
   }
-  const phone = field(contact.whatsapp).trim().replace(/[\s().-]/g, '');
-  if (phone && !/^\+?\d{10,15}$/.test(phone)) {
-    return 'Contato: informe um número de WhatsApp com 10 a 15 dígitos.';
+  if (!valid(contact.whatsapp, 80)) {
+    return 'Contato: o nome do WhatsApp pode ter até 80 caracteres.';
   }
   const whatsapp = field(contact.link_whatsapp);
-  if (whatsapp && (!/^https:\/\/wa\.me\/\d{10,15}$/.test(whatsapp) ||
-      (phone && whatsapp !== 'https://wa.me/' + phone.replace(/^\+/, '')))) {
-    return 'Contato: use um link HTTPS de wa.me com o número de telefone.';
+  if (whatsapp && !/^https:\/\/wa\.me\/\d{10,15}$/.test(whatsapp)) {
+    return 'Contato: use um link do WhatsApp no formato https://wa.me/5591999999999 (com DDI e DDD).';
   }
   if (contact.link_instagram && !/^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._/]{1,100}$/.test(field(contact.link_instagram))) {
     return 'Contato: informe um link HTTPS do Instagram.';

@@ -100,7 +100,8 @@ describe('Admin Home com Spring Boot', () => {
   it('valida âncoras, texto e diferenças de snapshots', () => {
     expect(validate(initialContent)).toBeNull();
     expect(validate({ ...initialContent, banner: { ...initialContent.banner, destino: 'https://example.test' } })).toMatch(/Banner/);
-    expect(validate({ ...initialContent, contato: { whatsapp: 'abc' } })).toMatch(/Contato/);
+    expect(validate({ ...initialContent, contato: { whatsapp: 'Império Fitness', link_whatsapp: 'https://wa.me/abc' } })).toMatch(/Contato/);
+    expect(validate({ ...initialContent, contato: { whatsapp: 'Império Fitness', link_whatsapp: 'https://wa.me/5591985855804' } })).toBeNull();
     expect(sameSnapshot({ a: [1, 2], b: 3 }, { b: 3, a: [1, 2] })).toBe(true);
     expect(sameSnapshot({ a: [1, 2] }, { a: [2, 1] })).toBe(false);
   });

@@ -33,7 +33,7 @@ const DEFAULT = {
     { id: 6, caption: 'Ambiente de treino iluminado', visible: true, image: 'img/academia-iluminada.jpeg' }
   ],
   contact: {
-    whatsapp: '+55 91 8585-5804',
+    whatsapp: 'Império Fitness',
     waLink: 'https://wa.me/559185855804',
     instagram: '@imperiofitnesssco',
     igLink: 'https://www.instagram.com/imperiofitnesssco?jplx=MTg3MnVwZ2VvaDZmaA==',
@@ -212,6 +212,8 @@ function renderGallery() {
 }
 
 // Monta os contatos e só inclui mapas quando existe um endereço real.
+const WHATSAPP_MSG = 'Olá! Vi o site da Império Fitness e quero conhecer a academia. Pode me passar mais informações sobre os planos e horários?';
+
 function renderContact() {
   const contact = data.contact;
   const encodedAddress = encodeURIComponent(contact.address || '');
@@ -220,7 +222,9 @@ function renderContact() {
     ? `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`
     : '');
   const phone = (contact.whatsapp || '').replace(/\D/g, '');
-  const whatsappUrl = contact.waLink || (phone.length >= 10 ? `https://wa.me/${phone.length<=11?'55'+phone:phone}` : '');
+  const whatsappBase = contact.waLink || (phone.length >= 10 ? `https://wa.me/${phone.length<=11?'55'+phone:phone}` : '');
+  // Conversa já começa com uma mensagem pronta; a pessoa pode editar antes de enviar.
+  const whatsappUrl = whatsappBase ? whatsappBase + '?text=' + encodeURIComponent(WHATSAPP_MSG) : '';
   const instagramName = (contact.instagram || '').replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
   const instagramUrl = contact.igLink || (instagramName ? `https://www.instagram.com/${instagramName}/` : '');
 

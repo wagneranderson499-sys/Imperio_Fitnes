@@ -30,7 +30,8 @@ public final class HomeDtos {
       @NotNull @Size(max = 30) List<@Valid Feature> diferenciais) {}
 
   public record Contact(
-      @NotNull @Pattern(regexp = "|\\+?[0-9]{10,15}") String whatsapp,
+      // Nome mostrado no cartão do WhatsApp (ex.: "Império Fitness"); o número fica só no link.
+      @NotNull @Size(max = 80) String whatsapp,
       @NotNull @Pattern(regexp = "|https://wa\\.me/[0-9]{10,15}") String waLink,
       @NotNull @Size(max = 80) String instagram,
       @NotNull @Pattern(regexp = "|https://(www\\.)?instagram\\.com/[A-Za-z0-9._/]{1,100}")

@@ -86,7 +86,7 @@ export function Contact({ content, update }: EditorProps) {
     value={contact[key]} change={value => patchSection(update, 'contato', { [key]: value })} />;
   return <div className="ah-grid">
     <Card title="Informações de contato">
-      <div className="ah-grid">{input('whatsapp', 'WhatsApp com DDD', 'tel')}{input('link_whatsapp', 'Link da conversa no WhatsApp', 'url')}</div>
+      <div className="ah-grid">{input('whatsapp', 'Nome mostrado no WhatsApp')}{input('link_whatsapp', 'Link do WhatsApp (https://wa.me/ com DDI e DDD)', 'url')}</div>
       <div className="ah-grid">{input('instagram', 'Perfil do Instagram')}{input('link_instagram', 'Link do Instagram', 'url')}</div>
       {input('endereco', 'Endereço')}{input('outros', 'Outros meios de contato')}
     </Card>

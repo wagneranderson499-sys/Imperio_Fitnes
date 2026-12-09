@@ -53,7 +53,7 @@ export function toSpring(content: Content): ContentDto {
       diferenciais: records(a.diferenciais).map(f => ({
         titulo: field(f.titulo), descricao: field(f.descricao), ativo: f.ativo !== false,
       })) },
-    contato: { whatsapp: field(c.whatsapp).replace(/[^+\d]/g, ''), waLink: field(c.link_whatsapp),
+    contato: { whatsapp: field(c.whatsapp).trim(), waLink: field(c.link_whatsapp),
       instagram: field(c.instagram), igLink: field(c.link_instagram), endereco: field(c.endereco),
       horarios: field(c.horarios), outros: field(c.outros) },
     identidade: Object.fromEntries(Object.entries(palette).map(([key, [, value]]) => [key, field(content.config_visual?.[key]) || value])),
@@ -69,5 +69,5 @@ export const initialContent: Content = {
     {titulo:'Profissionais',descricao:'Equipe pronta para orientar o seu treino.',ativo:true},
     {titulo:'Ambiente',descricao:'Espaço organizado e confortável para treinar.',ativo:true}
   ] },
-  contato: { whatsapp:'+559185855804',link_whatsapp:'https://wa.me/559185855804',instagram:'@imperiofitnesssco',link_instagram:'https://www.instagram.com/imperiofitnesssco/',endereco:'Tv. Quintino Bocaiúva, 12 - São Caetano de Odivelas, PA, 68775-000',horarios:'Seg a sex · 06h às 22h\nSáb · 08h às 14h',outros:'' }
+  contato: { whatsapp:'Império Fitness',link_whatsapp:'https://wa.me/559185855804',instagram:'@imperiofitnesssco',link_instagram:'https://www.instagram.com/imperiofitnesssco/',endereco:'Tv. Quintino Bocaiúva, 12 - São Caetano de Odivelas, PA, 68775-000',horarios:'Seg a sex · 06h às 22h\nSáb · 08h às 14h',outros:'' }
 };

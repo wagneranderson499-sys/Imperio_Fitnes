@@ -2354,7 +2354,7 @@ function addLoad(){let o=loadPick;const typed=norm($('loadSearch').value.trim())
  action(async()=>{await put('/me/cargas',{fichaExercicioId:o.id,cargaKg:Math.round(kg*100)/100,observacao:''});$('loadKg').value='';$('loadSearch').value='';loadPick=null},'Carga de '+fmtKg(kg)+' registrada.')}
 function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm))await put('/me/notificacoes/'+n.id+'/leitura',undefined)})}
 function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
-function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
+function openAcademyWhatsApp(){if(contact)window.open(contact+'?text='+encodeURIComponent('Olá! Sou aluno da Império Fitness e queria uma ajuda.'),'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
 async function resetDemo(){if(new URLSearchParams(location.search).get('demo')==='1'){location.href='/login.html';return;}try{await logout()}finally{location.href='/login.html'}}
 // Troca de senha pelo Perfil. O servidor encerra todas as sessões depois da troca, então o aluno
 // entra de novo com a senha nova.

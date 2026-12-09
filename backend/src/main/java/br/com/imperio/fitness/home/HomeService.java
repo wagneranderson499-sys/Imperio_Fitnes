@@ -115,10 +115,6 @@ public class HomeService {
     // Plain text only; clients must still use textContent/escaping.
     String content = sql.json(c);
     require(!content.contains("<") && !content.contains(">"), "Conteúdo deve ser texto simples.");
-    if (!c.contato().waLink().isEmpty() && !c.contato().whatsapp().isEmpty())
-      require(
-          c.contato().waLink().endsWith(c.contato().whatsapp().replace("+", "")),
-          "WhatsApp e link devem corresponder.");
     media(c.banner().imagemId(), true);
     media(c.apresentacao().imagemId(), false);
     for (var g : c.galeria()) media(g.arquivoId(), false);
