@@ -59,7 +59,7 @@ public class StudentService {
         };
     return sql.page(
         PROFILE
-            + " WHERE (u.nome ILIKE ? OR u.email ILIKE ?) AND (?::boolean IS NULL OR u.ativo=?) ORDER BY "
+            + " WHERE u.excluido_em IS NULL AND (u.nome ILIKE ? OR u.email ILIKE ?) AND (?::boolean IS NULL OR u.ativo=?) ORDER BY "
             + order,
         page,
         size,

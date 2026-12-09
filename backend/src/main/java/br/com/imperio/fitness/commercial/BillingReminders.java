@@ -12,14 +12,15 @@ import java.util.Optional;
 /**
  * Quando avisar o aluno sobre a mensalidade e o que dizer. Regra sem banco, para poder testar.
  *
- * <p>Três avisos por mensalidade: de 1 a 3 dias antes do vencimento, no dia do vencimento e com 4
- * ou 5 dias de atraso (o portal bloqueia depois de {@link #PRAZO_DIAS} dias). As janelas
- * de mais de um dia cobrem dias em que o servidor não acordou; cada aviso sai uma vez só.
+ * <p>Três avisos por mês de treino: de 1 a 3 dias antes do vencimento, no dia do vencimento (o
+ * último dia de treino) e 4 ou 5 dias depois, quando o portal está para fechar (ele fecha depois de
+ * {@link #PRAZO_DIAS} dias). As janelas de mais de um dia cobrem dias em que o servidor não acordou;
+ * cada aviso sai uma vez só.
  */
 public final class BillingReminders {
   private BillingReminders() {}
 
-  /** Dias depois do vencimento para pagar antes de o portal ser bloqueado. */
+  /** Dias depois do vencimento em que o portal fica aberto só para renovar, antes de fechar. */
   public static final int PRAZO_DIAS = 5;
 
   /** A academia funciona das 6h às 22h; os avisos só saem nesse horário. */
@@ -39,12 +40,7 @@ public final class BillingReminders {
 
   public record Text(String title, String message) {}
 
-  private static final String[] MESES = {
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
-    "outubro", "novembro", "dezembro"
-  };
   private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
-  private static final String COMO_PAGAR = "É só abrir Meu plano e pagar com PIX ou cartão, ou pagar na recepção.";
 
   public static Optional<Stage> stage(LocalDate due, LocalDate today) {
     long daysUntil = ChronoUnit.DAYS.between(today, due);
@@ -56,35 +52,46 @@ public final class BillingReminders {
     return Optional.empty();
   }
 
+  /**
+   * O que dizer em cada aviso. A mensalidade é o mês de treino pago adiantado: o vencimento é o
+   * último dia de treino, e depois dele o portal fica aberto só para renovar, por {@link
+   * #PRAZO_DIAS} dias. Não existe "atraso": quem paga depois começa um mês novo no dia do pagamento.
+   */
   public static Text text(
       Stage stage, LocalDate competencia, LocalDate due, BigDecimal amount, LocalDate today) {
-    String start =
-        "A mensalidade de "
-            + MESES[competencia.getMonthValue() - 1]
-            + ", de "
-            + money(amount)
-            + ", ";
+    String renew =
+        "renove a mensalidade de " + money(amount) + " em Meu plano, com PIX ou cartão, ou na recepção.";
     return switch (stage) {
-      case ANTES ->
-          new Text(
-              "Sua mensalidade vence dia " + due.format(DIA),
-              start
-                  + "vence dia "
-                  + due.format(DIA)
-                  + ". Você pode pagar pelo portal, em Meu plano, com PIX ou cartão, ou na recepção.");
+      case ANTES -> {
+        long days = ChronoUnit.DAYS.between(today, due);
+        yield new Text(
+            days == 1 ? "Seu mês de treino acaba amanhã" : "Seu mês de treino acaba em " + days + " dias",
+            "Seu mês de treino vai até "
+                + due.format(DIA)
+                + ". Para continuar treinando, "
+                + renew
+                + " Pagando antes, você não perde nenhum dia.");
+      }
       case HOJE ->
           new Text(
-              "Sua mensalidade vence hoje",
-              start + "vence hoje. Pague pelo portal, em Meu plano, com PIX ou cartão, ou na recepção.");
+              "Seu mês de treino termina hoje",
+              "Hoje é o último dia do seu mês de treino. Para continuar treinando a partir de amanhã, "
+                  + renew);
       case ATRASO -> {
-        LocalDate limit = due.plusDays(PRAZO_DIAS);
-        String when =
-            limit.equals(today)
-                ? "Hoje é o último dia para pagar sem o portal ser bloqueado. "
-                : "Pague até " + limit.format(DIA) + " para o portal não ser bloqueado. ";
+        LocalDate lastOpenDay = due.plusDays(PRAZO_DIAS);
+        long closesIn = ChronoUnit.DAYS.between(today, lastOpenDay) + 1;
         yield new Text(
-            "Mensalidade atrasada",
-            start + "venceu dia " + due.format(DIA) + ". " + when + COMO_PAGAR);
+            closesIn <= 1
+                ? "Seu acesso ao portal fecha amanhã"
+                : "Seu acesso ao portal fecha em " + closesIn + " dias",
+            "Seu mês de treino acabou dia "
+                + due.format(DIA)
+                + ". O portal fica aberto até "
+                + lastOpenDay.format(DIA)
+                + " para você renovar; depois disso, ele fecha até o pagamento. "
+                + Character.toUpperCase(renew.charAt(0))
+                + renew.substring(1)
+                + " O novo mês começa no dia em que você pagar.");
       }
     };
   }

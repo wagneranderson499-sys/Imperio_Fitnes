@@ -42,6 +42,9 @@ public final class AuthDtos {
       @NotBlank @Size(min = 6, max = 64) String senha,
       @NotBlank String confirmacaoSenha) {}
 
+  /** Exclusão da conta pelo próprio aluno: confirma com a senha atual. */
+  public record AccountDeletion(@NotBlank @Size(max = 64) String senha) {}
+
   public record PasswordChange(
       @NotBlank @Size(max = 64) String senhaAtual,
       @NotBlank @Size(min = 6, max = 64) String senha,

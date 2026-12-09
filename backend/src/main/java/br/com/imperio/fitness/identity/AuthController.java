@@ -23,6 +23,7 @@ public class AuthController {
   private final SecurityContextRepository contexts;
   private final CsrfTokenRepository tokens;
   private final SecurityEvents events;
+  private final AccountDeletionService deletion;
 
   public AuthController(
       AuthService service,
@@ -30,13 +31,15 @@ public class AuthController {
       RateLimiter limiter,
       SecurityContextRepository contexts,
       CsrfTokenRepository tokens,
-      SecurityEvents events) {
+      SecurityEvents events,
+      AccountDeletionService deletion) {
     this.service = service;
     this.users = users;
     this.limiter = limiter;
     this.contexts = contexts;
     this.tokens = tokens;
     this.events = events;
+    this.deletion = deletion;
   }
 
   @GetMapping("/csrf")
@@ -154,6 +157,18 @@ public class AuthController {
       HttpServletRequest request) {
     limit(request, "password", actor.id().toString());
     service.change(actor, body);
+    invalidate(request);
+  }
+
+  /** O aluno exclui a própria conta (exigido pela Apple para o app); a sessão termina na hora. */
+  @PostMapping("/delete-account")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deleteAccount(
+      @AuthenticationPrincipal Actor actor,
+      @Valid @RequestBody AuthDtos.AccountDeletion body,
+      HttpServletRequest request) {
+    limit(request, "password", actor.id().toString());
+    deletion.delete(actor, body.senha());
     invalidate(request);
   }
 

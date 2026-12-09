@@ -9,12 +9,13 @@ import java.util.*;
 import org.springframework.stereotype.Component;
 
 /**
- * Situação do plano do aluno e regra de bloqueio: a mensalidade vence e o aluno tem {@link
- * #PRAZO_DIAS} dias para pagar; passado esse prazo, o sistema fica bloqueado até o pagamento.
+ * Situação do plano do aluno. A mensalidade é o mês de treino pago adiantado: o vencimento é o
+ * último dia de treino; depois dele o portal fica aberto só para renovar por {@link #PRAZO_DIAS}
+ * dias e então fecha até o pagamento (veja {@link BillingCycle}).
  */
 @Component
 public class PlanAccess {
-  /** Dias depois do vencimento para pagar antes de o acesso ser bloqueado. */
+  /** Dias depois do vencimento em que o portal fica aberto só para renovar. */
   public static final int PRAZO_DIAS = BillingReminders.PRAZO_DIAS;
 
   private final SqlRepository sql;
@@ -124,6 +125,7 @@ public class PlanAccess {
   public void requireAccess(UUID student) {
     if (blocked(student))
       throw new ApiException(
-          402, "Seu acesso está bloqueado até o pagamento da mensalidade. Veja em Meu plano.");
+          402,
+          "Seu mês de treino acabou. Pague a mensalidade em Meu plano para voltar a usar o portal.");
   }
 }

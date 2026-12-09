@@ -504,8 +504,11 @@ public class CommercialService {
         contractId);
   }
 
-  /** Depois de quitar uma mensalidade, já deixa gerada a próxima, no mesmo dia de vencimento. */
-  private void nextCharge(UUID contractId, Map<String, Object> bill) {
+  /**
+   * Depois de quitar uma mensalidade, já deixa gerada a próxima: a duração do plano depois do
+   * início do mês pago, no dia de vencimento do contrato (veja {@link BillingCycle}).
+   */
+  private void nextCharge(UUID contractId, LocalDate start) {
     var c =
         sql.one(
             "SELECT status,preco_contratado,periodicidade,dia_vencimento FROM contrato WHERE id=?",
@@ -519,9 +522,8 @@ public class CommercialService {
           case "ANUAL" -> 12;
           default -> 1;
         };
-    LocalDate base = ((LocalDate) bill.get("vencimento")).plusMonths(months);
     int day = ((Number) c.get("diaVencimento")).intValue();
-    LocalDate due = base.withDayOfMonth(Math.min(day, base.lengthOfMonth()));
+    LocalDate due = BillingCycle.nextDue(start, day, months);
     LocalDate competencia = due.withDayOfMonth(1);
     if (sql.count(
             "SELECT count(*) FROM cobranca WHERE contrato_id=? AND competencia>=?",
@@ -727,6 +729,29 @@ public class CommercialService {
             origem);
     if (valor.compareTo(balance) == 0) {
       sql.update("UPDATE cobranca SET status='PAGA' WHERE id=?", cobrancaId);
+      LocalDate paidOn = clock.today();
+      LocalDate due = (LocalDate) bill.get("vencimento");
+      LocalDate start = BillingCycle.start(due, paidOn);
+      if (!start.equals(due)) {
+        // Pagou depois do vencimento: o mês pago começa hoje e hoje vira o dia de vencimento.
+        // Não fica dívida; a mensalidade paga passa a contar a partir do dia do pagamento.
+        LocalDate month = paidOn.withDayOfMonth(1);
+        sql.update(
+            """
+            UPDATE cobranca b SET vencimento=?,
+            competencia=CASE WHEN EXISTS(SELECT 1 FROM cobranca o WHERE o.contrato_id=b.contrato_id AND o.competencia=? AND o.id<>b.id)
+              THEN b.competencia ELSE ? END
+            WHERE b.id=?
+            """,
+            paidOn,
+            month,
+            month,
+            cobrancaId);
+        sql.update(
+            "UPDATE contrato SET dia_vencimento=? WHERE id=?",
+            BillingCycle.billingDay(due, paidOn, paidOn.getDayOfMonth()),
+            contractId);
+      }
       int activated =
           sql.update(
               """
@@ -737,7 +762,7 @@ public class CommercialService {
               contractId,
               clock.today());
       if (activated == 1) assignDefaultTraining(actor, contractId);
-      nextCharge(contractId, bill);
+      nextCharge(contractId, start);
     }
     audit.record(
         actor.id(),

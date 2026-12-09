@@ -1970,6 +1970,16 @@
                   checked aria-label="Receber avisos da academia"><strong>Receber notificações</strong></label><button
                 type="submit" class="btn" id="prefSalvar">Salvar preferência</button></form>
           </div>
+          <div class="extra-card" id="excluirConta">
+            <div class="section-head" style="margin:0 0 12px">
+              <div>
+                <div class="eyebrow">CONTA</div>
+                <h2>Excluir minha conta</h2>
+              </div>
+            </div>
+            <p class="muted">Apaga os seus dados pessoais, os seus treinos e a sua evolução, e cancela o seu plano. Os dias que ainda faltam do mês pago se perdem, e devolução de dinheiro é com a recepção. Os pagamentos já feitos ficam guardados sem o seu nome, para a contabilidade da academia. Não dá para desfazer.</p>
+            <button type="button" class="btn outline danger-text" onclick="openDeleteAccount()">Excluir minha conta</button>
+          </div>
         </section>
         <section class="section" id="suporte">
           <div class="heading">
@@ -2085,16 +2095,18 @@ const todayIso=()=>planInfo?.hoje||new Date().toLocaleDateString('en-CA');
 const isBlocked=()=>!!planInfo?.bloqueado; // planInfo só existe com o aluno conectado
 const SVG_ALERT='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>';
 const SVG_OK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>';
-// Situação da mensalidade: rótulo, cor e a mensagem com as datas (prazo = vencimento + 5 dias).
+// Situação do mês de treino: rótulo, cor e a mensagem com as datas. A mensalidade é o mês pago
+// adiantado: o vencimento é o último dia de treino; depois dele o portal fica aberto só para renovar
+// até o prazo (vencimento + 5 dias) e então fecha. Quem paga depois começa um mês novo no dia do pagamento.
 function planState(info){const b=info?.mensalidade,prazo=fullDate(info?.prazo),venc=fullDate(b?.vencimento);
  const left=info?.prazo?Math.max(0,Math.round((new Date(info.prazo+'T12:00:00')-new Date(todayIso()+'T12:00:00'))/864e5)):0;
  switch(info?.situacao){
-  case 'AGUARDANDO_PAGAMENTO':return {label:'Aguardando pagamento',tone:'warn',msg:'Pague a primeira mensalidade até '+prazo+' para manter o acesso. Depois disso, o sistema fica bloqueado até o pagamento.'};
-  case 'VENCE_HOJE':return {label:'Vence hoje',tone:'warn',msg:'Sua mensalidade vence hoje. Você tem até '+prazo+' para pagar antes do bloqueio.'};
-  case 'VENCIDA':return {label:'Mensalidade vencida',tone:'bad',msg:'Sua mensalidade venceu em '+venc+'. Pague até '+prazo+' para não ter o acesso bloqueado'+(left?' ('+(left===1?'falta 1 dia':'faltam '+left+' dias')+').':'.')};
-  case 'BLOQUEADO':return {label:'Acesso bloqueado',tone:'bad',msg:'Seu acesso está bloqueado porque a mensalidade que venceu em '+venc+' não foi paga. Pague para liberar o sistema de novo.'};
+  case 'AGUARDANDO_PAGAMENTO':return {label:'Aguardando pagamento',tone:'warn',msg:'Pague a primeira mensalidade para começar o seu mês de treino. O portal fica aberto até '+prazo+'; depois disso, ele fecha até o pagamento.'};
+  case 'VENCE_HOJE':return {label:'Último dia',tone:'warn',msg:'Hoje é o último dia do seu mês de treino. Renove a mensalidade para continuar treinando a partir de amanhã.'};
+  case 'VENCIDA':return {label:'Mês de treino acabou',tone:'bad',msg:'Seu mês de treino acabou em '+venc+'. O portal fica aberto até '+prazo+' para você renovar'+(left?' ('+(left===1?'falta 1 dia':'faltam '+left+' dias')+')':'')+'; depois disso, ele fecha até o pagamento. O novo mês começa no dia em que você pagar.'};
+  case 'BLOQUEADO':return {label:'Portal fechado',tone:'bad',msg:'Seu mês de treino acabou em '+venc+'. Pague a mensalidade para voltar a usar o portal e a treinar. O novo mês começa no dia do pagamento.'};
   case 'SUSPENSO':return {label:'Plano suspenso',tone:'bad',msg:'Seu plano está suspenso pela academia. Fale com a recepção.'};
-  case 'EM_DIA':return {label:'Em dia',tone:'ok',msg:b?'Tudo certo. A próxima mensalidade vence em '+venc+'.':'Tudo certo com a sua mensalidade.'};
+  case 'EM_DIA':return {label:'Em dia',tone:'ok',msg:b?'Seu mês de treino vai até '+venc+'. Pagando antes, você não perde nenhum dia: o próximo mês continua contando a partir dessa data.':'Tudo certo com a sua mensalidade.'};
   default:return null}}
 function planCards(mode){const curId=planInfo?.contrato?.planoId;const ordered=plans.map((p,i)=>[p,i]).sort((a,b)=>Number(b[0].precoAtual)-Number(a[0].precoAtual));const top=Number(ordered[0]?.[0].precoAtual);
  return '<div class="plan-grid">'+ordered.map(([p,i])=>{const featured=plans.length>1&&Number(p.precoAtual)===top;const benefits=Array.isArray(p.beneficiosJson)?p.beneficiosJson:[];const isCur=mode==='swap'&&p.id===curId;
@@ -2111,7 +2123,7 @@ function planSection(c){const info=planInfo;const k=info?.contrato;
  const st=planState(info)||{label:k.status,tone:'warn',msg:''};const b=info.mensalidade;const req=info.solicitacao;
  const reqBox=req?'<div class="ps-msg warn">'+SVG_ALERT+'<span>'+(req.tipo==='TROCA'?'Pedido de troca para o plano '+esc(shortPlan(req.planoDestinoNome))+' enviado em '+fmtDay(req.criadaEm)+'. A academia vai analisar.':'Pedido de cancelamento enviado em '+fmtDay(req.criadaEm)+'. A academia vai analisar.')+'</span></div>':'';
  const payable=b&&['AGUARDANDO_PAGAMENTO','VENCE_HOJE','VENCIDA','BLOQUEADO'].includes(info.situacao);
- const bill=b?'<div class="ps-bill">'+row('Mensalidade de '+monthOf(b.competencia||b.vencimento),money(b.saldo??b.valor))+row('Vencimento',fullDate(b.vencimento))+(payable&&info.prazo&&info.situacao!=='BLOQUEADO'?row('Pagar até',fullDate(info.prazo)):'')+'</div>':'';
+ const bill=b?'<div class="ps-bill">'+row('Mensalidade de '+monthOf(b.competencia||b.vencimento),money(b.saldo??b.valor))+row('Vencimento',fullDate(b.vencimento))+(payable&&info.prazo&&info.situacao!=='BLOQUEADO'&&info.situacao!=='VENCE_HOJE'?row('Portal aberto até',fullDate(info.prazo)):'')+'</div>':'';
  const actions='<div class="actions">'+(b?'<button class="btn'+(payable?'':' outline')+'" onclick="openPay()">'+(payable?'Pagar mensalidade':'Pagar adiantado')+'</button>':'')+(req?'<button class="btn outline" disabled>Pedido em análise</button>':(info.trocaLiberada?'<button class="btn outline" onclick="setPlanView(\'swap\')">Trocar de plano</button>':'<button class="btn outline" disabled>Trocar de plano</button>')+'<button class="btn outline danger-text" onclick="askCancel()">Cancelar plano</button>')+'</div>'+(!req&&!info.trocaLiberada&&info.trocaLiberadaEm?'<p class="small-note">A troca de plano fica liberada quando o seu plano atual acabar, em '+fullDate(info.trocaLiberadaEm)+'. Aí você já paga a próxima mensalidade no plano novo.</p>':'');
  const hist=(info.mensalidades||[]).length?card('Mensalidades','<div class="bill-list">'+info.mensalidades.map(billLine).join('')+'</div>'):'';
  return '<div class="card plan-status"><div class="ps-top"><div><small class="muted">Meu plano</small><h2>'+esc(shortPlan(k.planoNome))+'</h2><span class="muted">'+money(k.precoContratado)+periodLabel(k.periodicidade).replace('/',' por ')+'</span></div><span class="ps-badge '+st.tone+'">'+esc(st.label)+'</span></div>'+(st.msg?'<div class="ps-msg '+st.tone+'">'+(st.tone==='ok'?SVG_OK:SVG_ALERT)+'<span>'+esc(st.msg)+'</span></div>':'')+reqBox+bill+actions+'</div>'+hist}
@@ -2322,6 +2334,26 @@ function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm)
 function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
 function openAcademyWhatsApp(){if(contact)window.open(contact,'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
 async function resetDemo(){if(new URLSearchParams(location.search).get('demo')==='1'){location.href='/login.html';return;}try{await logout()}finally{location.href='/login.html'}}
+// Exclusão da conta pelo próprio aluno: confirma com a senha; a sessão termina no servidor.
+function openDeleteAccount(){
+ openModal('Excluir minha conta','Isso apaga os seus dados e cancela o seu plano. Não dá para desfazer.',
+  '<form id="delForm" novalidate><div class="field"><label for="delSenha">Digite a sua senha para confirmar</label>'+
+  '<input id="delSenha" type="password" autocomplete="current-password" maxlength="64" required></div>'+
+  '<p class="small-note" id="delErro" role="alert" style="color:#f87171;min-height:1.2em"></p>'+
+  '<div class="actions"><button type="button" class="btn outline" onclick="closeModal()">Cancelar</button>'+
+  '<button type="submit" class="btn danger-solid" id="delConfirmar">Excluir minha conta</button></div></form>');
+ setTimeout(()=>$('delSenha')?.focus(),50);
+ $('delForm').addEventListener('submit',async e=>{e.preventDefault();const senha=$('delSenha').value,err=$('delErro'),btn=$('delConfirmar');
+  if(!senha){err.textContent='Digite a sua senha.';$('delSenha').focus();return}
+  if(!connected){err.textContent='No modo apresentação nenhuma conta é excluída.';return}
+  btn.disabled=true;btn.textContent='Excluindo…';err.textContent='';
+  try{await api('/auth/delete-account',{method:'POST',body:{senha}});
+   $('modalTitle').textContent='Conta excluída';$('modalDesc').textContent='';
+   $('modalBody').innerHTML='<p>Sua conta foi excluída e os seus dados foram apagados. Obrigado por ter treinado com a gente.</p><div class="actions"><a class="btn" href="/">Voltar ao site</a></div>';
+  }catch(ex){err.textContent=ex.message||'Não deu para excluir agora. Tente de novo.';btn.disabled=false;btn.textContent='Excluir minha conta';$('delSenha').select()}
+ });
+}
+Object.assign(window,{openDeleteAccount});
 Object.assign(window,{navigate,toggleMenu,closeMenu,openModal,closeModal,renderLibrary,showBuilder,chooseExercise,createWorkout,useModel,submitSheet,saveProfile,addLoad,markRead,uploadPhoto,openAcademyWhatsApp,resetDemo});
 renderNav();
 let connected=false;
