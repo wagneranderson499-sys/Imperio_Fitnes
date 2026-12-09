@@ -1,5 +1,5 @@
 ﻿import { Card } from '../components/Controls';
-import { HomePreview, themeValue } from '../components/HomePreview';
+import { DEFAULT_GALLERY, HomePreview, themeValue } from '../components/HomePreview';
 import { palette, records, sectionIds, sections } from '../types';
 import type { Content, Section, Version } from '../types';
 import { patchSection } from './ContentEditors';
@@ -13,7 +13,7 @@ export function Dashboard({ content, status, navigate, plansOnHome }: { content:
       <p>Edite o conteúdo da Home, confira a prévia e publique quando estiver pronto.</p>
       <div className="ah-stats">
         <button type="button" onClick={() => navigate('planos')}><small>Planos na Home</small><strong>{plansOnHome}</strong></button>
-        <button type="button" onClick={() => navigate('galeria')}><small>Fotos visíveis</small><strong>{photos.filter(photo => photo.visivel !== false).length} de {photos.length}</strong></button>
+        <button type="button" onClick={() => navigate('galeria')}><small>Fotos visíveis</small><strong>{photos.length ? photos.filter(photo => photo.visivel !== false).length + ' de ' + photos.length : DEFAULT_GALLERY.length + ' padrão do site'}</strong></button>
         <button type="button" onClick={() => navigate('banner')}><small>Banner</small><strong>{content.banner?.ativo === true ? 'Ativo' : 'Inativo'}</strong></button>
       </div>
     </section>
@@ -59,7 +59,7 @@ export function Publication({ draft, published, content, status, demo }: {
       <p>{draft.id ? 'Existe um rascunho salvo.' : 'Nenhum rascunho separado da versão publicada.'}</p>
       <ul>
         <li>{records(content.planos).length} planos cadastrados</li>
-        <li>{records(content.galeria).length} fotos</li>
+        <li>{records(content.galeria).length ? records(content.galeria).length + ' fotos' : DEFAULT_GALLERY.length + ' fotos padrão do site'}</li>
         <li>{records(content.apresentacao?.diferenciais).length} diferenciais</li>
       </ul>
       <p className="ah-muted">Use as ações do cabeçalho para salvar, conferir a prévia e publicar.</p>
