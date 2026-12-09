@@ -1737,7 +1737,22 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap"
     rel="stylesheet">
-  <style id="campo-senha">
+  <style id="meus-dados">
+.meus-dados{border:1px solid var(--line,#2a2a2e);border-radius:14px;margin-top:4px}
+.meus-dados>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:52px}
+.meus-dados>summary::-webkit-details-marker{display:none}
+.meus-dados>summary small{display:block;color:var(--muted,#9a9aa2);font-size:.8rem;margin-top:2px}
+.meus-dados-seta{font-size:1.5rem;color:var(--gold2);transition:transform .2s}
+.meus-dados[open] .meus-dados-seta{transform:rotate(90deg)}
+.meus-dados>.formgrid,.meus-dados>.actions{padding:0 16px}
+.meus-dados>.actions{padding-bottom:16px}
+.campo-travado{opacity:.7;cursor:not-allowed}
+/* iPhone: o campo de data vinha centralizado e mais largo que os outros */
+#perfil input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left;min-height:48px}
+#perfil input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+#perfil .field{min-width:0}
+</style>
+<style id="campo-senha">
 .pass-wrap{position:relative}
 .pass-wrap input{width:100%;padding-right:84px}
 .pass-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--gold2);font-weight:800;font-size:.8rem;padding:8px 10px;cursor:pointer;border-radius:8px;min-height:36px}
@@ -1939,13 +1954,16 @@
                   <p class="small-note" style="margin:5px 0">Imagem salva somente neste navegador.</p>
                 </div>
               </div>
-              <div class="formgrid">
-                <div class="field"><label>Nome completo</label><input id="profileFullName"></div>
-                <div class="field"><label>Data de nascimento</label><input id="profileBirth" type="date"></div>
-                <div class="field"><label>E-mail</label><input id="profileEmail" type="email"></div>
-                <div class="field"><label>Telefone</label><input id="profilePhone"></div>
-              </div>
-              <div class="actions"><button class="btn" onclick="saveProfile()">Salvar meus dados</button></div>
+              <details class="meus-dados" id="meusDados">
+                <summary><span><strong>Meus dados</strong><small>Nome, nascimento, e-mail e telefone</small></span><span class="meus-dados-seta" aria-hidden="true">›</span></summary>
+                <div class="formgrid">
+                  <div class="field"><label for="profileFullName">Nome completo</label><input id="profileFullName" autocomplete="name" maxlength="160"></div>
+                  <div class="field"><label for="profileBirth">Data de nascimento</label><input id="profileBirth" type="date" min="1900-01-01"></div>
+                  <div class="field"><label for="profileEmail">E-mail</label><input id="profileEmail" type="email" readonly aria-readonly="true" class="campo-travado" aria-describedby="emailNota"><small class="small-note" id="emailNota">O e-mail é o seu login e não pode ser trocado.</small></div>
+                  <div class="field"><label for="profilePhone">Telefone</label><input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></div>
+                </div>
+                <div class="actions"><button class="btn" onclick="saveProfile()">Salvar meus dados</button></div>
+              </details>
             </div>
             <div class="card">
               <h2>Segurança e acesso</h2>
@@ -2284,7 +2302,7 @@ renderWorkouts();
 renderLibrary();renderLoadHistory();
 $('planDemoV4').innerHTML=planSection(c);renderPlanAlert();renderNav();
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
-for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').readOnly=true;icons()}
+for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').max=todayIso();icons()}
 function renderLibrary(){if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
 async function refresh(){[profile,dashboard,planInfo,weekInfo,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),api('/me/plano').catch(()=>null),api('/me/treinos/semana').catch(()=>null),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
 let actionBusy=false;
@@ -2294,7 +2312,7 @@ function chooseExercise(i,on){on?selected.add(i):selected.delete(i)}
 function createWorkout(){const nome=$('newWorkoutName').value.trim();if(!nome){toast('Dê um nome ao seu treino.');return;}if(!picks.size){toast('Escolha pelo menos um exercício.');return;}const list=[...picks.entries()].sort((a,b)=>a[1].dia.localeCompare(b[1].dia));action(()=>put('/me/treinos',{nome,exercicios:list.map(([i,p],ordem)=>({exercicioId:exercises[i].id,diaTreino:p.dia,ordem,series:Math.min(30,Math.max(1,Number(p.series)||3)),repeticoes:String(p.reps||'12').slice(0,40)}))}))}
 function useModel(i){action(()=>put('/me/treinos',{nome:models[i].nome,modeloId:models[i].id,exercicios:[]}))}
 function submitSheet(i){action(()=>put('/me/treinos/'+sheets[i].id+'/aprovacao',undefined))}
-function saveProfile(){action(()=>put('/me',{nome:$('profileFullName').value,celular:$('profilePhone').value.replace(/[^0-9+]/g,''),objetivo:profile.objetivo||'',metaMensal:profile.metaMensal||0,revisao:profile.revisao},'PATCH'))}
+function saveProfile(){action(()=>put('/me',{nome:$('profileFullName').value,celular:$('profilePhone').value.replace(/[^0-9+]/g,''),objetivo:profile.objetivo||'',metaMensal:profile.metaMensal||0,revisao:profile.revisao,dataNascimento:$('profileBirth').value||null},'PATCH'),'Seus dados foram salvos.')}
 
 // Registro de cargas: o aluno digita o nome ou o músculo e escolhe o exercício na lista.
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

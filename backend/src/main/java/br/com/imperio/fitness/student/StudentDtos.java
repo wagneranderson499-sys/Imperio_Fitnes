@@ -11,7 +11,9 @@ public final class StudentDtos {
       @NotBlank @Pattern(regexp = "\\+?[0-9]{10,15}") String celular,
       @Size(max = 120) String objetivo,
       @Min(0) @Max(62) int metaMensal,
-      @Min(0) long revisao) {}
+      @Min(0) long revisao,
+      // Opcional: o aluno pode corrigir a data de nascimento no Perfil; vazio mantém a atual.
+      @PastOrPresent java.time.LocalDate dataNascimento) {}
 
   public record AdminProfile(
       @NotBlank @Size(min = 3, max = 160) String nome,

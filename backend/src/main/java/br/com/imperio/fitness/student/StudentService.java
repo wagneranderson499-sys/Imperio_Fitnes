@@ -72,12 +72,15 @@ public class StudentService {
   @Transactional
   public Map<String, Object> update(Actor actor, StudentDtos.Profile input) {
     UUID id = student(actor);
+    if (input.dataNascimento() != null && input.dataNascimento().getYear() < 1900)
+      throw new ApiException(400, "Data de nascimento inválida.");
     int changed =
         sql.update(
-            "UPDATE aluno SET celular=?,objetivo=?,meta_mensal=?,revisao=revisao+1 WHERE id=? AND revisao=?",
+            "UPDATE aluno SET celular=?,objetivo=?,meta_mensal=?,data_nascimento=coalesce(?::date,data_nascimento),revisao=revisao+1 WHERE id=? AND revisao=?",
             input.celular(),
             input.objetivo(),
             input.metaMensal(),
+            input.dataNascimento(),
             id,
             input.revisao());
     if (changed != 1)
