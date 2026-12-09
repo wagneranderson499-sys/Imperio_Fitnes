@@ -6,7 +6,7 @@ import type { PortalSection } from './components/PortalPanel';
 import { useAdminHome } from './hooks/useAdminHome';
 import { About, Banner, Contact } from './sections/ContentEditors';
 import { Gallery, Plans } from './sections/Lists';
-import { Dashboard, Identity, Publication } from './sections/Overview';
+import { Dashboard, Identity } from './sections/Overview';
 import { createDemoService, spring } from './services/adminHomeService';
 import { sectionIds, sections } from './types';
 import type { Content, Section } from './types';
@@ -122,9 +122,9 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     contato: <Contact {...editor} />,
     identidade: <Identity {...editor} />,
     publicacao: <>
-      <Publication content={content} draft={draft} published={published} status={status} demo={demo} />
       <Card title="Histórico de versões">
-        <button type="button" onClick={model.loadHistory}>Consultar histórico</button>
+        <p className="ah-muted">Cada publicação da Home fica guardada aqui. Se algo saiu errado, abra uma versão anterior, restaure no rascunho e publique de novo.</p>
+        <button type="button" onClick={model.loadHistory}>Ver versões publicadas</button>
         {model.history.filter(version => version.publicadaEm).map(version => <div className="ah-row ah-list-row" key={version.id}>
           <span>Versão {version.numeroVersao} · {version.status === 'PUBLICADA' ? 'Publicada' : 'Arquivada'}</span>
           <div className="ah-actions">

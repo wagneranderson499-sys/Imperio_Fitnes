@@ -18,7 +18,7 @@ export const sections = {
   galeria: 'Galeria de fotos',
   contato: 'Contato e redes sociais',
   identidade: 'Identidade visual',
-  publicacao: 'Prévia e publicação',
+  publicacao: 'Histórico de versões',
 } as const;
 
 export type Section = keyof typeof sections;
