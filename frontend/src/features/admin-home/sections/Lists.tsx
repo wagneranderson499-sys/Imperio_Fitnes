@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { api, ApiError } from '../../../lib/api';
 import { toast } from '../../../shared/toast.js';
-import { HomePreview } from '../components/HomePreview';
+import { DEFAULT_GALLERY, HomePreview } from '../components/HomePreview';
 import { Card, Image, ImageInput, OrderButtons, TextField, Toggle } from '../components/Controls';
 import { field, orderedRecords } from '../types';
 import type { Fields } from '../types';
@@ -75,8 +75,28 @@ export function Plans({ content, update, confirm, catalog }: EditorProps & { cat
   </div><Card title="Pré-visualização"><HomePreview content={preview} only="planos"/></Card></div>
 }
 
+
 export function Gallery({ content, update, upload, confirm }: EditorProps) {
   const items = orderedRecords(content.galeria);
+  const [importing, setImporting] = useState(false);
+  // Envia as fotos padrão uma por uma (o envio do painel faz uma de cada vez) e põe na galeria na mesma ordem.
+  const importDefaults = () => {
+    setImporting(true);
+    const next = (i: number) => {
+      if (i >= DEFAULT_GALLERY.length) { setImporting(false); return; }
+      const [src, legenda] = DEFAULT_GALLERY[i];
+      fetch(src).then(r => { if (!r.ok) throw new Error(); return r.blob(); }).then(blob => {
+        upload(new File([blob], src.split('/').pop() || 'foto.jpeg', { type: 'image/jpeg' }), media => {
+          update(current => {
+            const galeria = [...orderedRecords(current.galeria), { id: crypto.randomUUID(), midia_id: media.id, imagem: media.url, legenda, visivel: true }];
+            return { ...current, galeria: galeria.map((item, ordem) => ({ ...item, ordem })) };
+          });
+          setTimeout(() => next(i + 1), 60);
+        });
+      }).catch(() => setImporting(false));
+    };
+    next(0);
+  };
   const write = (galeria: Fields[]) => update(current => ({ ...current, galeria }));
   const reorder = (galeria: Fields[]) => write(galeria.map((item, ordem) => ({ ...item, ordem })));
   const edit = (index: number, changes: Fields) => write(items.map((item, i) => i === index ? { ...item, ...changes } : item));
@@ -84,7 +104,11 @@ export function Gallery({ content, update, upload, confirm }: EditorProps) {
     <ImageInput label="Enviar nova foto" upload={file => upload(file, media => {
       reorder([...items, { id: crypto.randomUUID(), midia_id: media.id, imagem: media.url, legenda: '', visivel: true }]);
     })} />
-    {!items.length && <p className="ah-muted">Nenhuma foto na galeria.</p>}
+    {!items.length && <div className="ah-default-gallery">
+      <p className="ah-muted">A galeria daqui está vazia, então a Home mostra as 6 fotos padrão do site, abaixo. Traga essas fotos para cá para poder trocar, esconder, reordenar ou apagar cada uma. Depois, salve o rascunho e publique.</p>
+      <div className="ah-default-thumbs">{DEFAULT_GALLERY.map(([src, legenda]) => <img key={src} src={src} alt={legenda} />)}</div>
+      <button type="button" className="ah-primary" disabled={importing} onClick={importDefaults}>{importing ? 'Trazendo as fotos…' : 'Trazer as 6 fotos para a galeria'}</button>
+    </div>}
     {items.map((item, index) => <div className="ah-row ah-gallery-row" key={itemKey(item, index)}>
       <Image value={item.imagem} alt={field(item.legenda) || 'Foto ' + (index + 1)} />
       <div>

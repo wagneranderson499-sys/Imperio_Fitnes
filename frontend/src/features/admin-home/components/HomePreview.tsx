@@ -3,6 +3,16 @@ import { field, imageUrl, orderedRecords, palette, records, webUrl } from '../ty
 import type { Content, Fields } from '../types';
 import { Image } from './Controls';
 
+// Fotos que acompanham o site: a Home pública mostra estas enquanto a galeria daqui estiver vazia.
+export const DEFAULT_GALLERY = [
+  ['/img/fachada-academia.jpeg', 'Fachada da Império Fitness Academia'],
+  ['/img/sala-musculacao.jpeg', 'Salão amplo de musculação'],
+  ['/img/area-de-treino.jpeg', 'Área de treino com equipamentos'],
+  ['/img/equipamentos.jpeg', 'Equipamentos de musculação'],
+  ['/img/pesos-livres.jpeg', 'Pesos livres e cuidado com a limpeza'],
+  ['/img/academia-iluminada.jpeg', 'Ambiente de treino iluminado'],
+] as const;
+
 export function themeValue(theme: Fields | undefined, key: keyof typeof palette) {
   const value = field(theme?.[key]);
   return /^#[\da-f]{6}$/i.test(value) ? value : palette[key][1];
@@ -53,8 +63,13 @@ export function HomePreview({ content, only }: { content: Content; only?: 'banne
         </article>)}
       </div>
     </section>}
-    {(!only || only === "galeria") && (photos.length > 0 || only === "galeria") && <section>
-      <small>GALERIA</small><h3>CONHEÇA O ESPAÇO</h3>{!photos.length && <p>Nenhuma foto visível.</p>}
+    {(!only || only === "galeria") && <section>
+      <small>GALERIA</small><h3>CONHEÇA O ESPAÇO</h3>
+      {!photos.length && !records(content.galeria).length && <>
+        <p>Fotos padrão do site (aparecem na Home enquanto a galeria estiver vazia).</p>
+        <div className="ah-preview-gallery">{DEFAULT_GALLERY.map(([src, legenda]) => <figure key={src}><img className="ah-image" src={src} alt={legenda} /><figcaption>{legenda}</figcaption></figure>)}</div>
+      </>}
+      {!photos.length && records(content.galeria).length > 0 && <p>Nenhuma foto visível.</p>}
       <div className="ah-preview-gallery">
         {photos.map((photo, index) => <figure key={field(photo.id) || index}>
           <Image value={photo.imagem} alt={field(photo.legenda) || 'Foto da academia'} />

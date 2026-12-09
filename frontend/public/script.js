@@ -21,7 +21,7 @@ const DEFAULT = {
     ]
   },
   plans: [
-    { id: 1, name: 'PLANO MENSAL FULL', description: 'Acesso livre e completo. Sem fidelidade: cancele quando quiser.', price: '99,99', period: '/mês', benefits: ['Acesso ilimitado todos os dias', 'Horário livre: 6h às 22h', 'Aulas coletivas inclusas', 'Suporte da nossa equipe'], active: true, featured: false, link: '' },
+    { id: 1, name: 'PLANO MENSAL FULL', description: 'Acesso livre e completo.', price: '99,99', period: '/mês', benefits: ['Acesso ilimitado todos os dias', 'Horário livre: 6h às 22h', 'Aulas coletivas inclusas', 'Suporte da nossa equipe'], active: true, featured: false, link: '' },
     { id: 2, name: 'PLANO MENSAL FLEX', description: 'Flexibilidade para sua semana! Perfeito para começar e não parar mais.', price: '84,99', period: '/mês', benefits: ['Acesso até 3x por semana', 'Ideal para quem tem agenda cheia', 'Treino com foco e qualidade', 'Mais economia'], active: true, featured: false, link: '' }
   ],
   gallery: [

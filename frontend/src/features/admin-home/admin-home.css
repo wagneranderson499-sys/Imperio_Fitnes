@@ -198,7 +198,7 @@
 
 /* Prévia contextual do banner público durante a edição */
 .admin-home .ah-preview-state{font-size:.78rem;color:var(--preview-muted);margin-bottom:.75rem}
-.admin-home .ah-preview-hero{display:flex;align-items:center;min-height:300px;aspect-ratio:16/10;background-size:cover;background-position:center;overflow:hidden;padding:clamp(16px,3vw,32px);color:var(--preview-text)}
+.admin-home .ah-preview-hero{display:flex;align-items:center;min-height:260px;width:100%;max-width:100%;box-sizing:border-box;background-size:cover;background-position:center;overflow:hidden;padding:clamp(16px,3vw,32px);color:var(--preview-text)}
 .admin-home .ah-preview-hero-copy{border-left:3px solid var(--preview-gold);padding-left:16px;max-width:90%}
 .admin-home .ah-preview-hero h3{font-size:clamp(25px,3vw,42px);text-transform:uppercase;line-height:1.03;margin:.65rem 0;color:var(--preview-text)}
 .admin-home .ah-preview-hero p{color:#e4e2df;font-size:.9rem;line-height:1.6}
@@ -250,3 +250,8 @@
 .admin-home .ah-visibility input { margin-top: .2rem; accent-color: #b88700; width: 18px; height: 18px; flex: none; }
 .admin-home .ah-visibility strong { display: block; font-size: .92rem; }
 .admin-home .ah-visibility small { display: block; color: var(--ah-muted); font-size: .8rem; line-height: 1.4; }
+
+/* Galeria vazia: mostra as fotos padrão que a Home usa e o botão para trazê-las */
+.admin-home .ah-default-gallery{display:grid;gap:.75rem;margin:.5rem 0 1rem}
+.admin-home .ah-default-thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.admin-home .ah-default-thumbs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
