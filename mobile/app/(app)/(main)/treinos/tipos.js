@@ -1,9 +1,7 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
 import { useData } from '../../../../src/data';
 import Locked from '../../../../src/Locked';
-import { font } from '../../../../src/theme';
-import { Screen } from '../../../../src/ui';
+import { BackBar, Screen } from '../../../../src/ui';
 import { TypesList } from '../../../../src/workout';
 
 export default function Tipos() {
@@ -11,7 +9,7 @@ export default function Tipos() {
   if (blocked) return <Locked />;
   return (
     <Screen>
-      <Text style={[font.title, { marginBottom: 8 }]}>TROCAR TIPO DE TREINO</Text>
+      <BackBar title="Tipo de treino" sub="Escolha o treino que combina com você" />
       <TypesList afterChoose={() => router.back()} />
     </Screen>
   );

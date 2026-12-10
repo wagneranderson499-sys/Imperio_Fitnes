@@ -19,7 +19,9 @@
       },
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pt-BR",
-        "CFBundleLocalizations": ["pt-BR"]
+        "CFBundleLocalizations": [
+          "pt-BR"
+        ]
       }
     },
     "android": {
@@ -29,7 +31,9 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "permissions": [],
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -42,6 +46,14 @@
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O app usa as suas fotos só quando você escolhe uma foto de perfil.",
+          "cameraPermission": "O app usa a câmera só quando você tira uma foto de perfil.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-splash-screen",
         {

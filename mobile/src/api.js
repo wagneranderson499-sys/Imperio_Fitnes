@@ -94,3 +94,20 @@ export function imageSource(media) {
   if (media.kind === 'site') return { uri: SITE_URL + media.path };
   return null;
 }
+
+/** Envia a foto de perfil (JPEG já reduzido no celular). */
+export async function uploadProfilePhoto(uri) {
+  const form = new FormData();
+  form.append('arquivo', { uri, name: 'foto.jpg', type: 'image/jpeg' });
+  let response;
+  try {
+    response = await fetch(API_URL + '/me/foto', { method: 'PUT', headers: { Accept: 'application/json', 'X-Imperio-App': '1', ...authHeaders() }, body: form });
+  } catch {
+    throw new ApiError(0, 'Não consegui falar com o servidor. Confira a internet e tente de novo.');
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) onUnauthorized();
+    throw new ApiError(response.status, data?.detail || 'Não foi possível enviar a foto agora.');
+  }
+}

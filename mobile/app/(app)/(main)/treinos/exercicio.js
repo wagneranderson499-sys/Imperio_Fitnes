@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image, Pressable, Text, View } from 'react-native';
 import { imageSource } from '../../../../src/api';
 import { useData } from '../../../../src/data';
 import { exInfo, officialSheet, sheetDays, ytId } from '../../../../src/format';
 import Locked from '../../../../src/Locked';
-import { colors, font } from '../../../../src/theme';
-import { Button, Empty, Screen } from '../../../../src/ui';
+import { colors, font, fonts } from '../../../../src/theme';
+import { BackBar, Button, Empty, Screen } from '../../../../src/ui';
 import { Chips } from '../../../../src/workout';
 
 function Box({ icon, label, value }) {
@@ -38,8 +38,10 @@ export default function Exercicio() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'TREINO ' + d + ' · ' + (i + 1) + ' de ' + items.length }} />
       <Screen padded={false}>
+        <View style={{ paddingHorizontal: 18, paddingTop: 18 }}>
+          <BackBar title={'Treino ' + d} sub={'Exercício ' + (i + 1) + ' de ' + items.length} />
+        </View>
         {yt ? (
           <Pressable onPress={watch} accessibilityRole="button" accessibilityLabel={'Assistir vídeo: ' + x.nome} style={{ aspectRatio: 16 / 9, backgroundColor: '#000' }}>
             <Image source={{ uri: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -47,7 +49,7 @@ export default function Exercicio() {
               <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="play" size={30} color={colors.goldDark} />
               </View>
-              <Text style={{ color: '#fff', marginTop: 10, fontWeight: '700' }}>Toque para assistir</Text>
+              <Text style={{ color: '#fff', marginTop: 10, fontFamily: fonts.bold }}>Toque para assistir</Text>
             </View>
           </Pressable>
         ) : img ? (

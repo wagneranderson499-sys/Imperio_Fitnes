@@ -14,14 +14,17 @@ public class StudentController {
   private static final org.slf4j.Logger log =
       org.slf4j.LoggerFactory.getLogger(StudentController.class);
   private final StudentService service;
+  private final ProfilePhotoService photos;
   private final AuthService auth;
   private final br.com.imperio.fitness.commercial.CommercialService commercial;
 
   public StudentController(
       StudentService service,
       AuthService auth,
-      br.com.imperio.fitness.commercial.CommercialService commercial) {
+      br.com.imperio.fitness.commercial.CommercialService commercial,
+      ProfilePhotoService photos) {
     this.service = service;
+    this.photos = photos;
     this.auth = auth;
     this.commercial = commercial;
   }
@@ -43,6 +46,34 @@ public class StudentController {
   public Map<String, Object> update(
       @AuthenticationPrincipal Actor actor, @Valid @RequestBody StudentDtos.Profile body) {
     return service.update(actor, body);
+  }
+
+  /** Foto de perfil: o aluno envia (PNG ou JPEG até 5 MiB), vê e apaga a própria foto. */
+  @PutMapping(value = "/api/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void savePhoto(
+      @AuthenticationPrincipal Actor actor,
+      @RequestParam("arquivo") org.springframework.web.multipart.MultipartFile arquivo) {
+    photos.save(actor, arquivo);
+  }
+
+  @GetMapping("/api/me/foto")
+  public ResponseEntity<byte[]> photo(@AuthenticationPrincipal Actor actor) {
+    return photos
+        .get(actor)
+        .map(
+            b ->
+                ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .cacheControl(CacheControl.noCache().cachePrivate())
+                    .body(b))
+        .orElseGet(() -> ResponseEntity.notFound().build());
+  }
+
+  @DeleteMapping("/api/me/foto")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deletePhoto(@AuthenticationPrincipal Actor actor) {
+    photos.delete(actor);
   }
 
   @GetMapping("/api/me/dashboard")

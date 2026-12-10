@@ -4,7 +4,7 @@ import { post } from '../../../src/api';
 import { useData } from '../../../src/data';
 import { fmtDay } from '../../../src/format';
 import { colors, font } from '../../../src/theme';
-import { Badge, Button, Card, Empty, Screen } from '../../../src/ui';
+import { Badge, Button, Card, Empty, Heading, Screen } from '../../../src/ui';
 
 export default function Avisos() {
   const { notices, action, refreshing, pull } = useData();
@@ -15,16 +15,15 @@ export default function Avisos() {
     setBusy(true);
     await action(async () => {
       for (const n of unread) await post('/me/notificacoes/' + n.id + '/leitura');
-    }, 'Avisos marcados como lidos.');
+    }, 'Notificações marcadas como lidas.');
     setBusy(false);
   }
 
   return (
     <Screen refreshing={refreshing} onRefresh={pull}>
-      <Text style={font.kicker}>FIQUE POR DENTRO</Text>
-      <Text style={[font.title, { marginTop: 4, marginBottom: 14 }]}>Avisos</Text>
+      <Heading kicker="FIQUE POR DENTRO" title="Notificações" sub="Atualizações da sua conta e da academia." />
       {unread.length ? <Button title="Marcar todos como lidos" variant="outline" small busy={busy} onPress={markRead} style={{ alignSelf: 'flex-start', marginBottom: 14 }} /> : null}
-      {!notices.length ? <Empty icon="notifications-off-outline" text="Nenhum aviso por enquanto." /> : null}
+      {!notices.length ? <Empty icon="notifications-off-outline" text="Nenhuma notificação por enquanto." /> : null}
       {notices.map(n => (
         <Card key={n.id} style={!n.lidaEm ? { borderColor: colors.gold + '88' } : null}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>

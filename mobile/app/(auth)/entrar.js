@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { retryable } from '../../src/api';
 import { useAuth } from '../../src/auth';
-import { colors, font } from '../../src/theme';
+import { colors, font, fonts } from '../../src/theme';
 import { Button, Field, Notice, PasswordField, Screen } from '../../src/ui';
 
 export default function Entrar() {
@@ -62,7 +62,7 @@ export default function Entrar() {
       />
       <PasswordField label="Senha" value={senha} onChangeText={setSenha} textContentType="password" autoComplete="current-password" onSubmitEditing={submit} returnKeyType="go" />
       <Button title={busy ? 'Entrando…' : 'Entrar'} onPress={submit} busy={busy} />
-      <Link href="/esqueci" style={{ color: colors.gold, textAlign: 'center', marginTop: 18, fontWeight: '700' }}>
+      <Link href="/esqueci" style={{ color: colors.gold, textAlign: 'center', marginTop: 18, fontFamily: fonts.bold }}>
         Esqueci minha senha
       </Link>
       <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 24 }} />

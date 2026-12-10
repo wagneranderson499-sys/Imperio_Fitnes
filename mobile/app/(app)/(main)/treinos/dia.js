@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { post } from '../../../../src/api';
@@ -7,7 +7,7 @@ import { useData } from '../../../../src/data';
 import { exInfo, officialSheet, sheetDays } from '../../../../src/format';
 import Locked from '../../../../src/Locked';
 import { colors, font } from '../../../../src/theme';
-import { Button, Empty, Notice, Screen } from '../../../../src/ui';
+import { BackBar, Button, Empty, Notice, Screen } from '../../../../src/ui';
 import { Chips, ExStats, Thumb } from '../../../../src/workout';
 
 export default function Dia() {
@@ -65,8 +65,8 @@ export default function Dia() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'TREINO ' + d }} />
       <Screen>
+        <BackBar title={'Treino ' + d} sub={items.length + ' exercício' + (items.length === 1 ? '' : 's')} />
         {running ? (
           <View style={{ marginBottom: 14 }}>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.field, overflow: 'hidden' }}>

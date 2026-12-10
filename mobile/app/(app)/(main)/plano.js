@@ -7,7 +7,7 @@ import { api, post } from '../../../src/api';
 import { useData } from '../../../src/data';
 import { addDays, billStatus, capitalize, fmtDay, fullDate, money, monthOf, PAYABLE, periodLabel, planState, shortPlan, todayIso } from '../../../src/format';
 import { colors, font } from '../../../src/theme';
-import { Badge, Button, Card, Field, Notice, Row, Screen, Sheet, useToast } from '../../../src/ui';
+import { Badge, Button, Card, Field, Heading, Notice, Row, Screen, Sheet, useToast } from '../../../src/ui';
 
 function PlanCards({ plans, mode, currentId, onPick }) {
   const ordered = plans.slice().sort((a, b) => Number(b.precoAtual) - Number(a.precoAtual));
@@ -252,8 +252,7 @@ export default function Plano() {
     const pending = enrollments.find(m => m.status === 'PENDENTE');
     return (
       <Screen refreshing={refreshing} onRefresh={pull}>
-        <Text style={font.kicker}>MINHA ASSINATURA</Text>
-        <Text style={[font.title, { marginTop: 4, marginBottom: 14 }]}>Meu plano</Text>
+        <Heading kicker="MINHA ASSINATURA" title="Meu plano" sub="Gerencie sua matrícula e pagamentos." />
         {pending ? (
           <Notice tone="warn" text={'Matrícula solicitada: ' + (shortPlan(plans.find(x => x.id === pending.planoId)?.nome) || 'plano escolhido') + '. A academia vai confirmar a sua matrícula.'} />
         ) : !plans.length ? (
@@ -274,7 +273,7 @@ export default function Plano() {
     return (
       <Screen>
         <Button title="Voltar" variant="outline" small icon="chevron-back" onPress={() => setView('main')} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
-        <Text style={[font.title, { marginBottom: 6 }]}>Trocar de plano</Text>
+        <Text style={[font.h1, { marginBottom: 6 }]}>Trocar de plano</Text>
         <Text style={[font.muted, { marginBottom: 14 }]}>
           Escolha o novo plano. A troca vale na hora: o mês que você já pagou continua até a data dele, e a mensalidade de {monthOf(mb?.competencia || mb?.vencimento)} passa a ser no valor do plano novo. Se houver diferença de valor neste mês, ela é acertada na recepção.
         </Text>
@@ -291,6 +290,7 @@ export default function Plano() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={pull}>
+      <Heading kicker="MINHA ASSINATURA" title="Meu plano" sub="Gerencie sua matrícula e pagamentos." />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -336,7 +336,7 @@ export default function Plano() {
                   <Text style={font.small}>Plano {shortPlan(m.planoNome)}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={[font.body, { fontWeight: '700' }]}>{money(m.valor)}</Text>
+                  <Text style={[font.body, { }]}>{money(m.valor)}</Text>
                   <Text style={{ fontSize: 12, color: { ok: colors.ok, bad: colors.bad, warn: colors.warn, muted: colors.muted }[s.tone] }}>{s.text}</Text>
                 </View>
               </View>

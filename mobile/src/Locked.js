@@ -14,7 +14,7 @@ export default function Locked() {
         <Text style={[font.muted, { marginTop: 8, textAlign: 'center', marginBottom: 24 }]}>
           Os treinos ficam indisponíveis até o pagamento da mensalidade. Você ainda pode ver o seu plano, pagar e falar com a academia.
         </Text>
-        <Button title="Ver meu plano e renovar" onPress={() => router.navigate('/plano')} style={{ alignSelf: 'stretch' }} />
+        <Button title="Ver meu plano e renovar" onPress={() => router.replace('/plano')} style={{ alignSelf: 'stretch' }} />
       </View>
     </Screen>
   );

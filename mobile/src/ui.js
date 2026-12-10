@@ -1,9 +1,11 @@
 // Peças de tela usadas em todo o app.
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, font, tone as tones } from './theme';
+import { router } from 'expo-router';
+import { API_URL, authHeaders } from './api';
+import { colors, font, fonts, tone as tones } from './theme';
 
 export function Screen({ children, refreshing, onRefresh, padded = true, scroll = true, style }) {
   const insets = useSafeAreaInsets();
@@ -22,12 +24,75 @@ export function Screen({ children, refreshing, onRefresh, padded = true, scroll 
   );
 }
 
-export function Heading({ kicker, title, sub }) {
+/** Cabeçalho de página igual ao do portal: chamada dourada, título grande e subtítulo. */
+export function Heading({ kicker, title, sub, pill }) {
   return (
-    <View style={{ marginBottom: 16 }}>
+    <View style={{ marginBottom: 18 }}>
       {kicker ? <Text style={font.kicker}>{kicker}</Text> : null}
-      <Text style={[font.title, { marginTop: 4 }]}>{title}</Text>
-      {sub ? <Text style={[font.muted, { marginTop: 4 }]}>{sub}</Text> : null}
+      <Text style={[font.title, { marginTop: 6 }]}>{title}</Text>
+      {sub || pill ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
+          {sub ? <Text style={[font.muted, { flexShrink: 1, fontSize: 15 }]}>{sub}</Text> : null}
+          {pill ? <Pill text={pill} /> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function Pill({ text }) {
+  return (
+    <View style={{ backgroundColor: colors.goldSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
+      <Text style={{ color: colors.gold, fontFamily: fonts.bold, fontSize: 13 }}>{text}</Text>
+    </View>
+  );
+}
+
+/** Cartão de número do Início: rótulo, valor grande e ícone dourado à direita. */
+export function StatCard({ label, value, icon, small }) {
+  return (
+    <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 20 }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[font.muted, { fontSize: 15 }]}>{label}</Text>
+        <Text style={[font.num, small && { fontSize: 28, lineHeight: 32 }, { marginTop: 4 }]} numberOfLines={2}>{value}</Text>
+      </View>
+      <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={26} color={colors.gold} />
+      </View>
+    </View>
+  );
+}
+
+/** Barra de voltar das telas de treino (como no portal): seta, título e subtítulo no centro. */
+export function BackBar({ title, sub, onBack }) {
+  return (
+    <View style={styles.backBar}>
+      <Pressable onPress={onBack || (() => router.back())} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={styles.backBtn}>
+        <Ionicons name="chevron-back" size={22} color={colors.gold} />
+      </Pressable>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Text style={[font.h2, { fontSize: 20, lineHeight: 24 }]} numberOfLines={1}>{title}</Text>
+        {sub ? <Text style={font.small} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      <View style={{ width: 42 }} />
+    </View>
+  );
+}
+
+/** Foto de perfil (guardada no servidor) ou as iniciais em dourado. */
+export function Avatar({ profile, size = 40 }) {
+  const [failed, setFailed] = useState(false);
+  const ini = String(profile?.nome || 'A').split(' ').filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const box = { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' };
+  if (profile?.fotoEm && !failed)
+    return (
+      <View style={box}>
+        <Image source={{ uri: API_URL + '/me/foto?v=' + encodeURIComponent(profile.fotoEm), headers: authHeaders() }} style={{ width: size, height: size }} onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
+      </View>
+    );
+  return (
+    <View style={box}>
+      <Text style={{ color: colors.goldDark, fontFamily: fonts.bold, fontSize: size * 0.36 }}>{ini}</Text>
     </View>
   );
 }
@@ -96,7 +161,7 @@ export function PasswordField({ label, ...props }) {
           style={styles.passToggle}
           hitSlop={8}
         >
-          <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>{show ? 'Ocultar' : 'Mostrar'}</Text>
+          <Text style={{ color: colors.gold, fontFamily: fonts.bold, fontSize: 13 }}>{show ? 'Ocultar' : 'Mostrar'}</Text>
         </Pressable>
       </View>
     </View>
@@ -107,7 +172,7 @@ export function Row({ label, value }) {
   return (
     <View style={styles.row}>
       <Text style={[font.muted, { flex: 1 }]}>{label}</Text>
-      <Text style={[font.body, { fontWeight: '700', textAlign: 'right' }]}>{value}</Text>
+      <Text style={[font.strong, { textAlign: 'right' }]}>{value}</Text>
     </View>
   );
 }
@@ -116,7 +181,7 @@ export function Badge({ text, tone = 'muted' }) {
   const t = tones[tone] || tones.muted;
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Text style={{ color: t.fg, fontSize: 12, fontWeight: '800' }}>{text}</Text>
+      <Text style={{ color: t.fg, fontSize: 12, fontFamily: fonts.bold }}>{text}</Text>
     </View>
   );
 }
@@ -127,7 +192,7 @@ export function Notice({ tone = 'warn', text, children }) {
     <View style={[styles.notice, { backgroundColor: t.bg, borderColor: t.fg + '55' }]}>
       <Ionicons name={tone === 'ok' ? 'checkmark-circle' : 'alert-circle'} size={18} color={t.fg} style={{ marginTop: 1 }} />
       <View style={{ flex: 1 }}>
-        {text ? <Text style={{ color: t.fg, fontSize: 14, lineHeight: 20 }}>{text}</Text> : null}
+        {text ? <Text style={{ color: t.fg, fontSize: 14, lineHeight: 20, fontFamily: fonts.body }}>{text}</Text> : null}
         {children}
       </View>
     </View>
@@ -192,7 +257,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={show}>
       {children}
       <Animated.View pointerEvents="none" style={[styles.toast, { opacity, bottom: 90 + insets.bottom }]} accessibilityLiveRegion="polite">
-        <Text style={{ color: colors.text, fontSize: 14, textAlign: 'center' }}>{msg}</Text>
+        <Text style={{ color: colors.text, fontSize: 14, textAlign: 'center', fontFamily: fonts.medium }}>{msg}</Text>
       </Animated.View>
     </ToastContext.Provider>
   );
@@ -202,16 +267,16 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   pad: { padding: 18 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  card: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 16, padding: 16, marginBottom: 12 },
-  btn: { minHeight: 50, borderRadius: 12, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 22, padding: 18, marginBottom: 14 },
+  btn: { minHeight: 52, borderRadius: 14, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { minHeight: 38, paddingHorizontal: 12, borderRadius: 10 },
   btnPrimary: { backgroundColor: colors.gold },
   btnOutline: { borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: 'transparent' },
   btnDanger: { backgroundColor: '#b91c1c' },
   btnGhost: { backgroundColor: 'transparent' },
-  btnText: { fontSize: 15, fontWeight: '800' },
-  label: { color: colors.text, fontWeight: '700', fontSize: 14, marginBottom: 6 },
-  input: { backgroundColor: colors.field, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, color: colors.text, fontSize: 16 },
+  btnText: { fontSize: 16, fontFamily: fonts.bold },
+  label: { color: colors.text, fontFamily: fonts.bold, fontSize: 14, marginBottom: 6 },
+  input: { backgroundColor: colors.field, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, color: colors.text, fontSize: 16, fontFamily: fonts.body },
   passToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 10 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
   badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
@@ -219,5 +284,7 @@ export const styles = StyleSheet.create({
   shade: { flex: 1, backgroundColor: '#000a' },
   sheet: { backgroundColor: colors.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, borderTopColor: colors.gold, borderTopWidth: 2 },
   grip: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, marginBottom: 14 },
+  backBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12, marginBottom: 16, borderBottomColor: colors.gold, borderBottomWidth: 2 },
+  backBtn: { width: 42, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', left: 20, right: 20, backgroundColor: '#1f1f23', borderColor: colors.lineStrong, borderWidth: 1, borderRadius: 14, padding: 14 },
 });

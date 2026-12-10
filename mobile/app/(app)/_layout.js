@@ -36,8 +36,7 @@ function Gate() {
         headerBackTitle: 'Voltar',
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="perfil" options={{ title: 'Meu perfil' }} />
+      <Stack.Screen name="(main)" options={{ headerShown: false }} />
       <Stack.Screen name="privacidade-app" options={{ title: 'Privacidade' }} />
     </Stack>
   );

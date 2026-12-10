@@ -58,7 +58,7 @@ O ideal é abrir as duas no nome da academia, porque a loja mostra o nome da con
 | Apple 3.1.3(e): serviço usado fora do app (a academia) não pode usar compra dentro do app da Apple | O pagamento é pelo Mercado Pago (PIX no app, cartão na página segura do Mercado Pago). Não há compra pela Apple nem pelo Google |
 | Apple 4.2: o app não pode ser só um site dentro de uma moldura | Telas nativas em React Native, nada de WebView |
 | Google: apps novos precisam mirar o Android 16 (API 36) | `expo-build-properties` com `targetSdkVersion: 36` |
-| Permissões só do que usa | O app não pede câmera, microfone, localização, contatos nem fotos; o Android bloqueia as que não usa |
+| Permissões só do que usa | Câmera e fotos só na hora de trocar a foto de perfil, com o motivo escrito no pedido; sem microfone, localização nem contatos |
 | Criptografia (pergunta de exportação da Apple) | `usesNonExemptEncryption: false`: o app só usa HTTPS |
 | Sign in with Apple | Não é exigido, porque o app não oferece login com Google, Facebook nem outra conta de terceiros |
 
@@ -70,14 +70,14 @@ e treino escolhido, e coloque o e-mail e a senha dele no campo "Sign-in informat
 próxima versão.
 
 **Google Play, Segurança dos dados.** O app coleta: nome, e-mail e telefone (Informações pessoais); data de
-nascimento (Outras informações); compras/histórico de pagamentos (Informações financeiras); "outras ações
+nascimento (Outras informações); foto de perfil (Fotos e vídeos); compras/histórico de pagamentos (Informações financeiras); "outras ações
 no app" (treinos e cargas). Tudo é usado para "Funcionalidade do app" e "Gerenciamento de conta". Nada é
 vendido e nada é usado para publicidade. Os dados são criptografados em trânsito. O usuário pode pedir a
 exclusão: informe o link da página de privacidade acima. Compartilhamento: só com prestadores de serviço
 (Mercado Pago, EmailJS, Render, Neon), o que o Google não conta como "compartilhar".
 
 **Apple, Privacidade do app (rótulo nutricional).** Marque "Dados vinculados a você": Informações de
-contato (nome, e-mail, telefone), Compras (histórico), Conteúdo do usuário/Outros (treinos e cargas),
+contato (nome, e-mail, telefone), Compras (histórico), Conteúdo do usuário (foto de perfil, treinos e cargas),
 Identificadores (ID do usuário). Finalidade: Funcionalidade do app. Rastreamento: não.
 
 **Classificação etária.** Responda que não há violência, conteúdo sexual, jogos de azar nem conversa entre

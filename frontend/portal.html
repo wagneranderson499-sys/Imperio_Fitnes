@@ -1949,9 +1949,9 @@
                 <div class="picture" id="profileAvatar"></div>
                 <div>
                   <h3 style="margin-bottom:6px" id="profileName">Mariana Silva</h3><label class="btn outline sm"
-                    for="photoInput">Alterar foto</label><input type="file" id="photoInput" accept="image/*" hidden
+                    for="photoInput">Alterar foto</label><input type="file" id="photoInput" accept="image/jpeg,image/png" hidden
                     onchange="uploadPhoto(event)">
-                  <p class="small-note" style="margin:5px 0">Imagem salva somente neste navegador.</p>
+                  <button type="button" class="btn outline sm" style="margin-left:6px;display:none" id="removePhotoBtn" onclick="removePhoto()">Remover foto</button><p class="small-note" style="margin:5px 0">Foto do seu rosto, de frente. Aparece no portal e no app.</p>
                 </div>
               </div>
               <details class="meus-dados" id="meusDados">
@@ -2297,7 +2297,7 @@ function renderWorkouts(){const w=officialSheet();const head=document.querySelec
  else if(wkView.mode==='exercise'&&w)html=viewExercise(w,wkView.day,wkView.ex);
  else {wkView.mode='list';html=viewList(w);}
  $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Escolha seu treino';icons();}
-function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,heroCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,statPlan:planInfo?.contrato?'Plano '+shortPlan(planInfo.contrato.planoNome):c?.planoNome||'Sem plano',statDue:dayMonth(planInfo?.mensalidade?.vencimento||dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id))$(id).textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
+function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,heroCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,statPlan:planInfo?.contrato?'Plano '+shortPlan(planInfo.contrato.planoNome):c?.planoNome||'Sem plano',statDue:dayMonth(planInfo?.mensalidade?.vencimento||dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id)){const el=$(id);const ini=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if(profile.fotoEm&&/^[0-9T:.\-+Z ]+$/.test(String(profile.fotoEm))){el.textContent='';const im=document.createElement('img');im.alt='';im.src='/api/me/foto?v='+encodeURIComponent(profile.fotoEm);im.onerror=()=>{el.textContent=ini};el.appendChild(im)}else el.textContent=ini}if($('removePhotoBtn'))$('removePhotoBtn').style.display=profile.fotoEm?'':'none';if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 renderWorkouts();
 renderLibrary();renderLoadHistory();
 $('planDemoV4').innerHTML=planSection(c);renderPlanAlert();renderNav();
@@ -2353,7 +2353,9 @@ function addLoad(){let o=loadPick;const typed=norm($('loadSearch').value.trim())
  const kg=Number(String($('loadKg').value).replace(',','.').trim());if(!(kg>0&&kg<100000)){toast('Informe a carga em kg.');$('loadKg').focus();return;}
  action(async()=>{await put('/me/cargas',{fichaExercicioId:o.id,cargaKg:Math.round(kg*100)/100,observacao:''});$('loadKg').value='';$('loadSearch').value='';loadPick=null},'Carga de '+fmtKg(kg)+' registrada.')}
 function markRead(){action(async()=>{for(const n of notices.filter(n=>!n.lidaEm))await put('/me/notificacoes/'+n.id+'/leitura',undefined)})}
-function uploadPhoto(){toast('Envio de foto de perfil ainda não integrado.')}
+async function uploadPhoto(ev){const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;if(!/^image\/(jpeg|png)$/.test(f.type)||!/\.(jpe?g|png)$/i.test(f.name)){toast('Escolha uma foto em JPG ou PNG.');return}if(f.size>5242880){toast('A foto precisa ter até 5 MB.');return}const fd=new FormData();fd.append('arquivo',f,f.name);try{await api('/me/foto',{method:'PUT',body:fd});await refresh();toast('Foto atualizada.')}catch(e){toast(e.message||'Não foi possível enviar a foto agora.')}}
+async function removePhoto(){if(!await ask('Remover a sua foto de perfil?',{ok:'Remover'}))return;try{await api('/me/foto',{method:'DELETE'});await refresh();toast('Foto removida.')}catch(e){toast(e.message||'Não foi possível remover agora.')}}
+window.uploadPhoto=uploadPhoto;window.removePhoto=removePhoto;
 function openAcademyWhatsApp(){if(contact)window.open(contact+'?text='+encodeURIComponent('Olá! Sou aluno da Império Fitness e queria uma ajuda.'),'_blank','noopener,noreferrer');else toast('Contato ainda não publicado pela academia.')}
 async function resetDemo(){if(new URLSearchParams(location.search).get('demo')==='1'){location.href='/login.html';return;}try{await logout()}finally{location.href='/login.html'}}
 // Troca de senha pelo Perfil. O servidor encerra todas as sessões depois da troca, então o aluno

@@ -18,7 +18,8 @@ public class StudentService {
       a.meta_mensal,a.status_biometria,a.revisao,a.criado_em,
       (SELECT f.modelo_id FROM ficha_treino f WHERE f.aluno_id=a.id AND f.status='APROVADO'
        AND f.origem<>'ALUNO' AND (f.vigencia_fim IS NULL OR f.vigencia_fim>=current_date)
-       ORDER BY f.criada_em DESC,f.id LIMIT 1) AS modelo_id
+       ORDER BY f.criada_em DESC,f.id LIMIT 1) AS modelo_id,
+      (SELECT fo.atualizada_em FROM usuario_foto fo WHERE fo.usuario_id=u.id) AS foto_em
       FROM aluno a JOIN usuario u ON u.id=a.usuario_id
       """;
 

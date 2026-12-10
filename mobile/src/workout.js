@@ -7,14 +7,14 @@ import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { api, imageSource } from './api';
 import { useData } from './data';
 import { addDays, DAY_ORDER, DAY_SHORT, exInfo, nextTrainingDay, officialSheet, orderedEx, shortPlan } from './format';
-import { colors, font } from './theme';
+import { colors, font, fonts } from './theme';
 import { Badge, Button, Card } from './ui';
 
 export function Thumb({ media, label, play, size = 58 }) {
   const src = imageSource(media);
   return (
     <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      {src ? <Image source={src} style={{ width: size, height: size }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Text style={{ fontWeight: '900', fontSize: 20, color: colors.goldDark }}>{label || ''}</Text>}
+      {src ? <Image source={src} style={{ width: size, height: size }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.goldDark }}>{label || ''}</Text>}
       {play ? (
         <View style={{ position: 'absolute', right: 4, bottom: 4, backgroundColor: colors.gold, borderRadius: 10, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="play" size={11} color={colors.goldDark} />
@@ -72,7 +72,7 @@ export function WeekStrip({ planName }) {
           return (
             <View key={wd} style={{ alignItems: 'center', width: 40, paddingVertical: 6, borderRadius: 10, backgroundColor: today ? colors.field : 'transparent', borderWidth: today ? 1 : 0, borderColor: colors.gold }}>
               <Text style={{ fontSize: 11, color: on ? colors.text : colors.faint }}>{DAY_SHORT[wd]}</Text>
-              {done ? <Ionicons name="checkmark-circle" size={20} color={colors.ok} style={{ marginTop: 2 }} /> : <Text style={{ fontWeight: '800', marginTop: 4, color: on ? colors.gold : colors.faint }}>{date.slice(8)}</Text>}
+              {done ? <Ionicons name="checkmark-circle" size={20} color={colors.ok} style={{ marginTop: 2 }} /> : <Text style={{ fontFamily: fonts.bold, marginTop: 4, color: on ? colors.gold : colors.faint }}>{date.slice(8)}</Text>}
             </View>
           );
         })}

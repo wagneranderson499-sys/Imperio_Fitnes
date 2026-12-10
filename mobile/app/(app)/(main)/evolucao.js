@@ -6,7 +6,7 @@ import { useData } from '../../../src/data';
 import { fmtDay, fmtKg, loadHistory, loadOptions, matchScore, norm } from '../../../src/format';
 import Locked from '../../../src/Locked';
 import { colors, font } from '../../../src/theme';
-import { Button, Card, Empty, Field, Row, Screen, useToast } from '../../../src/ui';
+import { Button, Card, Empty, Field, Heading, Row, Screen, useToast } from '../../../src/ui';
 
 export default function Evolucao() {
   const { sheets, loads, blocked, action, refreshing, pull } = useData();
@@ -47,8 +47,7 @@ export default function Evolucao() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={pull}>
-      <Text style={font.kicker}>ACOMPANHE SUAS CONQUISTAS</Text>
-      <Text style={[font.title, { marginTop: 4, marginBottom: 14 }]}>Minha evolução</Text>
+      <Heading kicker="ACOMPANHE SUAS CONQUISTAS" title="Minha evolução" sub="O registro das cargas que você usa em cada exercício." />
       <Card title="Registro de cargas">
         <Text style={[font.muted, { marginBottom: 12 }]}>Anote a carga que você usou em cada exercício e acompanhe a sua evolução.</Text>
         {!opts.length ? (

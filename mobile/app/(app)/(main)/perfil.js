@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
-import { api, patch, post, put } from '../../src/api';
-import { useAuth } from '../../src/auth';
-import { useData } from '../../src/data';
-import { cleanPhone, fullDate, initials, maskDate, parseBrDate, passwordChangeError, todayIso } from '../../src/format';
-import { colors, font } from '../../src/theme';
-import { Button, Card, Field, Notice, PasswordField, Screen, Sheet, useToast } from '../../src/ui';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { api, patch, post, put } from '../../../src/api';
+import { useAuth } from '../../../src/auth';
+import { useData } from '../../../src/data';
+import { cleanPhone, fullDate, maskDate, parseBrDate, passwordChangeError, todayIso } from '../../../src/format';
+import { choosePhoto } from '../../../src/photo';
+import { colors, font, fonts } from '../../../src/theme';
+import { Avatar, Badge, Button, Card, Field, Heading, Notice, PasswordField, Screen, Sheet, useToast } from '../../../src/ui';
 
 const PREF_CATS = ['GERAL', 'TREINO', 'PROMOCOES'];
 
@@ -106,7 +107,7 @@ function Item({ icon, title, sub, onPress, danger }) {
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomColor: colors.line, borderBottomWidth: 1 }, pressed && { opacity: 0.7 }]}>
       <Ionicons name={icon} size={20} color={danger ? colors.bad : colors.gold} />
       <View style={{ flex: 1 }}>
-        <Text style={[font.body, danger && { color: colors.bad }]}>{title}</Text>
+        <Text style={[font.strong, danger && { color: colors.bad }]}>{title}</Text>
         {sub ? <Text style={font.small}>{sub}</Text> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.faint} />
@@ -115,7 +116,8 @@ function Item({ icon, title, sub, onPress, danger }) {
 }
 
 export default function Perfil() {
-  const { profile, planInfo, contact, action } = useData();
+  const { profile, planInfo, contact, action, refresh } = useData();
+  const [photoBusy, setPhotoBusy] = useState(false);
   const { logout } = useAuth();
   const toast = useToast();
   const [openData, setOpenData] = useState(false);
@@ -170,20 +172,36 @@ export default function Perfil() {
     ]);
   }
 
-  const help = () =>
-    contact
-      ? Linking.openURL(contact + '?text=' + encodeURIComponent('Olá! Sou aluno da Império Fitness e queria uma ajuda.'))
-      : toast('Contato ainda não publicado pela academia. Fale com a recepção.');
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginBottom: 18 }}>
-        <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.goldDark, fontWeight: '900', fontSize: 26 }}>{initials(profile.nome)}</Text>
+      <Heading kicker="SUAS INFORMAÇÕES" title="Meu perfil" sub="Atualize seus dados e sua foto." />
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Avatar profile={profile} size={90} />
+          <View style={{ flex: 1 }}>
+            <Text style={[font.h3, { fontSize: 18 }]}>{profile.nome}</Text>
+            <Text style={[font.small, { marginBottom: 10 }]}>{profile.email}</Text>
+            <Button
+              small
+              variant="outline"
+              title={profile.fotoEm ? 'Alterar foto' : 'Adicionar foto'}
+              icon="camera-outline"
+              busy={photoBusy}
+              style={{ alignSelf: 'flex-start' }}
+              onPress={() =>
+                choosePhoto({
+                  hasPhoto: !!profile.fotoEm,
+                  onStart: () => setPhotoBusy(true),
+                  onDone: async msg => { await refresh().catch(() => {}); setPhotoBusy(false); toast(msg); },
+                  onError: msg => { setPhotoBusy(false); toast(msg); },
+                })
+              }
+            />
+          </View>
         </View>
-        <Text style={[font.h2, { marginTop: 10 }]}>{profile.nome}</Text>
-        <Text style={font.muted}>{profile.email}</Text>
-      </View>
+        <Text style={[font.small, { marginTop: 12 }]}>Foto do seu rosto, de frente. Aparece no app e no portal.</Text>
+      </Card>
 
       <Card>
         <Pressable onPress={() => setOpenData(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: openData }} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -204,7 +222,24 @@ export default function Perfil() {
         ) : null}
       </Card>
 
-      <Card title="Avisos da academia">
+      <Card title="Segurança e acesso">
+        <Text style={[font.muted, { marginBottom: 12 }]}>Gerencie sua senha e consulte o acesso à academia.</Text>
+        <Button title="Alterar senha" variant="outline" icon="key-outline" onPress={() => setPwd(true)} />
+        <Text style={[font.h3, { marginTop: 20, marginBottom: 8 }]}>Reconhecimento facial</Text>
+        <Badge text="Não cadastrado" tone="muted" />
+        <Text style={[font.small, { marginTop: 10 }]}>
+          A biometria facial é um dado pessoal sensível. O cadastro exigirá integração compatível com a catraca, informações claras sobre o tratamento de dados e medidas de proteção.
+        </Text>
+        <Button
+          small
+          variant="outline"
+          title="Saiba como funcionará"
+          style={{ alignSelf: 'flex-start', marginTop: 12 }}
+          onPress={() => Alert.alert('Acesso facial', 'O cadastro facial será disponibilizado apenas após a integração segura com a catraca e a definição das regras de privacidade, retenção e alternativas de acesso. A sua foto de perfil não é usada para isso sem a sua autorização.')}
+        />
+      </Card>
+
+      <Card title="Preferências de notificações">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text style={[font.muted, { flex: 1 }]}>Avisos gerais, de treino e promoções. Os avisos de mensalidade continuam chegando, porque fazem parte do seu plano.</Text>
           <Switch value={prefOn} onValueChange={savePref} disabled={prefBusy} trackColor={{ true: colors.gold, false: colors.lineStrong }} thumbColor="#fff" accessibilityLabel="Receber avisos da academia" />
@@ -212,8 +247,7 @@ export default function Perfil() {
       </Card>
 
       <Card>
-        <Item icon="key-outline" title="Alterar senha" onPress={() => setPwd(true)} />
-        <Item icon="logo-whatsapp" title="Ajuda pelo WhatsApp" sub="Dúvidas sobre treinos, mensalidade ou cadastro" onPress={help} />
+        <Item icon="headset-outline" title="Ajuda e suporte" sub="Fale com a academia pelo WhatsApp" onPress={() => router.replace('/ajuda')} />
         <Item icon="shield-checkmark-outline" title="Política de privacidade" onPress={() => router.push('/privacidade-app')} />
         <Item icon="log-out-outline" title="Sair da conta" onPress={confirmLogout} />
         <Item icon="trash-outline" title="Excluir minha conta" sub="Apaga os seus dados e cancela o plano" danger onPress={() => setDel(true)} />

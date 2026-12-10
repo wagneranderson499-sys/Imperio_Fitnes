@@ -4,8 +4,8 @@ import { Pressable, Text, View } from 'react-native';
 import { put } from '../../../../src/api';
 import { useData } from '../../../../src/data';
 import { DAY_LONG, DAY_ORDER } from '../../../../src/format';
-import { colors, font } from '../../../../src/theme';
-import { Button, Screen, useToast } from '../../../../src/ui';
+import { colors, font, fonts } from '../../../../src/theme';
+import { BackBar, Button, Screen, useToast } from '../../../../src/ui';
 
 export default function Dias() {
   const { weekInfo, action } = useData();
@@ -36,7 +36,7 @@ export default function Dias() {
 
   return (
     <Screen>
-      <Text style={font.title}>ESCOLHA {lim} DIAS</Text>
+      <BackBar title="Meus dias de treino" sub={'Escolha ' + lim + ' dias'} />
       <Text style={[font.muted, { marginTop: 4, marginBottom: 16 }]}>O seu plano libera {lim} treinos por semana. O treino fica disponível nos dias que você marcar.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {DAY_ORDER.map(wd => {
@@ -49,7 +49,7 @@ export default function Dias() {
               accessibilityState={{ checked: on }}
               style={{ paddingVertical: 12, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.gold : colors.lineStrong, backgroundColor: on ? colors.gold : 'transparent' }}
             >
-              <Text style={{ color: on ? colors.goldDark : colors.text, fontWeight: '700' }}>{DAY_LONG[wd].replace('-feira', '')}</Text>
+              <Text style={{ color: on ? colors.goldDark : colors.text, fontFamily: fonts.bold }}>{DAY_LONG[wd].replace('-feira', '')}</Text>
             </Pressable>
           );
         })}
