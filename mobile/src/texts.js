@@ -6,7 +6,7 @@ export const REGRAS = [
   'Ela pode ser paga pelo app (PIX ou cartão, pelo Mercado Pago) ou na recepção.',
   'Depois do vencimento, o app fica aberto mais 5 dias para você renovar. Passado esse prazo, ele fecha até o pagamento.',
   'A troca de plano fica liberada nos 7 dias depois de pagar ou quando o mês de treino acaba. Diferença de valor é acertada na recepção.',
-  'O cancelamento é pedido pelo app e confirmado pela academia. Não há reembolso das mensalidades já pagas.',
+  'O cancelamento é pedido pelo app e confirmado pela academia. Não há devolução do valor já pago, exceto para quem pagou pelo app ou pelo portal há até 7 dias.',
 ];
 
 export const PRIVACIDADE_ATUALIZADA = '10/12/2026';

@@ -239,7 +239,7 @@ export default function Plano() {
       ) : null}
       {confirm.type === 'cancel' ? (
         <>
-          <Notice tone="warn" text="Não há reembolso das mensalidades já pagas." />
+          <Notice tone="warn" text="Não há devolução do valor já pago. Se você pagou pelo app ou pelo portal há até 7 dias, peça a devolução na recepção." />
           <Field label="Quer contar o motivo? (opcional)" value={why} onChangeText={setWhy} maxLength={400} multiline placeholder="Ex.: vou mudar de cidade" style={{ minHeight: 80, textAlignVertical: 'top' }} />
           <Button title="Pedir o cancelamento" variant="danger" busy={busy} onPress={() => run(() => post('/me/solicitacoes', { contratoId: k.id, tipo: 'CANCELAMENTO', planoDestinoId: null, motivo: why.trim() || 'Cancelamento pedido pelo app' }), 'Pedido de cancelamento enviado.')} />
         </>

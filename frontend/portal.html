@@ -1986,7 +1986,7 @@
                 <h2>Excluir minha conta</h2>
               </div>
             </div>
-            <p class="muted">Apaga os seus dados pessoais, os seus treinos e a sua evolução, e cancela o seu plano. Os dias que ainda faltam do mês pago se perdem, e devolução de dinheiro é com a recepção. Os pagamentos já feitos ficam guardados sem o seu nome, para a contabilidade da academia. Não dá para desfazer.</p>
+            <p class="muted">Apaga os seus dados pessoais, os seus treinos e a sua evolução, e cancela o seu plano. Não há devolução do valor já pago, mesmo com o plano ativo: os dias que ainda faltam do mês pago se perdem. Só quem pagou pelo portal ou pelo app há até 7 dias pode pedir a devolução, na recepção, antes de excluir. Os pagamentos já feitos ficam guardados sem o seu nome, para a contabilidade da academia. Não dá para desfazer.</p>
             <button type="button" class="btn outline danger-text" onclick="openDeleteAccount()">Excluir minha conta</button>
           </div>
         </section>
@@ -2144,7 +2144,7 @@ window.askSwap=i=>{const p=plans[i],k=planInfo?.contrato,mb=planInfo?.mensalidad
  openModal('Trocar para o plano '+shortPlan(p.nome),money(p.precoAtual)+periodLabel(p.periodicidade),'<p>A troca vale agora: o seu plano passa a ser o '+esc(shortPlan(p.nome))+' e a mensalidade de '+esc(monthOf(mb?.competencia||mb?.vencimento))+' fica em '+money(p.precoAtual)+', com o mesmo vencimento ('+fullDate(mb?.vencimento)+'). Depois é só pagar.</p><div class="actions"><button class="btn outline" onclick="closeModal()">Voltar</button><button class="btn" onclick="confirmSwap('+i+')">Trocar de plano</button></div>')};
 window.confirmSwap=i=>{const p=plans[i];closeModal();action(async()=>{await put('/me/plano/troca',{planoId:p.id});planView='main'},'Pronto! Seu plano agora é o '+shortPlan(p.nome)+'.')};
 window.askCancel=()=>{if(!planInfo?.contrato)return;
- openModal('Cancelar plano','O pedido vai para a academia, que confirma o cancelamento.','<p class="plan-alert warn">Não há reembolso das mensalidades já pagas.</p><div class="field"><label for="cancelWhy">Quer contar o motivo? (opcional)</label><textarea id="cancelWhy" maxlength="400" placeholder="Ex.: vou mudar de cidade"></textarea></div><div class="actions"><button class="btn outline" onclick="closeModal()">Voltar</button><button class="btn danger-solid" onclick="confirmCancel()">Pedir o cancelamento</button></div>')};
+ openModal('Cancelar plano','O pedido vai para a academia, que confirma o cancelamento.','<p class="plan-alert warn">Não há devolução do valor já pago, exceto para quem pagou pelo portal ou pelo app há até 7 dias.</p><div class="field"><label for="cancelWhy">Quer contar o motivo? (opcional)</label><textarea id="cancelWhy" maxlength="400" placeholder="Ex.: vou mudar de cidade"></textarea></div><div class="actions"><button class="btn outline" onclick="closeModal()">Voltar</button><button class="btn danger-solid" onclick="confirmCancel()">Pedir o cancelamento</button></div>')};
 window.confirmCancel=()=>{const k=planInfo?.contrato;const why=($('cancelWhy')?.value||'').trim();closeModal();action(()=>put('/me/solicitacoes',{contratoId:k.id,tipo:'CANCELAMENTO',planoDestinoId:null,motivo:why||'Cancelamento pedido pelo portal'}),'Pedido de cancelamento enviado.')};
 // Pagar a mensalidade: PIX (QR code e copia e cola dentro do portal) ou cartão (página segura do
 // Mercado Pago). Sem o Mercado Pago configurado, fica só o pagamento na recepção.
@@ -2379,15 +2379,20 @@ function openChangePassword(){
 }
 Object.assign(window,{openChangePassword});
 // Exclusão da conta pelo próprio aluno: confirma com a senha; a sessão termina no servidor.
+// Aviso de devolução na exclusão: não há devolução do que já foi pago. A exceção é o direito de
+// arrependimento (CDC, art. 49): quem contratou pela internet pode desistir em até 7 dias.
+function delAviso(){const k=planInfo?.contrato,b=planInfo?.mensalidade;const pago=k&&planInfo?.situacao==='EM_DIA'&&b?'<p style="margin:0 0 8px">Seu plano <strong>'+esc(shortPlan(k.planoNome))+'</strong> está pago até <strong>'+esc(fullDate(b.vencimento))+'</strong>. Ao excluir a conta, o plano é cancelado na hora e esses dias se perdem.</p>':'';return '<div class="alert" role="note" style="background:#33280b;border:1px solid #fcd34d55;color:#fcd34d;border-radius:12px;padding:12px 14px;margin-bottom:14px">'+pago+'<p style="margin:0"><strong>Não há devolução do valor já pago</strong>, mesmo com o plano ativo. Se você pagou pelo portal ou pelo app há até 7 dias, pode pedir a devolução na recepção antes de excluir a conta.</p></div>'}
 function openDeleteAccount(){
  openModal('Excluir minha conta','Isso apaga os seus dados e cancela o seu plano. Não dá para desfazer.',
-  '<form id="delForm" novalidate>'+passField('delSenha','Digite a sua senha para confirmar','current-password')+
+  '<form id="delForm" novalidate>'+delAviso()+passField('delSenha','Digite a sua senha para confirmar','current-password')+
+  '<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px;cursor:pointer"><input type="checkbox" id="delCiente" style="margin-top:3px;width:18px;height:18px;accent-color:#ffc21a"><span>Entendi que <strong>não há devolução</strong> do valor já pago.</span></label>'+
   '<p class="small-note" id="delErro" role="alert" style="color:#f87171;min-height:1.2em"></p>'+
   '<div class="actions"><button type="button" class="btn outline" onclick="closeModal()">Cancelar</button>'+
   '<button type="submit" class="btn danger-solid" id="delConfirmar">Excluir minha conta</button></div></form>');
  setTimeout(()=>$('delSenha')?.focus(),50);
  $('delForm').addEventListener('submit',async e=>{e.preventDefault();const senha=$('delSenha').value,err=$('delErro'),btn=$('delConfirmar');
   if(!senha){err.textContent='Digite a sua senha.';$('delSenha').focus();return}
+  if(!$('delCiente').checked){err.textContent='Marque que você entendeu que não há devolução do valor já pago.';$('delCiente').focus();return}
   if(!connected){err.textContent='No modo apresentação nenhuma conta é excluída.';return}
   btn.disabled=true;btn.textContent='Excluindo…';err.textContent='';
   try{await api('/auth/delete-account',{method:'POST',body:{senha}});

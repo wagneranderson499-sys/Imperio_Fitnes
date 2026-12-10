@@ -6,7 +6,7 @@ import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import { api, patch, post, put } from '../../../src/api';
 import { useAuth } from '../../../src/auth';
 import { useData } from '../../../src/data';
-import { cleanPhone, fullDate, maskDate, parseBrDate, passwordChangeError, todayIso } from '../../../src/format';
+import { cleanPhone, fullDate, maskDate, parseBrDate, passwordChangeError, shortPlan, todayIso } from '../../../src/format';
 import { choosePhoto } from '../../../src/photo';
 import { colors, font, fonts } from '../../../src/theme';
 import { Avatar, Badge, Button, Card, Field, Heading, Notice, PasswordField, Screen, Sheet, useToast } from '../../../src/ui';
@@ -66,18 +66,24 @@ function ChangePassword({ visible, onClose }) {
 
 function DeleteAccount({ visible, onClose }) {
   const { forget } = useAuth();
+  const { planInfo } = useData();
   const [senha, setSenha] = useState('');
+  const [ciente, setCiente] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (visible) {
       setSenha('');
+      setCiente(false);
       setErr('');
     }
   }, [visible]);
+  const k = planInfo?.contrato, b = planInfo?.mensalidade;
+  const pago = k && b && planInfo?.situacao === 'EM_DIA';
 
   async function submit() {
     if (!senha) return setErr('Digite a sua senha.');
+    if (!ciente) return setErr('Marque que você entendeu que não há devolução do valor já pago.');
     setBusy(true);
     setErr('');
     try {
@@ -90,11 +96,28 @@ function DeleteAccount({ visible, onClose }) {
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Excluir minha conta" sub="Isso apaga os seus dados e cancela o seu plano. Não dá para desfazer.">
-      <Text style={[font.muted, { marginBottom: 14 }]}>
-        Apaga os seus dados pessoais, os seus treinos e a sua evolução, e cancela o seu plano. Os dias que ainda faltam do mês pago se perdem, e devolução de dinheiro é com a recepção. Os pagamentos já feitos ficam guardados sem o seu nome, para a contabilidade da academia.
+    <Sheet visible={visible} onClose={onClose} title="Excluir minha conta" sub="Não dá para desfazer.">
+      <Text style={[font.muted, { marginBottom: 12 }]}>
+        Apaga os seus dados pessoais, os seus treinos e a sua evolução, e cancela o seu plano. Os pagamentos já feitos ficam guardados sem o seu nome, para a contabilidade da academia.
       </Text>
+      {/* Não há devolução do que já foi pago; a exceção é o direito de arrependimento (CDC, art. 49): até 7 dias para quem contratou pela internet. */}
+      <Notice tone="warn">
+        {pago ? (
+          <Text style={{ color: colors.warn, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, marginBottom: 8 }}>
+            Seu plano <Text style={{ fontFamily: fonts.bold }}>{shortPlan(k.planoNome)}</Text> está pago até <Text style={{ fontFamily: fonts.bold }}>{fullDate(b.vencimento)}</Text>. Ao excluir a conta, o plano é cancelado na hora e esses dias se perdem.
+          </Text>
+        ) : null}
+        <Text style={{ color: colors.warn, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 }}>
+          <Text style={{ fontFamily: fonts.bold }}>Não há devolução do valor já pago</Text>, mesmo com o plano ativo. Se você pagou pelo app ou pelo portal há até 7 dias, pode pedir a devolução na recepção antes de excluir a conta.
+        </Text>
+      </Notice>
       <PasswordField label="Digite a sua senha para confirmar" value={senha} onChangeText={setSenha} textContentType="password" autoComplete="current-password" />
+      <Pressable onPress={() => setCiente(c => !c)} accessibilityRole="checkbox" accessibilityState={{ checked: ciente }} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 14 }}>
+        <Ionicons name={ciente ? 'checkbox' : 'square-outline'} size={24} color={colors.gold} />
+        <Text style={[font.body, { flex: 1 }]}>
+          Entendi que <Text style={{ fontFamily: fonts.bold }}>não há devolução</Text> do valor já pago.
+        </Text>
+      </Pressable>
       {err ? <Notice tone="bad" text={err} /> : null}
       <Button title="Excluir minha conta" variant="danger" onPress={submit} busy={busy} />
       <Button title="Cancelar" variant="outline" onPress={onClose} style={{ marginTop: 10 }} />
@@ -250,7 +273,7 @@ export default function Perfil() {
         <Item icon="headset-outline" title="Ajuda e suporte" sub="Fale com a academia pelo WhatsApp" onPress={() => router.replace('/ajuda')} />
         <Item icon="shield-checkmark-outline" title="Política de privacidade" onPress={() => router.push('/privacidade-app')} />
         <Item icon="log-out-outline" title="Sair da conta" onPress={confirmLogout} />
-        <Item icon="trash-outline" title="Excluir minha conta" sub="Apaga os seus dados e cancela o plano" danger onPress={() => setDel(true)} />
+        <Item icon="trash-outline" title="Excluir minha conta" sub="Apaga os seus dados e cancela o plano, sem devolução" danger onPress={() => setDel(true)} />
       </Card>
 
       <Text style={[font.small, { textAlign: 'center', marginTop: 10 }]}>Império Fitness · versão {Application.nativeApplicationVersion || '1.0.0'}</Text>
