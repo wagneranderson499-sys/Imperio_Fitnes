@@ -36,14 +36,14 @@ export const fonts = {
 };
 
 export const font = {
-  title: { fontFamily: fonts.display, fontSize: 34, color: colors.text, textTransform: 'uppercase', lineHeight: 38 },
-  h1: { fontFamily: fonts.display, fontSize: 30, color: colors.text, textTransform: 'uppercase', lineHeight: 34 },
-  h2: { fontFamily: fonts.display, fontSize: 24, color: colors.text, textTransform: 'uppercase', lineHeight: 28 },
-  h3: { fontFamily: fonts.bold, fontSize: 16, color: colors.text, lineHeight: 22 },
-  num: { fontFamily: fonts.display, fontSize: 40, color: colors.text, lineHeight: 44 },
-  body: { fontFamily: fonts.body, fontSize: 15, color: colors.text, lineHeight: 22 },
-  strong: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, lineHeight: 22 },
-  muted: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, lineHeight: 20 },
+  title: { fontFamily: fonts.display, fontSize: 29, color: colors.text, textTransform: 'uppercase', lineHeight: 32 },
+  h1: { fontFamily: fonts.display, fontSize: 25, color: colors.text, textTransform: 'uppercase', lineHeight: 29 },
+  h2: { fontFamily: fonts.display, fontSize: 21, color: colors.text, textTransform: 'uppercase', lineHeight: 25 },
+  h3: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, lineHeight: 20 },
+  num: { fontFamily: fonts.display, fontSize: 32, color: colors.text, lineHeight: 36 },
+  body: { fontFamily: fonts.body, fontSize: 14, color: colors.text, lineHeight: 20 },
+  strong: { fontFamily: fonts.bold, fontSize: 14, color: colors.text, lineHeight: 20 },
+  muted: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, lineHeight: 19 },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.faint, lineHeight: 17 },
-  kicker: { fontFamily: fonts.bold, fontSize: 12, color: colors.gold, letterSpacing: 2.6 },
+  kicker: { fontFamily: fonts.bold, fontSize: 11, color: colors.gold, letterSpacing: 2.2 },
 };

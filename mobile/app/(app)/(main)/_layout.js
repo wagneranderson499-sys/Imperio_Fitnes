@@ -71,7 +71,7 @@ function Drawer({ open, onClose }) {
                 style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 14, marginBottom: 4, backgroundColor: active ? colors.gold : pressed ? colors.field : 'transparent' }]}
               >
                 <Ionicons name={icon} size={21} color={active ? colors.goldDark : colors.muted} />
-                <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: active ? colors.goldDark : colors.text }}>{name}</Text>
+                <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14, color: active ? colors.goldDark : colors.text }}>{name}</Text>
                 {blocked && LOCKABLE.includes(to) ? <Ionicons name="lock-closed" size={15} color={active ? colors.goldDark : colors.faint} /> : null}
               </Pressable>
             );
@@ -92,19 +92,19 @@ function TopBar({ onMenu }) {
   const { profile, notices } = useData();
   const unread = notices.some(n => !n.lidaEm);
   const first = String(profile.nome || 'Aluno').split(' ')[0];
-  const square = { width: 50, height: 50, borderRadius: 16, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.panel2, alignItems: 'center', justifyContent: 'center' };
+  const square = { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.panel2, alignItems: 'center', justifyContent: 'center' };
   return (
     <View style={{ paddingTop: insets.top + 6, paddingBottom: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomColor: colors.line, borderBottomWidth: 1, backgroundColor: colors.bg }}>
       <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Abrir o menu" style={square}>
         <Ionicons name="menu" size={24} color={colors.gold} />
       </Pressable>
-      <Text style={{ flex: 1, textAlign: 'right', fontFamily: fonts.body, fontSize: 15, color: colors.muted }} numberOfLines={1}>Olá, {first}</Text>
+      <Text style={{ flex: 1, textAlign: 'right', fontFamily: fonts.body, fontSize: 14, color: colors.muted }} numberOfLines={1}>Olá, {first}</Text>
       <Pressable onPress={() => router.replace('/avisos')} accessibilityRole="button" accessibilityLabel={unread ? 'Notificações, há avisos novos' : 'Notificações'} style={square}>
         <Ionicons name="notifications-outline" size={22} color={colors.gold} />
         {unread ? <View style={{ position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: '#e58b57' }} /> : null}
       </Pressable>
       <Pressable onPress={() => router.replace('/perfil')} accessibilityRole="button" accessibilityLabel="Meu perfil">
-        <Avatar profile={profile} size={50} />
+        <Avatar profile={profile} size={44} />
       </Pressable>
     </View>
   );

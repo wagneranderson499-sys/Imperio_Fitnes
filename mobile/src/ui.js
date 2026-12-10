@@ -32,7 +32,7 @@ export function Heading({ kicker, title, sub, pill }) {
       <Text style={[font.title, { marginTop: 6 }]}>{title}</Text>
       {sub || pill ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
-          {sub ? <Text style={[font.muted, { flexShrink: 1, fontSize: 15 }]}>{sub}</Text> : null}
+          {sub ? <Text style={[font.muted, { flexShrink: 1, fontSize: 14 }]}>{sub}</Text> : null}
           {pill ? <Pill text={pill} /> : null}
         </View>
       ) : null}
@@ -51,13 +51,13 @@ export function Pill({ text }) {
 /** Cartão de número do Início: rótulo, valor grande e ícone dourado à direita. */
 export function StatCard({ label, value, icon, small }) {
   return (
-    <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 20 }]}>
+    <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 }]}>
       <View style={{ flex: 1 }}>
-        <Text style={[font.muted, { fontSize: 15 }]}>{label}</Text>
-        <Text style={[font.num, small && { fontSize: 28, lineHeight: 32 }, { marginTop: 4 }]} numberOfLines={2}>{value}</Text>
+        <Text style={[font.muted, { fontSize: 14 }]}>{label}</Text>
+        <Text style={[font.num, small && { fontSize: 24, lineHeight: 28 }, { marginTop: 2 }]} numberOfLines={2}>{value}</Text>
       </View>
-      <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={26} color={colors.gold} />
+      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={22} color={colors.gold} />
       </View>
     </View>
   );
@@ -71,7 +71,7 @@ export function BackBar({ title, sub, onBack }) {
         <Ionicons name="chevron-back" size={22} color={colors.gold} />
       </Pressable>
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <Text style={[font.h2, { fontSize: 20, lineHeight: 24 }]} numberOfLines={1}>{title}</Text>
+        <Text style={[font.h2, { fontSize: 18, lineHeight: 22 }]} numberOfLines={1}>{title}</Text>
         {sub ? <Text style={font.small} numberOfLines={1}>{sub}</Text> : null}
       </View>
       <View style={{ width: 42 }} />
@@ -267,16 +267,16 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   pad: { padding: 18 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  card: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 22, padding: 18, marginBottom: 14 },
-  btn: { minHeight: 52, borderRadius: 14, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 20, padding: 16, marginBottom: 12 },
+  btn: { minHeight: 48, borderRadius: 13, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { minHeight: 38, paddingHorizontal: 12, borderRadius: 10 },
   btnPrimary: { backgroundColor: colors.gold },
   btnOutline: { borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: 'transparent' },
   btnDanger: { backgroundColor: '#b91c1c' },
   btnGhost: { backgroundColor: 'transparent' },
-  btnText: { fontSize: 16, fontFamily: fonts.bold },
+  btnText: { fontSize: 15, fontFamily: fonts.bold },
   label: { color: colors.text, fontFamily: fonts.bold, fontSize: 14, marginBottom: 6 },
-  input: { backgroundColor: colors.field, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, color: colors.text, fontSize: 16, fontFamily: fonts.body },
+  input: { backgroundColor: colors.field, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15, fontFamily: fonts.body },
   passToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 10 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
   badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },

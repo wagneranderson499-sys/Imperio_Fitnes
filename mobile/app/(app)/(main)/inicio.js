@@ -32,12 +32,12 @@ export default function Inicio() {
           <Button title="Escolher meu plano" onPress={() => router.replace('/plano')} />
         </Card>
       ) : (
-        <View style={{ borderRadius: 26, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: '#6b5a2a' }}>
+        <View style={{ borderRadius: 22, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: '#6b5a2a' }}>
           <Image source={{ uri: HERO }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-          <LinearGradient colors={['#08090bf2', '#08090bb0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 24, paddingVertical: 34 }}>
+          <LinearGradient colors={['#08090bf2', '#08090bb0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 20, paddingVertical: 24 }}>
             <Text style={[font.kicker, { color: '#eac577' }]}>O SEU PRÓXIMO PASSO</Text>
-            <Text style={{ fontFamily: font.title.fontFamily, color: '#fff', fontSize: 40, lineHeight: 42, marginTop: 14 }}>Seu próximo treino começa aqui.</Text>
-            <Text style={[font.body, { color: '#e4e4e7', fontSize: 17, marginTop: 10, marginBottom: 20 }]}>{w ? w.nome : 'Nenhum treino escolhido ainda'}</Text>
+            <Text style={{ fontFamily: font.title.fontFamily, color: '#fff', fontSize: 30, lineHeight: 32, marginTop: 10 }}>Seu próximo treino começa aqui.</Text>
+            <Text style={[font.body, { color: '#e4e4e7', fontSize: 14, marginTop: 8, marginBottom: 16 }]}>{w ? w.nome : 'Nenhum treino escolhido ainda'}</Text>
             <Button title={blocked ? 'Renove para treinar' : w ? 'Começar meu treino' : 'Escolher meu treino'} onPress={() => router.replace(blocked ? '/plano' : '/treinos')} style={{ alignSelf: 'flex-start' }} />
           </LinearGradient>
         </View>
