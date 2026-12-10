@@ -1861,20 +1861,7 @@
         </section>
 
         <section class="section" id="biblioteca">
-          <div class="heading">
-            <div>
-              <div class="eyebrow">APRENDA COM SEGURANÇA</div>
-              <h1>Biblioteca de exercícios</h1><span class="muted">Consulte instruções e demonstrações.</span>
-            </div>
-          </div>
-          <div class="card"><input class="search" id="exerciseSearch" placeholder="Buscar exercício (ex.: agachamento)"
-              oninput="renderLibrary()">
-            <div id="libraryFilters" class="chiprow"></div>
-            <div id="libraryList" style="margin-top:17px"></div>
-            <p class="small-note">Imagens demonstrativas: Free Exercise DB. Consulte o instrutor para adequar a
-              execução.</p>
-          </div>
-        </section>
+          </section>
         <section class="section" id="evolucao">
           <div class="heading">
             <div>
@@ -2303,7 +2290,7 @@ renderLibrary();renderLoadHistory();
 $('planDemoV4').innerHTML=planSection(c);renderPlanAlert();renderNav();
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').max=todayIso();icons()}
-function renderLibrary(){if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
+function renderLibrary(){if(!$('libraryList'))return;if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
 async function refresh(){[profile,dashboard,planInfo,weekInfo,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),api('/me/plano').catch(()=>null),api('/me/treinos/semana').catch(()=>null),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
 let actionBusy=false;
 async function action(fn,okMsg){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}if(actionBusy)return;actionBusy=true;document.body.classList.add('is-busy');toast('Salvando…');try{await fn();await refresh();toast(okMsg||'Alteração registrada no servidor.')}catch(e){toast(e.message)}finally{actionBusy=false;document.body.classList.remove('is-busy')}}
