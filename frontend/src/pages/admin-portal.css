@@ -846,3 +846,8 @@ button.stat:hover,button.stat:focus-visible{border-color:var(--gold);transform:t
   .tablewrap td::before { content: attr(data-label); flex: 0 0 auto; max-width: 45%; text-align: left; color: var(--muted); font-weight: 700; }
   .tablewrap td > .actions, .tablewrap td > div { justify-content: flex-end; }
 }
+
+/* Foto do aluno na lista de alunos (enviada por ele no portal ou no app). */
+.stu-cell{display:flex;align-items:center;gap:10px}
+.stu-ava{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#ffc21a;color:#14120a;display:grid;place-items:center;font-weight:800;font-size:14px;overflow:hidden}
+.stu-ava img{width:100%;height:100%;object-fit:cover}

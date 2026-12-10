@@ -15,19 +15,28 @@ async function pick(fromCamera) {
   const options = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
   const result = fromCamera ? await ImagePicker.launchCameraAsync({ ...options, cameraType: ImagePicker.CameraType.front }) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled || !result.assets?.length) return null;
-  // Sempre JPEG de até 800 px: aceita foto HEIC do iPhone e economiza internet.
-  const out = await ImageManipulator.manipulateAsync(result.assets[0].uri, [{ resize: { width: 800 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG });
-  return out.uri;
+  // Sempre JPEG de até 800 px, em base64: aceita foto HEIC do iPhone e economiza internet.
+  const uri = result.assets[0].uri;
+  const save = { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true };
+  let out;
+  if (ImageManipulator.ImageManipulator?.manipulate) {
+    const ctx = ImageManipulator.ImageManipulator.manipulate(uri);
+    ctx.resize({ width: 800 });
+    const image = await ctx.renderAsync();
+    out = await image.saveAsync(save);
+  } else out = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 800 } }], save);
+  if (!out?.base64) throw new Error('Não foi possível preparar a foto. Tente outra.');
+  return out.base64;
 }
 
 /** Abre as opções de foto. Devolve true se a foto mudou. */
 export function choosePhoto({ hasPhoto, onStart, onDone, onError }) {
   const run = fromCamera => async () => {
     try {
-      const uri = await pick(fromCamera);
-      if (!uri) return;
+      const base64 = await pick(fromCamera);
+      if (!base64) return;
       onStart && onStart();
-      await uploadProfilePhoto(uri);
+      await uploadProfilePhoto(base64);
       onDone && onDone('Foto atualizada.');
     } catch (e) {
       onError && onError(e.message || 'Não foi possível trocar a foto agora.');

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ImageBackground, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useData } from '../../../src/data';
 import { dayMonth, officialSheet, planState, shortPlan } from '../../../src/format';
 import { colors, font } from '../../../src/theme';
@@ -32,14 +32,15 @@ export default function Inicio() {
           <Button title="Escolher meu plano" onPress={() => router.replace('/plano')} />
         </Card>
       ) : (
-        <ImageBackground source={{ uri: HERO }} style={{ borderRadius: 26, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: '#6b5a2a' }} imageStyle={{ borderRadius: 26 }}>
+        <View style={{ borderRadius: 26, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: '#6b5a2a' }}>
+          <Image source={{ uri: HERO }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
           <LinearGradient colors={['#08090bf2', '#08090bb0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 24, paddingVertical: 34 }}>
             <Text style={[font.kicker, { color: '#eac577' }]}>O SEU PRÓXIMO PASSO</Text>
             <Text style={{ fontFamily: font.title.fontFamily, color: '#fff', fontSize: 40, lineHeight: 42, marginTop: 14 }}>Seu próximo treino começa aqui.</Text>
             <Text style={[font.body, { color: '#e4e4e7', fontSize: 17, marginTop: 10, marginBottom: 20 }]}>{w ? w.nome : 'Nenhum treino escolhido ainda'}</Text>
             <Button title={blocked ? 'Renove para treinar' : w ? 'Começar meu treino' : 'Escolher meu treino'} onPress={() => router.replace(blocked ? '/plano' : '/treinos')} style={{ alignSelf: 'flex-start' }} />
           </LinearGradient>
-        </ImageBackground>
+        </View>
       )}
 
       <View style={{ gap: 0 }}>

@@ -57,6 +57,27 @@ public class StudentController {
     photos.save(actor, arquivo);
   }
 
+  public record FotoBase64(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 7500000) String conteudo) {}
+
+  @PutMapping(value = "/api/me/foto", consumes = MediaType.APPLICATION_JSON_VALUE)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void savePhotoBase64(@AuthenticationPrincipal Actor actor, @Valid @RequestBody FotoBase64 body) {
+    photos.saveBase64(actor, body.conteudo());
+  }
+
+  @GetMapping("/api/admin/alunos/{id}/foto")
+  public ResponseEntity<byte[]> studentPhoto(@PathVariable UUID id) {
+    return photos
+        .forStudent(id)
+        .map(
+            b ->
+                ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .cacheControl(CacheControl.noCache().cachePrivate())
+                    .body(b))
+        .orElseGet(() -> ResponseEntity.notFound().build());
+  }
+
   @GetMapping("/api/me/foto")
   public ResponseEntity<byte[]> photo(@AuthenticationPrincipal Actor actor) {
     return photos
