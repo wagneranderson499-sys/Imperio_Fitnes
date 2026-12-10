@@ -22,6 +22,18 @@ public class AppTokenFilter extends OncePerRequestFilter {
     this.resolver = resolver;
   }
 
+  /** Cabeçalho que o app manda em todo pedido. */
+  public static final String APP_HEADER = "X-Imperio-App";
+
+  /**
+   * Pedido do app, que não usa cookie e por isso não precisa de token CSRF: tem o Bearer ou o
+   * cabeçalho do app. Outro site não consegue mandar nenhum dos dois pelo navegador da vítima
+   * (cabeçalho próprio exige liberação de CORS, que só vale para o site da academia).
+   */
+  public static boolean fromApp(HttpServletRequest request) {
+    return hasToken(request) || "1".equals(request.getHeader(APP_HEADER));
+  }
+
   public static boolean hasToken(HttpServletRequest request) {
     String header = request.getHeader("Authorization");
     return header != null && header.startsWith(PREFIX);

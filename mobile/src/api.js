@@ -44,7 +44,7 @@ export const retryable = e => e?.status === 0 || Number(e?.status) >= 500;
 
 export async function api(path, { method = 'GET', body, timeout = 30000 } = {}) {
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Rota inválida');
-  const headers = { Accept: 'application/json', ...authHeaders() };
+  const headers = { Accept: 'application/json', 'X-Imperio-App': '1', ...authHeaders() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);

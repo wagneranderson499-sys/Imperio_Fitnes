@@ -55,9 +55,9 @@ public class SecurityConfig {
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                     // Aviso do Mercado Pago: chamada de servidor para servidor, sem sessão.
                     .ignoringRequestMatchers("/api/public/mercadopago/webhook")
-                    // App com "Authorization: Bearer": o navegador nunca manda esse cabeçalho
-                    // sozinho, então não existe ataque CSRF nesse caminho.
-                    .ignoringRequestMatchers(AppTokenFilter::hasToken))
+                    // App (Bearer ou X-Imperio-App): não usa cookie e o navegador não manda esses
+                    // cabeçalhos de outro site sozinho, então não existe ataque CSRF nesse caminho.
+                    .ignoringRequestMatchers(AppTokenFilter::fromApp))
         .securityContext(c -> c.securityContextRepository(contexts))
         .requestCache(c -> c.disable())
         .formLogin(c -> c.disable())
