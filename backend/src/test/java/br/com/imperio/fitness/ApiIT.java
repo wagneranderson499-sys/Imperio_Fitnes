@@ -725,32 +725,16 @@ class ApiIT {
   }
 
   @Test
-  void ownSheetNeedsApprovalBeforeLoads() throws Exception {
+  void studentCannotCreateOrSwapOwnSheet() throws Exception {
     var c = student("own@example.test");
-    var sheet =
+    var r =
         c.call(
             "POST",
             "/api/me/treinos",
             Map.of("nome", "Própria", "exercicios", List.of(prescription(exercise()))),
-            201);
-    assertThat(sheet.path("status").asText()).isEqualTo("RASCUNHO");
-    c.call(
-        "POST",
-        "/api/me/cargas",
-        Map.of(
-            "fichaExercicioId", sheet.path("exercicios").get(0).path("id").asText(), "cargaKg", 10),
-        404);
-    c.call("POST", "/api/me/treinos/" + sheet.path("id").asText() + "/aprovacao", Map.of(), 204);
-    admin.call(
-        "POST",
-        "/api/admin/treinos/" + sheet.path("id").asText() + "/decisao",
-        Map.of("aprovar", true, "observacao", "Revisado"),
-        204);
-    c.call(
-        "PATCH",
-        "/api/me/treinos/" + sheet.path("id").asText(),
-        Map.of("nome", "Nome novo", "revisao", 2),
-        204);
+            403);
+    assertThat(r.path("detail").asText()).contains("definido pela academia");
+    assertThat(sql.count("SELECT count(*) FROM ficha_treino")).isZero();
   }
 
   @Test
@@ -1298,42 +1282,6 @@ class ApiIT {
         .isEqualTo(3);
     admin.call("DELETE", "/api/admin/modelos/" + model.path("id").asText(), null, 204);
     c.call("GET", "/api/me/modelos/" + model.path("id").asText(), null, 404);
-  }
-
-  @Test
-  void draftSheetExercisesCanBeEditedBeforeReview() throws Exception {
-    var c = student("edit-sheet@example.test");
-    UUID exercise = exercise();
-    var sheet =
-        c.call(
-            "POST",
-            "/api/me/treinos",
-            Map.of("nome", "Própria", "exercicios", List.of(prescription(exercise))),
-            201);
-    var edited =
-        c.call(
-            "PUT",
-            "/api/me/treinos/" + sheet.path("id").asText(),
-            Map.of(
-                "nome",
-                "Revisada",
-                "exercicios",
-                List.of(
-                    Map.of(
-                        "exercicioId",
-                        exercise,
-                        "diaTreino",
-                        "A",
-                        "ordem",
-                        0,
-                        "series",
-                        4,
-                        "repeticoes",
-                        "10")),
-                "revisao",
-                0),
-            200);
-    assertThat(edited.path("exercicios").get(0).path("series").asInt()).isEqualTo(4);
   }
 
   @Test

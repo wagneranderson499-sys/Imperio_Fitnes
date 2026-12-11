@@ -2227,7 +2227,7 @@ function weekStrip(){const info=weekInfo;if(!info)return '';const lim=info.limit
 function viewList(w){const {list,days}=sheetDays(w);const atual=currentDay(w,days);
  const rows=days.map(d=>{const items=list.filter(e=>e.diaTreino===d);const groups=[...new Set(items.map(e=>exInfo(e).grupo).filter(Boolean))];
   return '<button class="wk-row" onclick="openDay(\''+esc(d)+'\')">'+thumb(exInfo(items[0]||{}).img,d)+'<span class="wk-rowbody"><strong>TREINO '+esc(d)+'</strong>'+chips(groups)+'</span>'+(d===atual?'<span class="wk-badge">Atual</span>':'')+'</button>'}).join('');
- return '<div class="wk-panel">'+bar('Treinos')+'<div class="wk-inner"><h2 class="wk-title">TREINO '+days.length+'X NA SEMANA</h2><p class="wk-sub">'+esc(w.nome)+'</p>'+weekStrip()+'<p class="wk-select">Selecione seu treino</p>'+rows+'<button class="btn outline wk-change" onclick="openTypes()"><i data-lucide="repeat"></i> Trocar tipo de treino</button></div></div>'}
+ return '<div class="wk-panel">'+bar('Treinos')+'<div class="wk-inner"><h2 class="wk-title">TREINO '+days.length+'X NA SEMANA</h2><p class="wk-sub">'+esc(w.nome)+'</p>'+weekStrip()+'<p class="wk-select">Selecione seu treino</p>'+rows+'<p class="small-note" style="margin-top:14px">Seu treino é montado pela academia. Para mudar, fale com o instrutor ou a recepção.</p></div></div>'}
 
 // Tela 2: exercícios de um dia
 function viewDay(w,d){const items=sheetDays(w).list.filter(e=>e.diaTreino===d);const running=wkView.running,done=wkView.done;
@@ -2247,11 +2247,8 @@ function viewExercise(w,d,id){const items=sheetDays(w).list.filter(e=>e.diaTrein
  return '<div class="wk-panel">'+bar(x.nome,'backToDay()','TREINO '+d+' · '+(i+1)+' de '+items.length)+media+'<div class="wk-inner"><h2 class="wk-exname">'+esc(x.nome)+'</h2>'+chips(x.grupo?[x.grupo]:[])+'<div class="wk-boxes">'+box('layers','Séries',e.series)+box('repeat','Repetições',e.repeticoes)+box('weight','Carga',carga)+box('timer','Descanso',(e.descansoSeg??60)+' seg')+'</div><h3 class="wk-h3">Como executar</h3><p class="wk-desc">'+esc(x.instr||'Peça orientação ao instrutor da academia.')+'</p>'+(x.video?'<a class="btn '+(yt?'outline ':'')+'wk-yt" href="'+esc(yt?'https://www.youtube.com/watch?v='+yt+(x.vi?'&t='+x.vi+'s':''):x.video)+'" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i> '+(yt?'Abrir no YouTube':'Assistir vídeo no YouTube')+'</a>':'')+nav+(x.img&&!yt&&x.img.startsWith('/img/exercicios/')?'<p class="wk-credit">Fotos: Free Exercise DB (domínio público).</p>':'')+'</div></div>'}
 
 // Tela 4: escolher o tipo de treino
-function viewTypes(){const cur=officialSheet();const c=contract();const rec=plans.find(p=>p.id===c?.planoId)?.modeloPadraoId;
- const cards=models.map((m,i)=>{const det=modelDetails[m.id];const ex=det?orderedEx(det):[];const days=[...new Set(ex.map(e=>e.diaTreino))];const isCur=cur&&cur.modeloId===m.id;
-  return '<div class="wk-type'+(isCur?' cur':'')+'">'+thumb(exInfo(ex[0]||{}).img,days.join(''))+'<div class="wk-rowbody"><strong>'+esc(m.nome)+'</strong>'+(m.id===rec?'<span class="wk-tag">Recomendado para o seu plano</span>':'')+'<span class="wk-meta">'+esc(m.descricao||'')+'</span>'+(days.length?'<span class="wk-chips">'+days.map(d=>'<span class="wk-chip">Treino '+esc(d)+'</span>').join('')+'</span>':'')+(isCur?'<button class="btn outline" disabled>Seu treino atual</button>':'<button class="btn" onclick="chooseType('+i+')">Escolher este treino</button>')+'</div></div>'}).join('');
- return '<div class="wk-panel">'+bar('Tipo de treino',cur?'closeTypes()':'')+'<div class="wk-inner"><h2 class="wk-title">'+(cur?'TROCAR TIPO DE TREINO':'ESCOLHA SEU TREINO')+'</h2><p class="wk-sub">Os treinos foram preparados pela academia. Escolha o que combina com a sua rotina; você pode trocar quando quiser.</p>'+(weekInfo?.limiteSemana?'<p class="wk-sub">Seu plano libera '+weekInfo.limiteSemana+' dias por semana, por isso aparecem os treinos de até '+weekInfo.limiteSemana+'x.</p>':'')+(cards||'<p class="muted">Nenhum tipo de treino disponível. Fale com a recepção.</p>')+'</div></div>'}
-
+// Sem treino atribuído: o aluno espera a academia montar (não escolhe sozinho).
+function viewNoSheet(){const help='<button type="button" class="btn outline" onclick="openAcademyWhatsApp()">Falar com a academia</button>';return '<div class="wk-panel"><div class="wk-inner"><h2 class="wk-title">SEU TREINO ESTÁ SENDO PREPARADO</h2><p class="wk-sub">O treino é montado pelo instrutor da academia, de acordo com o seu plano e o seu objetivo. Assim que ele for atribuído, aparece aqui.</p>'+help+'</div></div>'}
 // Tela 5: escolher os dias da semana (planos com limite, ex.: FLEX = 3 dias)
 const dayPick=new Set();
 function viewDays(){const lim=weekInfo?.limiteSemana||3;
@@ -2268,22 +2265,18 @@ window.openDay=d=>{wkView.mode='day';wkView.day=d;wkView.running=false;wkView.do
 window.closeDay=async()=>{if(wkView.running&&wkView.done.size&&!await ask('Sair sem concluir o treino?',{ok:'Sair'}))return;wkView.mode='list';wkView.running=false;renderWorkouts();window.scrollTo(0,0)};
 window.openExercise=id=>{wkView.mode='exercise';wkView.ex=id;renderWorkouts();window.scrollTo(0,0)};
 window.backToDay=()=>{wkView.mode='day';renderWorkouts();window.scrollTo(0,0)};
-window.openTypes=()=>{wkView.mode='types';renderWorkouts();loadModelDetails();window.scrollTo(0,0)};
-window.closeTypes=()=>{wkView.mode='list';renderWorkouts();window.scrollTo(0,0)};
-window.chooseType=async i=>{const m=models[i];if(!m)return;if(officialSheet()&&!await ask('Trocar o seu treino para "'+m.nome+'"?',{ok:'Trocar'}))return;action(async()=>{await put('/me/treinos',{nome:m.nome,modeloId:m.id,exercicios:[]});wkView.mode='list';try{localStorage.removeItem('imperio-ultimo-dia-'+m.id)}catch{}})};
 window.startDay=()=>{if(!canTrainToday()){toast(weekInfo.motivo||'Treino indisponível hoje.');return;}wkView.running=true;wkView.done=new Set();renderWorkouts()};
 window.stopDay=()=>{wkView.running=false;wkView.done=new Set();renderWorkouts()};
 window.toggleDone=id=>{wkView.done.has(id)?wkView.done.delete(id):wkView.done.add(id);renderWorkouts()};
 window.finishDay=async()=>{const w=officialSheet();const items=w?sheetDays(w).list.filter(e=>e.diaTreino===wkView.day):[];if(wkView.done.size<items.length&&!await ask('Ainda faltam '+(items.length-wkView.done.size)+' exercício(s). Concluir mesmo assim?'))return;const d=wkView.day;action(async()=>{if(weekInfo)await put('/me/treinos/realizados',{fichaId:w.id,diaTreino:d});try{localStorage.setItem(lastDayKey(w),d)}catch{}wkView.mode='list';wkView.running=false;wkView.done=new Set();window.scrollTo(0,0)},'TREINO '+d+' concluído! Bom trabalho.')};
 function renderWorkouts(){const w=officialSheet();const head=document.querySelector('#treinos .heading');if(head)head.style.display='none';$('routineList').innerHTML='';
- if(!w&&wkView.mode!=='types'){wkView.mode='types';loadModelDetails();}
  let html;
- if(wkView.mode==='types')html=viewTypes();
+ if(!w)html=viewNoSheet();
  else if(wkView.mode==='days'&&w)html=viewDays();
  else if(wkView.mode==='day'&&w)html=viewDay(w,wkView.day);
  else if(wkView.mode==='exercise'&&w)html=viewExercise(w,wkView.day,wkView.ex);
  else {wkView.mode='list';html=viewList(w);}
- $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Escolha seu treino';icons();}
+ $('officialWorkouts').innerHTML=html;if($('routineStatus'))$('routineStatus').textContent=w?'Treino ativo':'Aguardando treino';icons();}
 function render(){const c=contract(),name=profile.nome||'Aluno';for(const [id,v] of Object.entries({welcome:'Que bom ter você aqui, '+name.split(' ')[0]+'!',topGreeting:'Olá, '+name.split(' ')[0],sideName:name,profileName:name,statCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,heroCount:dashboard.treinosNoMes??dashboard.presencasNoMes??0,statPlan:planInfo?.contrato?'Plano '+shortPlan(planInfo.contrato.planoNome):c?.planoNome||'Sem plano',statDue:dayMonth(planInfo?.mensalidade?.vencimento||dashboard.proximoVencimento?.vencimento)||'Nenhuma',heroWorkout:sheets[0]?.nome||'Nenhum treino atribuído'}))if($(id))$(id).textContent=v;for(const id of ['topAvatar','profileAvatar'])if($(id)){const el=$(id);const ini=name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();if(profile.fotoEm&&/^[0-9T:.\-+Z ]+$/.test(String(profile.fotoEm))){el.textContent='';const im=document.createElement('img');im.alt='';im.src='/api/me/foto?v='+encodeURIComponent(profile.fotoEm);im.onerror=()=>{el.textContent=ini};el.appendChild(im)}else el.textContent=ini}if($('removePhotoBtn'))$('removePhotoBtn').style.display=profile.fotoEm?'':'none';if($('notDot'))$('notDot').style.display=notices.some(n=>!n.lidaEm)?'':'none';
 renderWorkouts();
 renderLibrary();renderLoadHistory();
@@ -2321,7 +2314,7 @@ window.loadType=()=>{const input=$('loadSearch'),box=$('loadSuggest');if(!input|
  const hist=loadHistory();
  acItems=opts.map(o=>[o,matchScore(o,q)]).filter(([,sc])=>sc>=0).sort((a,b)=>a[1]-b[1]||a[0].nome.localeCompare(b[0].nome,'pt-BR')).map(([o])=>o);
  acIndex=acItems.length?0:-1;
- box.innerHTML=!opts.length?'<div class="ac-empty">Escolha o seu treino em Meus treinos para registrar cargas.</div>':acItems.length?acItems.map((o,i)=>{const last=hist.get(o.exId)?.list[0];const info=[o.grupo,o.dia?'Treino '+o.dia:'',last?'Última: '+fmtKg(last.cargaKg):''].filter(Boolean).join(' · ');
+ box.innerHTML=!opts.length?'<div class="ac-empty">Quando a academia atribuir o seu treino, você poderá registrar as cargas aqui.</div>':acItems.length?acItems.map((o,i)=>{const last=hist.get(o.exId)?.list[0];const info=[o.grupo,o.dia?'Treino '+o.dia:'',last?'Última: '+fmtKg(last.cargaKg):''].filter(Boolean).join(' · ');
   return '<button type="button" class="ac-item'+(i===acIndex?' on':'')+'" role="option" aria-selected="'+(i===acIndex)+'" onclick="pickLoad('+i+')"><strong>'+highlight(o.nome,q)+'</strong>'+(info?'<small>'+esc(info)+'</small>':'')+'</button>'}).join(''):'<div class="ac-empty">Nenhum exercício do seu treino com esse nome.</div>';
  box.hidden=false;input.setAttribute('aria-expanded','true')};
 function closeSuggest(){const box=$('loadSuggest');if(box)box.hidden=true;$('loadSearch')?.setAttribute('aria-expanded','false')}

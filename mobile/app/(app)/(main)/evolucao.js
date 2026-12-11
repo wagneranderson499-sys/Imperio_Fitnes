@@ -51,7 +51,7 @@ export default function Evolucao() {
       <Card title="Registro de cargas">
         <Text style={[font.muted, { marginBottom: 12 }]}>Anote a carga que você usou em cada exercício e acompanhe a sua evolução.</Text>
         {!opts.length ? (
-          <Text style={font.muted}>Escolha o seu treino em Treinos para registrar cargas.</Text>
+          <Text style={font.muted}>Quando a academia atribuir o seu treino, você poderá registrar as cargas aqui.</Text>
         ) : (
           <>
             <Field label="Exercício" value={q} onChangeText={t => { setQ(t); if (pick && norm(pick.nome) !== norm(t.trim())) setPick(null); }} placeholder="Digite o nome ou o músculo" autoCorrect={false} />

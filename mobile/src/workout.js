@@ -1,12 +1,10 @@
-// Peças da área de treinos: miniatura, etiquetas de músculo, números do exercício, semana do plano
-// e a lista de tipos de treino.
+// Peças da área de treinos: miniatura, etiquetas de músculo, números do exercício e semana do plano.
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
-import { api, imageSource } from './api';
+import { Image, Pressable, Text, View } from 'react-native';
+import { imageSource } from './api';
 import { useData } from './data';
-import { addDays, DAY_ORDER, DAY_SHORT, exInfo, nextTrainingDay, officialSheet, orderedEx, shortPlan } from './format';
+import { addDays, DAY_ORDER, DAY_SHORT, nextTrainingDay, shortPlan } from './format';
 import { colors, font, fonts } from './theme';
 import { Badge, Button, Card } from './ui';
 
@@ -83,62 +81,6 @@ export function WeekStrip({ planName }) {
       </View>
       {lim != null ? <Button small variant="outline" title={chosen.size ? 'Mudar meus dias' : 'Escolher meus dias'} onPress={() => router.push('/treinos/dias')} style={{ marginTop: 12, alignSelf: 'flex-start' }} /> : null}
     </Card>
-  );
-}
-
-/** Lista dos tipos de treino da academia (o aluno escolhe um; pode trocar quando quiser). */
-export function TypesList({ afterChoose }) {
-  const { models, sheets, contracts, plans, weekInfo, exercises, action } = useData();
-  const [details, setDetails] = useState({});
-  const cur = officialSheet(sheets);
-  const c = contracts.find(x => ['ATIVO', 'AGUARDANDO', 'SUSPENSO'].includes(x.status));
-  const rec = plans.find(p => p.id === c?.planoId)?.modeloPadraoId;
-
-  useEffect(() => {
-    let alive = true;
-    Promise.all(models.map(m => api('/me/modelos/' + m.id).then(d => [m.id, d]).catch(() => null))).then(rows => {
-      if (alive) setDetails(Object.fromEntries(rows.filter(Boolean)));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [models]);
-
-  function choose(m) {
-    const go = () =>
-      action(async () => {
-        await api('/me/treinos', { method: 'POST', body: { nome: m.nome, modeloId: m.id, exercicios: [] } });
-      }, 'Treino escolhido: ' + m.nome + '.').then(ok => ok && afterChoose && afterChoose());
-    if (cur) Alert.alert('Trocar o seu treino?', 'O seu treino passa a ser "' + m.nome + '".', [{ text: 'Voltar', style: 'cancel' }, { text: 'Trocar', onPress: go }]);
-    else go();
-  }
-
-  return (
-    <View>
-      <Text style={[font.muted, { marginBottom: 6 }]}>Os treinos foram preparados pela academia. Escolha o que combina com a sua rotina; você pode trocar quando quiser.</Text>
-      {weekInfo?.limiteSemana ? <Text style={[font.muted, { marginBottom: 12 }]}>Seu plano libera {weekInfo.limiteSemana} dias por semana, por isso aparecem os treinos de até {weekInfo.limiteSemana}x.</Text> : <View style={{ height: 8 }} />}
-      {!models.length ? <Text style={font.muted}>Nenhum tipo de treino disponível. Fale com a recepção.</Text> : null}
-      {models.map(m => {
-        const det = details[m.id];
-        const ex = det ? orderedEx(det) : [];
-        const days = [...new Set(ex.map(e => e.diaTreino))];
-        const isCur = cur && cur.modeloId === m.id;
-        return (
-          <Card key={m.id} style={isCur ? { borderColor: colors.gold } : null}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <Thumb media={ex[0] ? exInfo(ex[0], exercises).img : null} label={days.join('')} />
-              <View style={{ flex: 1 }}>
-                <Text style={font.h3}>{m.nome}</Text>
-                {m.id === rec ? <View style={{ marginTop: 4 }}><Badge text="Recomendado para o seu plano" tone="warn" /></View> : null}
-                {m.descricao ? <Text style={[font.muted, { marginTop: 4 }]}>{m.descricao}</Text> : null}
-                <Chips items={days.map(d => 'Treino ' + d)} />
-              </View>
-            </View>
-            {isCur ? <Button title="Seu treino atual" variant="outline" disabled style={{ marginTop: 12 }} /> : <Button title="Escolher este treino" onPress={() => choose(m)} style={{ marginTop: 12 }} />}
-          </Card>
-        );
-      })}
-    </View>
   );
 }
 

@@ -4,8 +4,8 @@ import { useData } from '../../../../src/data';
 import { currentDay, exInfo, officialSheet, sheetDays } from '../../../../src/format';
 import Locked from '../../../../src/Locked';
 import { font } from '../../../../src/theme';
-import { Button, Heading, Screen } from '../../../../src/ui';
-import { DayRow, planNameOf, TypesList, WeekStrip } from '../../../../src/workout';
+import { Button, Card, Heading, Screen } from '../../../../src/ui';
+import { DayRow, planNameOf, WeekStrip } from '../../../../src/workout';
 
 export default function Treinos() {
   const { sheets, exercises, weekInfo, planInfo, blocked, refreshing, pull } = useData();
@@ -15,8 +15,11 @@ export default function Treinos() {
   if (!w)
     return (
       <Screen refreshing={refreshing} onRefresh={pull}>
-        <Heading kicker="TREINAMENTO PERSONALIZADO" title="Meus treinos" sub="Escolha o seu treino. Eles foram preparados pela academia." />
-        <TypesList />
+        <Heading kicker="TREINAMENTO PERSONALIZADO" title="Meus treinos" />
+        <Card title="Seu treino está sendo preparado">
+          <Text style={[font.muted, { marginBottom: 14 }]}>O treino é montado pelo instrutor da academia, de acordo com o seu plano e o seu objetivo. Assim que ele for atribuído, aparece aqui.</Text>
+          <Button title="Falar com a academia" variant="outline" icon="logo-whatsapp" onPress={() => router.replace('/ajuda')} />
+        </Card>
       </Screen>
     );
 
@@ -43,7 +46,7 @@ export default function Treinos() {
           />
         );
       })}
-      <Button title="Trocar tipo de treino" variant="outline" icon="repeat" onPress={() => router.push('/treinos/tipos')} style={{ marginTop: 8 }} />
+      <Text style={[font.small, { marginTop: 8 }]}>Seu treino é montado pela academia. Para mudar, fale com o instrutor ou a recepção.</Text>
     </Screen>
   );
 }

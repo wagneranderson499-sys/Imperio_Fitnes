@@ -37,8 +37,8 @@ export default function Inicio() {
           <LinearGradient colors={['#08090bf2', '#08090bb0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 20, paddingVertical: 24 }}>
             <Text style={[font.kicker, { color: '#eac577' }]}>O SEU PRÓXIMO PASSO</Text>
             <Text style={{ fontFamily: font.title.fontFamily, color: '#fff', fontSize: 30, lineHeight: 32, marginTop: 10 }}>Seu próximo treino começa aqui.</Text>
-            <Text style={[font.body, { color: '#e4e4e7', fontSize: 14, marginTop: 8, marginBottom: 16 }]}>{w ? w.nome : 'Nenhum treino escolhido ainda'}</Text>
-            <Button title={blocked ? 'Renove para treinar' : w ? 'Começar meu treino' : 'Escolher meu treino'} onPress={() => router.replace(blocked ? '/plano' : '/treinos')} style={{ alignSelf: 'flex-start' }} />
+            <Text style={[font.body, { color: '#e4e4e7', fontSize: 14, marginTop: 8, marginBottom: 16 }]}>{w ? w.nome : 'Seu treino está sendo preparado pela academia.'}</Text>
+            <Button title={blocked ? 'Renove para treinar' : w ? 'Começar meu treino' : 'Ver meus treinos'} onPress={() => router.replace(blocked ? '/plano' : '/treinos')} style={{ alignSelf: 'flex-start' }} />
           </LinearGradient>
         </View>
       )}

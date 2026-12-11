@@ -130,11 +130,12 @@ public class TrainingController {
     return service.sheet(null, id);
   }
 
+  /** O treino do aluno é definido pela academia (Gestão de treinos); o aluno não troca sozinho. */
   @PostMapping("/api/me/treinos")
-  @ResponseStatus(HttpStatus.CREATED)
   public Map<String, Object> create(
       @AuthenticationPrincipal Actor a, @Valid @RequestBody TrainingDtos.Sheet b) {
-    return service.createSheet(a, students.student(a), b, false);
+    throw new br.com.imperio.fitness.shared.ApiException(
+        403, "O seu treino é definido pela academia. Para mudar, fale com o instrutor ou a recepção.");
   }
 
   @PostMapping("/api/admin/treinos/atribuicoes")
