@@ -68,6 +68,7 @@ export async function loadCatraca() {
       dados = await api('/admin/catraca?dia=' + encodeURIComponent(dia));
     } catch (e) {
       box.innerHTML = `<p class="muted">Não consegui carregar: ${esc(e.message)}</p>`;
+      $('#gate-acessos').innerHTML = '<p class="muted">Sem dados enquanto a ligação não carrega.</p>';
       return;
     }
   }
