@@ -1,0 +1,384 @@
+package br.com.imperio.fitness.attendance;
+
+import static br.com.imperio.fitness.shared.ApiException.require;
+
+import br.com.imperio.fitness.commercial.PlanAccess;
+import br.com.imperio.fitness.security.Actor;
+import br.com.imperio.fitness.shared.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.sql.Timestamp;
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
+import java.util.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Catraca: decide quem entra, guarda cada passagem e cuida da ponte (o programa da recepção que
+ * conversa com a placa da catraca). A ponte se identifica com um token gerado no admin.
+ */
+@Service
+public class GateService {
+  /** Sem contato da ponte por mais que isso, o admin mostra a ponte como desligada. */
+  public static final Duration ONLINE_WINDOW = Duration.ofMinutes(2);
+
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private final SqlRepository sql;
+  private final PlanAccess plans;
+  private final AuditService audit;
+  private final BusinessClock clock;
+
+  public GateService(
+      SqlRepository sql, PlanAccess plans, AuditService audit, BusinessClock clock) {
+    this.sql = sql;
+    this.plans = plans;
+    this.audit = audit;
+    this.clock = clock;
+  }
+
+  // ---------------------------------------------------------------- ponte
+
+  /** Confere o token da ponte e marca o contato. 401 se não vale. */
+  public void authenticateBridge(String token, String version) {
+    if (token == null || token.length() < 20 || token.length() > 200)
+      throw new ApiException(401, "Ponte não autorizada.");
+    int n =
+        sql.update(
+            "UPDATE ponte_catraca SET ultimo_contato_em=now(),versao=coalesce(?,versao) WHERE token_hash=? AND revogada_em IS NULL",
+            version == null ? null : version.substring(0, Math.min(40, version.length())),
+            hash(token));
+    if (n == 0) throw new ApiException(401, "Ponte não autorizada.");
+  }
+
+  /** Decisão em tempo real. Mesmo eventoId devolve a mesma decisão (a ponte pode repetir). */
+  @Transactional
+  public Map<String, Object> validate(String idCatraca, String eventId) {
+    require(eventId != null && eventId.matches("[A-Za-z0-9-]{8,80}"), "Evento inválido.");
+    String externalId = "ponte:" + eventId;
+    sql.list("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", "catraca:" + externalId);
+    var existing =
+        sql.optional(
+            "SELECT resultado,motivo FROM acesso_catraca WHERE evento_externo_id=?", externalId);
+    var student = findStudent(idCatraca);
+    GateRules.Decision decision;
+    if (existing.isPresent()) {
+      boolean allow = "PERMITIDO".equals(existing.get().get("resultado"));
+      String reason = (String) existing.get().get("motivo");
+      decision = new GateRules.Decision(allow, reason, allow ? "Bom treino" : "Procure a recepcao");
+    } else {
+      decision = decide(student, idCatraca);
+      sql.update(
+          "INSERT INTO acesso_catraca(aluno_id,id_catraca,ocorrido_em,origem,evento_externo_id,resultado,motivo) VALUES(?,?,now(),'CATRACA',?,?,?)",
+          student.map(s -> s.get("id")).orElse(null),
+          trimId(idCatraca),
+          externalId,
+          decision.allow() ? "PERMITIDO" : "NEGADO",
+          decision.reason());
+    }
+    var out = new LinkedHashMap<String, Object>();
+    out.put("liberar", decision.allow());
+    out.put("motivo", decision.reason());
+    out.put("mensagem", decision.message());
+    out.put("nome", student.map(s -> GateRules.firstName((String) s.get("nome"))).orElse(null));
+    return out;
+  }
+
+  /**
+   * Lista para a ponte decidir sozinha se a internet cair. Leva só o necessário: ID, primeiro
+   * nome e se pode entrar hoje.
+   */
+  public List<Map<String, Object>> offlineList() {
+    var rows =
+        sql.list(
+            "SELECT a.id,a.id_catraca,u.nome,u.ativo FROM aluno a JOIN usuario u ON u.id=a.usuario_id"
+                + " WHERE a.id_catraca IS NOT NULL AND u.excluido_em IS NULL ORDER BY a.id_catraca");
+    var out = new ArrayList<Map<String, Object>>();
+    for (var r : rows) {
+      var d = decide(Optional.of(r), (String) r.get("idCatraca"));
+      var item = new LinkedHashMap<String, Object>();
+      item.put("idCatraca", r.get("idCatraca"));
+      item.put("nome", GateRules.firstName((String) r.get("nome")));
+      item.put("liberado", d.allow());
+      item.put("mensagem", d.message());
+      out.add(item);
+    }
+    return out;
+  }
+
+  public record OfflineEvent(
+      String eventoId, String idCatraca, Instant ocorridoEm, boolean liberado, String motivo) {}
+
+  /** Passagens que a ponte decidiu sozinha enquanto estava sem internet. */
+  @Transactional
+  public int recordOffline(List<OfflineEvent> events) {
+    require(events != null && events.size() <= 500, "Envie até 500 eventos por vez.");
+    int saved = 0;
+    for (var e : events) {
+      if (e.eventoId() == null || !e.eventoId().matches("[A-Za-z0-9-]{8,80}")) continue;
+      if (e.ocorridoEm() == null || e.ocorridoEm().isAfter(Instant.now().plusSeconds(300)))
+        continue;
+      var student = findStudent(e.idCatraca());
+      saved +=
+          sql.update(
+              "INSERT INTO acesso_catraca(aluno_id,id_catraca,ocorrido_em,origem,evento_externo_id,resultado,motivo)"
+                  + " VALUES(?,?,?,'CATRACA_OFFLINE',?,?,?) ON CONFLICT (evento_externo_id) DO NOTHING",
+              student.map(s -> s.get("id")).orElse(null),
+              trimId(e.idCatraca()),
+              Timestamp.from(e.ocorridoEm()),
+              "ponte:" + e.eventoId(),
+              e.liberado() ? "PERMITIDO" : "NEGADO",
+              e.motivo() == null
+                  ? null
+                  : e.motivo().substring(0, Math.min(120, e.motivo().length())));
+    }
+    return saved;
+  }
+
+  // ---------------------------------------------------------------- admin
+
+  public Map<String, Object> overview(LocalDate day) {
+    var out = new LinkedHashMap<String, Object>();
+    var bridge =
+        sql.optional(
+                "SELECT criada_em,ultimo_contato_em,versao FROM ponte_catraca WHERE revogada_em IS NULL")
+            .orElse(null);
+    if (bridge != null) {
+      Object last = bridge.get("ultimoContatoEm");
+      Instant lastAt =
+          last instanceof Timestamp t ? t.toInstant() : last instanceof Instant i ? i : null;
+      bridge.put(
+          "online", lastAt != null && lastAt.isAfter(Instant.now().minus(ONLINE_WINDOW)));
+    }
+    out.put("ponte", bridge);
+    out.put(
+        "alunosSemId",
+        sql.count(
+            "SELECT count(*) FROM aluno a JOIN usuario u ON u.id=a.usuario_id WHERE a.id_catraca IS NULL AND u.ativo AND u.excluido_em IS NULL"));
+    Timestamp start = Timestamp.from(day.atStartOfDay(clock.zone()).toInstant());
+    Timestamp end = Timestamp.from(day.plusDays(1).atStartOfDay(clock.zone()).toInstant());
+    out.put("dia", day);
+    out.put(
+        "acessos",
+        sql.list(
+            "SELECT c.id,c.ocorrido_em,c.resultado,c.motivo,c.origem,c.id_catraca,c.aluno_id,u.nome"
+                + " FROM acesso_catraca c LEFT JOIN aluno a ON a.id=c.aluno_id LEFT JOIN usuario u ON u.id=a.usuario_id"
+                + " WHERE c.ocorrido_em>=? AND c.ocorrido_em<? ORDER BY c.ocorrido_em DESC LIMIT 300",
+            start,
+            end));
+    out.put(
+        "resumo",
+        sql.one(
+            "SELECT count(*) FILTER(WHERE resultado='PERMITIDO') AS liberados,count(*) FILTER(WHERE resultado='NEGADO') AS negados,"
+                + "count(DISTINCT aluno_id) FILTER(WHERE resultado='PERMITIDO') AS alunos FROM acesso_catraca WHERE ocorrido_em>=? AND ocorrido_em<?",
+            start,
+            end));
+    return out;
+  }
+
+  /** Gera o token da ponte. O anterior para de valer na hora. */
+  @Transactional
+  public String newBridgeToken(Actor actor) {
+    sql.update("UPDATE ponte_catraca SET revogada_em=now() WHERE revogada_em IS NULL");
+    byte[] raw = new byte[32];
+    RANDOM.nextBytes(raw);
+    String token = "ponte_" + Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+    UUID id =
+        sql.id(
+            "INSERT INTO ponte_catraca(token_hash,criada_por) VALUES(?,?) RETURNING id",
+            hash(token),
+            actor.id());
+    audit.record(actor.id(), "ponte_catraca", id, "GERAR_TOKEN", null, Map.of());
+    return token;
+  }
+
+  @Transactional
+  public void revokeBridge(Actor actor) {
+    for (var r :
+        sql.list(
+            "UPDATE ponte_catraca SET revogada_em=now() WHERE revogada_em IS NULL RETURNING id"))
+      audit.record(actor.id(), "ponte_catraca", (UUID) r.get("id"), "DESLIGAR", null, Map.of());
+  }
+
+  /** Define ou apaga o ID do aluno no leitor. */
+  @Transactional
+  public void setStudentId(Actor actor, UUID student, String idCatraca) {
+    String id = idCatraca == null || idCatraca.isBlank() ? null : idCatraca.trim();
+    require(
+        id == null || GateRules.validId(id),
+        "ID da catraca: só números, até 18 dígitos, sem começar com 0.");
+    var current = sql.one("SELECT id_catraca FROM aluno WHERE id=?", student);
+    if (id != null) {
+      var other =
+          sql.optional(
+              "SELECT u.nome FROM aluno a JOIN usuario u ON u.id=a.usuario_id WHERE a.id_catraca=? AND a.id<>?",
+              id,
+              student);
+      if (other.isPresent())
+        throw ApiException.conflict(
+            "Esse ID da catraca já é de " + other.get().get("nome") + ".");
+    }
+    sql.update("UPDATE aluno SET id_catraca=? WHERE id=?", id, student);
+    audit.record(
+        actor.id(),
+        "aluno",
+        student,
+        "ID_CATRACA",
+        Collections.singletonMap("idCatraca", current.get("idCatraca")),
+        Collections.singletonMap("idCatraca", id));
+  }
+
+  /**
+   * Importa a lista "nome;ID" que a academia já usa no leitor. Liga pelo nome completo (sem
+   * acento e sem diferença de maiúsculas). Com aplicar=false só mostra o que faria.
+   */
+  @Transactional
+  public Map<String, Object> importIds(Actor actor, String lines, boolean apply) {
+    require(lines != null && lines.length() <= 200_000, "Lista muito grande.");
+    var byName = new HashMap<String, List<Map<String, Object>>>();
+    for (var r :
+        sql.list(
+            "SELECT a.id,a.id_catraca,u.nome FROM aluno a JOIN usuario u ON u.id=a.usuario_id WHERE u.excluido_em IS NULL"))
+      byName.computeIfAbsent(GateRules.matchKey((String) r.get("nome")), k -> new ArrayList<>()).add(r);
+    var taken = new HashMap<String, UUID>();
+    for (var r : sql.list("SELECT id,id_catraca FROM aluno WHERE id_catraca IS NOT NULL"))
+      taken.put((String) r.get("idCatraca"), (UUID) r.get("id"));
+
+    var linked = new ArrayList<Map<String, Object>>();
+    var problems = new ArrayList<Map<String, Object>>();
+    var seenIds = new HashSet<String>();
+    int lineNo = 0;
+    for (String raw : lines.split("\\R")) {
+      lineNo++;
+      String line = raw.trim();
+      if (line.isEmpty()) continue;
+      String[] parts = line.split("[;\\t,]");
+      if (parts.length < 2) {
+        problems.add(problem(lineNo, line, "Use o formato nome;ID"));
+        continue;
+      }
+      String name = parts[0].trim();
+      String id = parts[parts.length - 1].trim();
+      if (!GateRules.validId(id)) {
+        problems.add(problem(lineNo, line, "ID inválido"));
+        continue;
+      }
+      if (!seenIds.add(id)) {
+        problems.add(problem(lineNo, line, "ID repetido na lista"));
+        continue;
+      }
+      var matches = byName.getOrDefault(GateRules.matchKey(name), List.of());
+      if (matches.isEmpty()) {
+        problems.add(problem(lineNo, line, "Aluno não encontrado"));
+        continue;
+      }
+      if (matches.size() > 1) {
+        problems.add(problem(lineNo, line, "Mais de um aluno com esse nome"));
+        continue;
+      }
+      var student = matches.get(0);
+      UUID owner = taken.get(id);
+      if (owner != null && !owner.equals(student.get("id"))) {
+        problems.add(problem(lineNo, line, "ID já usado por outro aluno"));
+        continue;
+      }
+      var item = new LinkedHashMap<String, Object>();
+      item.put("linha", lineNo);
+      item.put("alunoId", student.get("id"));
+      item.put("nome", student.get("nome"));
+      item.put("idCatraca", id);
+      item.put("anterior", student.get("idCatraca"));
+      linked.add(item);
+    }
+    if (apply) {
+      // Primeiro solta os IDs que vão mudar de dono, para não bater no índice único.
+      for (var l : linked)
+        sql.update(
+            "UPDATE aluno SET id_catraca=NULL WHERE id=? AND id_catraca IS DISTINCT FROM ?",
+            l.get("alunoId"),
+            l.get("idCatraca"));
+      for (var l : linked) {
+        if (l.get("idCatraca").equals(l.get("anterior"))) continue;
+        sql.update("UPDATE aluno SET id_catraca=? WHERE id=?", l.get("idCatraca"), l.get("alunoId"));
+        audit.record(
+            actor.id(),
+            "aluno",
+            (UUID) l.get("alunoId"),
+            "ID_CATRACA",
+            Collections.singletonMap("idCatraca", l.get("anterior")),
+            Map.of("idCatraca", l.get("idCatraca"), "origem", "importacao"));
+      }
+    }
+    return Map.of("aplicado", apply, "associados", linked, "problemas", problems);
+  }
+
+  // ---------------------------------------------------------------- regra
+
+  private Optional<Map<String, Object>> findStudent(String idCatraca) {
+    String id = trimId(idCatraca);
+    if (id == null || !GateRules.validId(id)) return Optional.empty();
+    return sql.optional(
+        "SELECT a.id,a.id_catraca,u.nome,u.ativo FROM aluno a JOIN usuario u ON u.id=a.usuario_id"
+            + " WHERE a.id_catraca=? AND u.excluido_em IS NULL",
+        id);
+  }
+
+  private GateRules.Decision decide(Optional<Map<String, Object>> student, String idCatraca) {
+    if (student.isEmpty())
+      return GateRules.decide(new GateRules.Situation(false, false, null, null, 0, false), "");
+    var s = student.get();
+    UUID id = (UUID) s.get("id");
+    var summary = plans.summary(id);
+    @SuppressWarnings("unchecked")
+    var contract = (Map<String, Object>) summary.get("contrato");
+    Integer limit =
+        contract == null || contract.get("limiteAcessosSemana") == null
+            ? null
+            : ((Number) contract.get("limiteAcessosSemana")).intValue();
+    LocalDate today = clock.today();
+    LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    String zone = clock.zone().getId();
+    var used =
+        sql.one(
+            "SELECT count(DISTINCT (ocorrido_em AT TIME ZONE ?)::date) FILTER(WHERE (ocorrido_em AT TIME ZONE ?)::date<?) AS antes,"
+                + " count(*) FILTER(WHERE (ocorrido_em AT TIME ZONE ?)::date=?) AS hoje"
+                + " FROM acesso_catraca WHERE aluno_id=? AND resultado='PERMITIDO' AND ocorrido_em>=?",
+            zone,
+            zone,
+            today,
+            zone,
+            today,
+            id,
+            Timestamp.from(monday.atStartOfDay(clock.zone()).toInstant()));
+    var situation =
+        new GateRules.Situation(
+            true,
+            Boolean.TRUE.equals(s.get("ativo")),
+            (String) summary.get("situacao"),
+            limit,
+            ((Number) used.get("antes")).intValue(),
+            ((Number) used.get("hoje")).intValue() > 0);
+    return GateRules.decide(situation, GateRules.firstName((String) s.get("nome")));
+  }
+
+  private static Map<String, Object> problem(int line, String text, String reason) {
+    return Map.of("linha", line, "texto", text, "motivo", reason);
+  }
+
+  private static String trimId(String id) {
+    if (id == null) return null;
+    String t = id.trim();
+    return t.length() > 18 ? t.substring(0, 18) : t;
+  }
+
+  static String hash(String token) {
+    try {
+      byte[] d =
+          MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(d);
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}

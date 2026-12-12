@@ -57,7 +57,9 @@ public class SecurityConfig {
                     .ignoringRequestMatchers("/api/public/mercadopago/webhook")
                     // App (Bearer ou X-Imperio-App): não usa cookie e o navegador não manda esses
                     // cabeçalhos de outro site sozinho, então não existe ataque CSRF nesse caminho.
-                    .ignoringRequestMatchers(AppTokenFilter::fromApp))
+                    .ignoringRequestMatchers(AppTokenFilter::fromApp)
+                    // Ponte da catraca: programa da recepção com token próprio, sem cookie.
+                    .ignoringRequestMatchers("/api/ponte/**"))
         .securityContext(c -> c.securityContextRepository(contexts))
         .requestCache(c -> c.disable())
         .formLogin(c -> c.disable())
@@ -97,6 +99,8 @@ public class SecurityConfig {
                       "/api/auth/confirm-email",
                       "/api/auth/confirm-account",
                       "/api/public/**",
+                      // A ponte da catraca prova quem é pelo token, conferido no GateService.
+                      "/api/ponte/**",
                       "/actuator/health")
                   .permitAll();
               if (docs)

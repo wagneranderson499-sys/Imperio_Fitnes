@@ -798,6 +798,105 @@ class ApiIT {
     c.call("POST", "/api/admin/frequencia/ajustes", body, 403);
   }
 
+  HttpResponse<String> bridge(String token, String method, String path, Object body)
+      throws Exception {
+    var b = HttpRequest.newBuilder(URI.create(base() + path)).timeout(Duration.ofSeconds(30));
+    if (token != null) b.header("X-Ponte-Token", token);
+    b.header("Content-Type", "application/json");
+    return HttpClient.newHttpClient()
+        .send(
+            b.method(
+                    method,
+                    body == null
+                        ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+  }
+
+  @Test
+  void gateLetsInOnlyPaidStudentsThroughTheBridge() throws Exception {
+    var c = student("gate@example.test");
+    UUID id = studentId(c);
+    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "0123"), 400);
+    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "4321"), 200);
+    var other = student("gate2@example.test");
+    admin.call(
+        "PUT", "/api/admin/alunos/" + studentId(other) + "/catraca", Map.of("idCatraca", "4321"), 409);
+    c.call("POST", "/api/admin/catraca/ponte", null, 403);
+
+    assertThat(
+            bridge(null, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0001"))
+                .statusCode())
+        .isEqualTo(401);
+    String old = admin.call("POST", "/api/admin/catraca/ponte", null, 200).path("token").asText();
+    String token = admin.call("POST", "/api/admin/catraca/ponte", null, 200).path("token").asText();
+    assertThat(bridge(old, "GET", "/api/ponte/lista", null).statusCode()).isEqualTo(401);
+
+    var unpaid =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0001"))
+                .body());
+    assertThat(unpaid.path("liberar").asBoolean()).isFalse();
+
+    approve(c);
+    payment(bill(c), "gate-payment", 100);
+    var paid =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0002"))
+                .body());
+    assertThat(paid.path("liberar").asBoolean()).as(paid.toString()).isTrue();
+    assertThat(paid.path("motivo").asText()).isEqualTo("LIBERADO");
+    var again =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0002"))
+                .body());
+    assertThat(again.path("liberar").asBoolean()).isTrue();
+    var unknown =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "777", "eventoId", "evento-0003"))
+                .body());
+    assertThat(unknown.path("motivo").asText()).isEqualTo("NAO_CADASTRADO");
+
+    var list = json.readTree(bridge(token, "GET", "/api/ponte/lista", null).body()).path("alunos");
+    assertThat(list.toString()).contains("\"idCatraca\":\"4321\"").contains("\"liberado\":true");
+
+    var offline =
+        Map.of(
+            "eventos",
+            List.of(
+                Map.of(
+                    "eventoId", "offline-0001",
+                    "idCatraca", "4321",
+                    "ocorridoEm", Instant.now().minusSeconds(120).toString(),
+                    "liberado", true,
+                    "motivo", "LIBERADO")));
+    assertThat(json.readTree(bridge(token, "POST", "/api/ponte/eventos", offline).body()).path("gravados").asInt())
+        .isEqualTo(1);
+    assertThat(json.readTree(bridge(token, "POST", "/api/ponte/eventos", offline).body()).path("gravados").asInt())
+        .isZero();
+
+    var overview = admin.call("GET", "/api/admin/catraca", null, 200);
+    assertThat(overview.path("ponte").path("online").asBoolean()).isTrue();
+    assertThat(overview.path("acessos").size()).isEqualTo(4);
+    assertThat(
+            c.call("GET", "/api/me/frequencia", null, 200)
+                .path("estatisticas")
+                .path("entradas")
+                .asInt())
+        .isEqualTo(2);
+
+    var preview =
+        admin.call(
+            "POST",
+            "/api/admin/catraca/importar",
+            Map.of("linhas", "Gate Teste;555\nNinguem;556\nx;0", "aplicar", false),
+            200);
+    assertThat(preview.path("problemas").size()).isGreaterThanOrEqualTo(2);
+    admin.call("DELETE", "/api/admin/catraca/ponte", null, 200);
+    assertThat(bridge(token, "GET", "/api/ponte/lista", null).statusCode()).isEqualTo(401);
+  }
+
   @Test
   void notificationsRespectPreferencesTrackReadsAndDeduplicate() throws Exception {
     var c = student("notice@example.test");
