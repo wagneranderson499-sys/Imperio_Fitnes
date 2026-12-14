@@ -78,8 +78,8 @@ public final class GateRules {
     return ascii(name).toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
   }
 
-  /** ID aceito pelo leitor facial: só dígitos, até 12 (1 a 999.999.999.999), sem começar com 0. */
+  /** ID da academia no leitor facial: sempre 6 dígitos, sem começar com 0. */
   public static boolean validId(String id) {
-    return id != null && id.matches("[1-9][0-9]{0,11}");
+    return id != null && id.matches("[1-9][0-9]{5}");
   }
 }

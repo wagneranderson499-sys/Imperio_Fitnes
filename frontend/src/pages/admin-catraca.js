@@ -40,8 +40,8 @@ export function catracaHtml(isDemo = false) {
   return `<div class="heading"><h1>Catraca</h1><p>Quem passa na catraca, a ligação com o computador da recepção e o número de cada aluno no leitor facial.</p></div>
 <div class="card"><h2>Ligação com a catraca</h2><div id="gate-ponte"><p class="muted">Carregando…</p></div></div>
 <div class="card"><h2>Acessos</h2><div class="gate-bar"><label>Dia <input type="date" id="gate-dia" value="${esc(dia)}" max="${hoje()}"></label><span id="gate-resumo" class="muted"></span></div><div id="gate-acessos"><p class="muted">Carregando…</p></div></div>
-<div class="card"><h2>Importar IDs do leitor</h2><p class="muted">Cole uma linha por aluno, com o nome completo e o ID (a senha usada no leitor facial), separados por ponto e vírgula. Exemplo: <code>Ana Souza;1234</code>. Primeiro confira, depois aplique. O ID de um aluno também pode ser mudado em Gerenciar alunos, no Editar.</p>
-<textarea id="gate-linhas" rows="6" placeholder="Ana Souza;1234&#10;Bruno Lima;1235"></textarea>
+<div class="card"><h2>Importar IDs do leitor</h2><p class="muted">Cole uma linha por aluno, com o nome completo e o ID (a senha usada no leitor facial), separados por ponto e vírgula. Exemplo: <code>Ana Souza;482915</code>. Primeiro confira, depois aplique. O ID de um aluno também pode ser mudado em Gerenciar alunos, no Editar.</p>
+<textarea id="gate-linhas" rows="6" placeholder="Ana Souza;482915&#10;Bruno Lima;730264"></textarea>
 <div class="gate-actions"><button type="button" class="btn" data-gate="conferir">Conferir lista</button></div><div id="gate-import"></div></div>`;
 }
 

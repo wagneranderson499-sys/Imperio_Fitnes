@@ -201,13 +201,13 @@ public class GateService {
       audit.record(actor.id(), "ponte_catraca", (UUID) r.get("id"), "DESLIGAR", null, Map.of());
   }
 
-  /** Define ou apaga o ID do aluno no leitor. */
+  /** Define o ID do aluno no leitor. Em branco, o sistema gera outro número aleatório. */
   @Transactional
-  public void setStudentId(Actor actor, UUID student, String idCatraca) {
+  public String setStudentId(Actor actor, UUID student, String idCatraca) {
     String id = idCatraca == null || idCatraca.isBlank() ? null : idCatraca.trim();
     require(
         id == null || GateRules.validId(id),
-        "ID da catraca: só números, até 12 dígitos, sem começar com 0.");
+        "ID da catraca: 6 números, sem começar com 0.");
     var current = sql.one("SELECT id_catraca FROM aluno WHERE id=?", student);
     if (id != null) {
       var other =
@@ -219,7 +219,11 @@ public class GateService {
         throw ApiException.conflict(
             "Esse ID da catraca já é de " + other.get().get("nome") + ".");
     }
-    sql.update("UPDATE aluno SET id_catraca=? WHERE id=?", id, student);
+    // Em branco = gerar outro número aleatório (o aluno nunca fica sem ID).
+    if (id == null) {
+      sql.update("UPDATE aluno SET id_catraca=novo_id_catraca() WHERE id=?", student);
+      id = (String) sql.one("SELECT id_catraca FROM aluno WHERE id=?", student).get("idCatraca");
+    } else sql.update("UPDATE aluno SET id_catraca=? WHERE id=?", id, student);
     audit.record(
         actor.id(),
         "aluno",
@@ -227,6 +231,7 @@ public class GateService {
         "ID_CATRACA",
         Collections.singletonMap("idCatraca", current.get("idCatraca")),
         Collections.singletonMap("idCatraca", id));
+    return id;
   }
 
   /**

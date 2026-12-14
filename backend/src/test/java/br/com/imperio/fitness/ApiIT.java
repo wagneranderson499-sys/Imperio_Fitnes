@@ -818,15 +818,23 @@ class ApiIT {
   void gateLetsInOnlyPaidStudentsThroughTheBridge() throws Exception {
     var c = student("gate@example.test");
     UUID id = studentId(c);
-    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "0123"), 400);
-    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "4321"), 200);
+    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "012345"), 400);
+    var generated =
+        admin
+            .call("PUT", "/api/admin/alunos/" + id + "/catraca", Collections.singletonMap("idCatraca", null), 200)
+            .path("idCatraca")
+            .asText();
+    assertThat(generated).matches("[1-9][0-9]{5}");
+    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "1234"), 400);
+
+    admin.call("PUT", "/api/admin/alunos/" + id + "/catraca", Map.of("idCatraca", "432100"), 200);
     var other = student("gate2@example.test");
     admin.call(
-        "PUT", "/api/admin/alunos/" + studentId(other) + "/catraca", Map.of("idCatraca", "4321"), 409);
+        "PUT", "/api/admin/alunos/" + studentId(other) + "/catraca", Map.of("idCatraca", "432100"), 409);
     c.call("POST", "/api/admin/catraca/ponte", null, 403);
 
     assertThat(
-            bridge(null, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0001"))
+            bridge(null, "POST", "/api/ponte/validar", Map.of("idCatraca", "432100", "eventoId", "evento-0001"))
                 .statusCode())
         .isEqualTo(401);
     String old = admin.call("POST", "/api/admin/catraca/ponte", null, 200).path("token").asText();
@@ -835,7 +843,7 @@ class ApiIT {
 
     var unpaid =
         json.readTree(
-            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0001"))
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "432100", "eventoId", "evento-0001"))
                 .body());
     assertThat(unpaid.path("liberar").asBoolean()).isFalse();
 
@@ -843,13 +851,13 @@ class ApiIT {
     payment(bill(c), "gate-payment", 100);
     var paid =
         json.readTree(
-            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0002"))
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "432100", "eventoId", "evento-0002"))
                 .body());
     assertThat(paid.path("liberar").asBoolean()).as(paid.toString()).isTrue();
     assertThat(paid.path("motivo").asText()).isEqualTo("LIBERADO");
     var again =
         json.readTree(
-            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "4321", "eventoId", "evento-0002"))
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "432100", "eventoId", "evento-0002"))
                 .body());
     assertThat(again.path("liberar").asBoolean()).isTrue();
     var unknown =
@@ -859,7 +867,7 @@ class ApiIT {
     assertThat(unknown.path("motivo").asText()).isEqualTo("NAO_CADASTRADO");
 
     var list = json.readTree(bridge(token, "GET", "/api/ponte/lista", null).body()).path("alunos");
-    assertThat(list.toString()).contains("\"idCatraca\":\"4321\"").contains("\"liberado\":true");
+    assertThat(list.toString()).contains("\"idCatraca\":\"432100\"").contains("\"liberado\":true");
 
     var offline =
         Map.of(
@@ -867,7 +875,7 @@ class ApiIT {
             List.of(
                 Map.of(
                     "eventoId", "offline-0001",
-                    "idCatraca", "4321",
+                    "idCatraca", "432100",
                     "ocorridoEm", Instant.now().minusSeconds(120).toString(),
                     "liberado", true,
                     "motivo", "LIBERADO")));

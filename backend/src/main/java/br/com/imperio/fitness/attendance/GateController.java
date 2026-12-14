@@ -85,8 +85,7 @@ public class GateController {
       @AuthenticationPrincipal Actor a,
       @PathVariable UUID id,
       @Valid @RequestBody StudentId body) {
-    service.setStudentId(a, id, body.idCatraca());
-    return Collections.singletonMap("idCatraca", body.idCatraca());
+    return Collections.singletonMap("idCatraca", service.setStudentId(a, id, body.idCatraca()));
   }
 
   @PostMapping("/api/admin/catraca/importar")
