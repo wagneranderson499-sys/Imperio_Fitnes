@@ -64,7 +64,7 @@ function criarNucleo({servidor, pastaDados, semListaSemInternet = 'barrar', log 
   async function aoLer(idCatraca) {
     const id = String(idCatraca || '').trim();
     const eventoId = crypto.randomUUID();
-    if (!/^[1-9][0-9]{0,17}$/.test(id)) {
+    if (!/^[1-9][0-9]{0,11}$/.test(id)) {
       return {liberar: false, motivo: 'NAO_CADASTRADO', mensagem: MENSAGENS.NAO_CADASTRADO, nome: null, origem: 'local'};
     }
     try {
@@ -80,6 +80,17 @@ function criarNucleo({servidor, pastaDados, semListaSemInternet = 'barrar', log 
       gravarJson(arqFila, fila);
       return {...d, origem: 'offline'};
     }
+  }
+
+  /**
+   * Passagem que o próprio leitor decidiu (guardada enquanto a ponte estava fora, ou rosto
+   * desconhecido). Vai para a fila e segue para o sistema no próximo envio.
+   */
+  function registrarDoLeitor({idCatraca, ocorridoEm, liberado, motivo}) {
+    const id = idCatraca && /^[1-9][0-9]{0,11}$/.test(String(idCatraca)) ? String(idCatraca) : null;
+    fila.push({eventoId: crypto.randomUUID(), idCatraca: id, ocorridoEm: (ocorridoEm || agora()).toISOString(), liberado: !!liberado, motivo});
+    if (fila.length > 20000) fila = fila.slice(-20000);
+    gravarJson(arqFila, fila);
   }
 
   /** Baixa a lista nova. Também serve de sinal de vida para o admin. */
@@ -118,6 +129,7 @@ function criarNucleo({servidor, pastaDados, semListaSemInternet = 'barrar', log 
 
   return {
     aoLer,
+    registrarDoLeitor,
     atualizarLista,
     enviarFila,
     estado: () => ({online, alunosNaLista: lista?.alunos?.length ?? null, listaGeradaEm: lista?.geradaEm ?? null, naFila: fila.length})

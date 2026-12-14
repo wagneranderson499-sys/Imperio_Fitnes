@@ -207,7 +207,7 @@ public class GateService {
     String id = idCatraca == null || idCatraca.isBlank() ? null : idCatraca.trim();
     require(
         id == null || GateRules.validId(id),
-        "ID da catraca: só números, até 18 dígitos, sem começar com 0.");
+        "ID da catraca: só números, até 12 dígitos, sem começar com 0.");
     var current = sql.one("SELECT id_catraca FROM aluno WHERE id=?", student);
     if (id != null) {
       var other =

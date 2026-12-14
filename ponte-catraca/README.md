@@ -2,27 +2,36 @@
 
 Programa que roda no computador da recepção e liga a catraca Topdata ao sistema da Império Fitness.
 
-## Como a catraca da academia funciona
+## Como vai funcionar
 
-O leitor facial reconhece o rosto e manda o ID do aluno (a "senha" cadastrada no leitor) para a placa da catraca. A placa está em modo online e ligada por cabo no computador da recepção (IP da placa: 192.168.100.231). Com a placa em modo online, quem decide se libera é o programa desse computador.
+Orientação da Topdata para a Fit 4 Facial: a placa da catraca (Inner) fica em **modo offline, sem validação de lista**, e quem decide é o **leitor facial**. Com "Servidor valida" ligado, o leitor pergunta a esta ponte a cada rosto reconhecido, e a ponte responde liberando ou negando, com a mensagem que aparece na tela do leitor.
 
-Hoje esse programa é o do Next Fit. Com a ponte, quem decide passa a ser o nosso sistema, pela mensalidade:
+Regra da academia, aplicada pelo sistema:
 
 - entra quem está com o mês pago (em dia ou vencendo hoje);
 - no plano com limite de dias, o primeiro acesso do dia conta um dia, e voltar no mesmo dia não gasta outro;
-- quem está com a mensalidade vencida, sem plano ou com a conta desativada é barrado, e o visor mostra o motivo.
+- vencido, sem plano, conta desativada ou rosto não cadastrado: barrado, com o motivo na tela;
+- a saída da catraca é livre e não passa pela ponte.
 
-Se a internet cair, a ponte decide pela última lista que baixou (ela atualiza a cada 5 minutos) e guarda as passagens. Quando a internet volta, envia tudo para o sistema.
+Se a internet cair, a ponte decide pela última lista que baixou (atualiza a cada 5 minutos) e guarda as passagens para enviar depois. Se a ponte cair, o leitor (no modo automático, server_verify 2) decide sozinho e manda as passagens guardadas quando a ponte volta.
 
 ## Situação
 
 | Parte | Estado |
 |---|---|
 | Servidor (regras, lista, registro das passagens) | Pronto e testado |
-| Tela Catraca no admin (código da ponte, acessos do dia, importação de IDs) | Pronta e testada |
-| Ponte: conversa com o servidor, lista sem internet, fila | Pronta e testada |
-| Ponte: simulador para testar sem a catraca | Pronto |
-| Ponte: conversa com a placa da catraca (driver `inner`) | Falta. Depende do manual do SDK da Topdata |
+| Tela Catraca no admin | Pronta e testada |
+| Ponte: servidor, lista sem internet, fila | Pronta e testada |
+| Ponte: driver `leitor` (protocolo WebSocket do leitor facial Topdata) | Pronto e testado com o leitor simulado |
+| Ponte: comandos para o leitor (enviar foto e senha, listar, apagar) | Prontos, falta ligar ao cadastro facial do app |
+| Teste com o leitor de verdade | Depende do leitor estar em rede |
+
+## Configuração do leitor facial
+
+MENU > REDE > ETHERNET: IP na mesma rede deste computador.
+MENU > REDE > SERVIDOR: Req. Servidor **Sim**, Domínio **Não**, URL vazio, IP **deste computador**, Porta **7792**, Heartbeat 3, Servidor valida **Sim**.
+
+Cadastre pelo menos dois administradores no leitor (o manual da Topdata recomenda), senão qualquer pessoa abre o menu.
 
 ## Antes do dia da troca
 
@@ -42,7 +51,8 @@ Se a internet cair, a ponte decide pela última lista que baixou (ela atualiza a
    ```
 
    Abra http://127.0.0.1:7790 no navegador, digite o ID de um aluno e veja se ele seria liberado. No admin, a tela Catraca passa a mostrar "Catraca conectada" e a passagem aparece na lista do dia.
-6. No dia da troca, com o driver da placa pronto: feche o programa do Next Fit, troque para `"driver": "inner"` e rode `npm start` de novo.
+6. Para testar o protocolo do leitor sem o leitor de verdade, use `"driver": "leitor"`, rode `npm start` e, em outro Prompt de Comando, `node ferramentas/leitor-simulado.js 1234` (troque 1234 pelo ID de um aluno).
+7. No dia da troca, com `"driver": "leitor"`: configure a placa e o leitor como acima, feche o programa do Next Fit e rode `npm start`.
 
 ## config.json
 
@@ -50,7 +60,8 @@ Se a internet cair, a ponte decide pela última lista que baixou (ela atualiza a
 |---|---|
 | `servidor` | Endereço do sistema |
 | `token` | Código gerado no admin, em Catraca. Não compartilhe |
-| `driver` | `simulador` para teste, `inner` para a catraca de verdade |
+| `driver` | `leitor` para o leitor facial, `simulador` para teste pelo navegador |
+| `leitor.porta` | Porta em que o leitor se conecta (padrão 7792) |
 | `inner.ip`, `inner.porta`, `inner.numero` | Endereço da placa da catraca |
 | `tempoRespostaMs` | Quanto esperar o servidor antes de decidir pela lista guardada |
 | `atualizarListaMin` | De quantos em quantos minutos baixa a lista |

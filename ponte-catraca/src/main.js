@@ -9,6 +9,7 @@ const {criarNucleo} = require('./nucleo');
 
 const DRIVERS = {
   simulador: () => require('./drivers/simulador'),
+  leitor: () => require('./drivers/leitor'),
   inner: () => require('./drivers/inner')
 };
 

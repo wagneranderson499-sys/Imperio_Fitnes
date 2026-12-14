@@ -2,6 +2,9 @@
   "servidor": "https://imperio-fitness-backend.onrender.com",
   "token": "COLE_AQUI_O_CODIGO_GERADO_NO_ADMIN",
   "driver": "simulador",
+  "leitor": {
+    "porta": 7792
+  },
   "inner": {
     "ip": "192.168.100.231",
     "porta": 3570,
