@@ -48,6 +48,8 @@ public class PlanAccess {
     Map<String, Object> request = null;
     boolean swapOpen = false;
     LocalDate swapFrom = null;
+    boolean cancelOpen = false;
+    LocalDate cancelFrom = null;
     if (contract.isPresent()) {
       var c = contract.get();
       UUID contractId = (UUID) c.get("id");
@@ -87,24 +89,29 @@ public class PlanAccess {
               .orElse(null);
       // Troca de plano pelo aluno: quando o mês de treino acabou ou nos primeiros dias depois de
       // pagar (mudou de ideia). A próxima mensalidade já sai no plano novo (veja BillingCycle).
+      // Troca e cancelamento pelo aluno seguem a mesma janela: nos primeiros dias depois de pagar
+      // (mudou de ideia) ou quando o mês de treino acabou.
+      if (open == null) {
+        cancelOpen = request == null;
+      } else {
+        LocalDate due = (LocalDate) open.get("vencimento");
+        boolean window = BillingCycle.swapAllowed(due, today, lastPaid(contractId));
+        cancelOpen = window && request == null;
+        if (!window && due.isAfter(today)) cancelFrom = due;
+      }
       if (open != null && !"SUSPENSO".equals(c.get("status"))) {
         LocalDate due = (LocalDate) open.get("vencimento");
         boolean partlyPaid =
             ((BigDecimal) open.get("saldo")).compareTo((BigDecimal) open.get("valor")) < 0;
-        Object paidAt =
-            sql.one(
-                    "SELECT max((p.pago_em AT TIME ZONE ?)::date) AS d FROM pagamento p JOIN cobranca b ON b.id=p.cobranca_id WHERE b.contrato_id=? AND p.status='CONFIRMADO'",
-                    clock.zone().getId(),
-                    contractId)
-                .get("d");
-        LocalDate lastPaid = paidAt instanceof LocalDate d ? d : paidAt instanceof java.sql.Date d ? d.toLocalDate() : null;
         swapOpen =
-            BillingCycle.swapAllowed(due, today, lastPaid) && !partlyPaid && request == null;
+            BillingCycle.swapAllowed(due, today, lastPaid(contractId)) && !partlyPaid && request == null;
         if (!swapOpen && due.isAfter(today)) swapFrom = due;
       }
     }
     result.put("trocaLiberada", swapOpen);
     result.put("trocaLiberadaEm", swapFrom);
+    result.put("cancelamentoLiberado", cancelOpen);
+    result.put("cancelamentoLiberadoEm", cancelFrom);
     result.put("situacao", situacao);
     result.put("bloqueado", blocked);
     result.put("prazo", prazo);
@@ -123,6 +130,19 @@ public class PlanAccess {
             """,
             student));
     return result;
+  }
+
+  /** Dia do último pagamento confirmado do contrato, no fuso da academia. */
+  private LocalDate lastPaid(UUID contractId) {
+    Object paidAt =
+        sql.one(
+                "SELECT max((p.pago_em AT TIME ZONE ?)::date) AS d FROM pagamento p JOIN cobranca b ON b.id=p.cobranca_id WHERE b.contrato_id=? AND p.status='CONFIRMADO'",
+                clock.zone().getId(),
+                contractId)
+            .get("d");
+    return paidAt instanceof LocalDate d
+        ? d
+        : paidAt instanceof java.sql.Date d ? d.toLocalDate() : null;
   }
 
   public boolean blocked(UUID student) {

@@ -822,6 +822,22 @@ public class CommercialService {
         "SELECT id FROM contrato WHERE id=? AND aluno_id=? AND status IN ('ATIVO','AGUARDANDO','SUSPENSO') FOR UPDATE",
         input.contratoId(),
         student);
+    if (sql.count(
+            "SELECT count(*) FROM solicitacao_contrato WHERE contrato_id=? AND status='PENDENTE'",
+            input.contratoId())
+        > 0) throw ApiException.conflict("Você já tem um pedido em análise pela academia.");
+    var status = access.summary(student);
+    if (!Boolean.TRUE.equals(status.get("cancelamentoLiberado"))) {
+      Object from = status.get("cancelamentoLiberadoEm");
+      throw ApiException.conflict(
+          "O cancelamento pelo portal fica liberado nos "
+              + BillingCycle.SWAP_DAYS
+              + " dias depois de pagar ou quando o seu mês de treino acabar"
+              + (from instanceof LocalDate d
+                  ? ", em " + d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                  : "")
+              + ". Antes disso, fale com a recepção.");
+    }
     require(
         input.tipo().equals("TROCA") == (input.planoDestinoId() != null),
         "Plano de destino obrigatório somente na troca.");
@@ -835,10 +851,6 @@ public class CommercialService {
               == 0,
           "Você já está nesse plano.");
     }
-    if (sql.count(
-            "SELECT count(*) FROM solicitacao_contrato WHERE contrato_id=? AND status='PENDENTE'",
-            input.contratoId())
-        > 0) throw ApiException.conflict("Você já tem um pedido em análise pela academia.");
     return sql.id(
         "INSERT INTO solicitacao_contrato(contrato_id,tipo,plano_destino_id,motivo) VALUES(?,?,?,?) RETURNING id",
         input.contratoId(),

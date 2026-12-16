@@ -641,6 +641,27 @@ class ApiIT {
   }
 
   @Test
+  void cancellationOnlyInSevenDaysAfterPayingOrWhenPlanEnds() throws Exception {
+    var c = student("cancel7@example.test");
+    var approval = approve(c);
+    payment(bill(c), "cancel7", 100);
+    var body =
+        Map.<String, Object>of(
+            "contratoId", approval.path("contratoId").asText(), "tipo", "CANCELAMENTO", "motivo", "teste");
+    sql.update("UPDATE pagamento SET pago_em=now()-interval '10 days'");
+    var plan = c.call("GET", "/api/me/plano", null, 200);
+    assertThat(plan.path("cancelamentoLiberado").asBoolean()).isFalse();
+    assertThat(plan.path("cancelamentoLiberadoEm").asText()).isNotBlank();
+    c.call("POST", "/api/me/solicitacoes", body, 409);
+    sql.update("UPDATE pagamento SET pago_em=now()-interval '3 days'");
+    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
+        .isTrue();
+    c.call("POST", "/api/me/solicitacoes", body, 201);
+    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
+        .isFalse();
+  }
+
+  @Test
   void templateAssignmentAndLoadPersist() throws Exception {
     var c = student("training@example.test");
     var sheet = assigned(c);

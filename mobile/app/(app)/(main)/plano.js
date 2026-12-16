@@ -316,12 +316,10 @@ export default function Plano() {
         ) : (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             <Button title="Trocar de plano" variant="outline" disabled={!info.trocaLiberada} onPress={() => setView('swap')} style={{ flex: 1 }} />
-            <Button title="Cancelar plano" variant="outline" onPress={() => { setWhy(''); setConfirm({ type: 'cancel' }); }} style={{ flex: 1 }} />
+            <Button title="Cancelar plano" variant="outline" disabled={info.cancelamentoLiberado === false} onPress={() => { setWhy(''); setConfirm({ type: 'cancel' }); }} style={{ flex: 1 }} />
           </View>
         )}
-        {!req && !info.trocaLiberada && info.trocaLiberadaEm ? (
-          <Text style={[font.small, { marginTop: 10 }]}>A troca de plano fica liberada nos 7 dias depois de pagar ou quando o seu mês de treino acabar, em {fullDate(info.trocaLiberadaEm)}. Se precisar antes disso, fale com a recepção.</Text>
-        ) : null}
+        {windowNote(info, req) ? <Text style={[font.small, { marginTop: 10 }]}>{windowNote(info, req)}</Text> : null}
       </Card>
 
       {(info.mensalidades || []).length ? (
@@ -348,4 +346,15 @@ export default function Plano() {
       {confirmSheet}
     </Screen>
   );
+}
+
+// Troca e cancelamento pelo app: só nos 7 dias depois de pagar ou quando o mês de treino acaba.
+function windowNote(info, req) {
+  if (req) return '';
+  const troca = !info.trocaLiberada, canc = info.cancelamentoLiberado === false;
+  if (!troca && !canc) return '';
+  const quando = info.cancelamentoLiberadoEm || info.trocaLiberadaEm;
+  if (!quando && !canc) return '';
+  const oque = troca && canc ? 'A troca e o cancelamento do plano ficam liberados' : troca ? 'A troca de plano fica liberada' : 'O cancelamento do plano fica liberado';
+  return oque + ' só nos 7 dias depois de pagar ou quando o seu mês de treino acabar' + (quando ? ', em ' + fullDate(quando) : '') + '. Se precisar antes disso, fale com a recepção.';
 }
