@@ -111,3 +111,23 @@ test('foto grande (acima de 64 KB) passa pelo WebSocket inteira', async () => {
   assert.strictEqual(m.leitor.usuarios.get('5000').dados[50].length, foto.length);
   await desmontar(m);
 });
+
+test('rosto do portal vai para o leitor de verdade (protocolo), e não sobrescreve outra pessoa', async () => {
+  const {criarSincronizador} = require('../src/rostos');
+  const m = await montar();
+  const foto = 'A'.repeat(4000);
+  const resultados = [];
+  let fila = [
+    {alunoId: 'a1', versao: 1, idCatraca: '482915', nome: 'Jose Araujo', foto},
+    {alunoId: 'a2', versao: 1, idCatraca: '555001', nome: 'Ana Lima', foto}
+  ];
+  await m.parar.comandos.enviarFoto('555001', 'Maria Souza', foto); // cadastro antigo no leitor
+  const servidor = {rostos: async () => ({rostos: fila}), resultadoRosto: async (alunoId, versao, ok, erro) => resultados.push({alunoId, ok, erro})};
+  const s = criarSincronizador({servidor, comandos: m.parar.comandos, log: semLog});
+  assert.strictEqual(await s.sincronizar(), 2);
+  assert.strictEqual(m.leitor.usuarios.get('482915').name, 'Jose Araujo');
+  assert.strictEqual(m.leitor.usuarios.get('482915').dados[50], foto);
+  assert.strictEqual(m.leitor.usuarios.get('555001').name, 'Maria Souza');
+  assert.deepStrictEqual(resultados.map(r => [r.alunoId, r.ok]), [['a1', true], ['a2', false]]);
+  await desmontar(m);
+});

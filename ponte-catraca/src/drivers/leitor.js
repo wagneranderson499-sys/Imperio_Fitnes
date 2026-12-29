@@ -136,7 +136,12 @@ function iniciar({nucleo, config, log, agora = () => new Date()}) {
   }
 
   function exigirOk(r, oque) {
-    if (!r || r.result !== true) throw new Error('O leitor recusou ' + oque + '.');
+    if (!r || r.result !== true) {
+      const motivo = r && (r.msg || (r.reason !== undefined ? 'código ' + r.reason : ''));
+      const e = new Error('O leitor recusou ' + oque + (motivo ? ' (' + motivo + ')' : '') + '.');
+      e.recusado = true;
+      throw e;
+    }
     return r;
   }
 
@@ -147,6 +152,8 @@ function iniciar({nucleo, config, log, agora = () => new Date()}) {
       exigirOk(await comando({cmd: 'setuserinfo', enrollid: Number(id), name: nome, backupnum: 50, admin: 0, record: base64}), 'a foto'),
     enviarSenha: async (id, nome, senha) =>
       exigirOk(await comando({cmd: 'setuserinfo', enrollid: Number(id), name: nome, backupnum: 10, admin: 0, record: Number(senha)}), 'a senha'),
+    /** Dados de um ID no leitor (nome e se tem rosto). result false quando o ID não existe. */
+    consultar: async id => comando({cmd: 'getuserinfo', enrollid: Number(id), backupnum: 13}),
     apagar: async id => exigirOk(await comando({cmd: 'deleteuser', enrollid: Number(id), backupnum: 13}), 'a exclusão'),
     /** Lista os IDs cadastrados no leitor (com o tipo de cada cadastro: 10 senha, 11 cartão, 50 foto). */
     listarUsuarios: async () => {

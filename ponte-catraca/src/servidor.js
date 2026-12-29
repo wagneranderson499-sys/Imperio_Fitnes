@@ -41,7 +41,12 @@ function criarServidor({servidor, token, tempoRespostaMs = 2500}, fetchImpl = gl
     /** Lista para decidir sem internet. O servidor demora mais para montar, então tem prazo maior. */
     lista: () => chamar('GET', '/api/ponte/lista', undefined, 30000),
     /** Passagens decididas sem internet. */
-    enviarEventos: eventos => chamar('POST', '/api/ponte/eventos', {eventos}, 30000)
+    enviarEventos: eventos => chamar('POST', '/api/ponte/eventos', {eventos}, 30000),
+    /** Rostos cadastrados pelo portal/app que ainda não foram para o leitor. */
+    rostos: () => chamar('GET', '/api/ponte/rostos', undefined, 30000),
+    /** Diz ao sistema se o leitor aceitou o rosto. */
+    resultadoRosto: (alunoId, versao, ok, erro) =>
+      chamar('POST', '/api/ponte/rostos/' + encodeURIComponent(alunoId), {versao, ok, erro: erro || null}, 15000)
   };
 }
 

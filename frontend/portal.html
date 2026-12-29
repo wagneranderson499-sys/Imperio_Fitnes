@@ -1530,6 +1530,11 @@
       color: #d1d1d5
     }
 
+    .tag.red {
+      background: #3d1a1a;
+      color: #ff9d9d
+    }
+
     .week .day,
     .calday {
       background: #252529;
@@ -1956,13 +1961,9 @@
               <h2>Segurança e acesso</h2>
               <p class="muted">Gerencie sua senha e consulte o acesso à academia.</p><button class="btn outline" type="button" onclick="openChangePassword()">Alterar senha</button>
               <div class="section-head">
-                <h3>Reconhecimento facial</h3>
-              </div><span class="tag gray">Não cadastrado</span>
-              <p class="small-note" style="margin-top:13px">A biometria facial é um dado pessoal sensível. O cadastro
-                exigirá integração compatível com a catraca, informações claras sobre o tratamento de dados e medidas de
-                proteção.</p><button class="btn outline sm"
-                onclick="openModal('Acesso facial','O cadastro facial será disponibilizado apenas após integração segura com a catraca e definição das regras de privacidade, retenção e alternativas de acesso.', '<div class=&quot;alert&quot;>Nenhuma foto biométrica é capturada ou enviada neste protótipo.</div>')">Saiba
-                como funcionará</button>
+                <h3>Rosto para a catraca</h3>
+              </div>
+              <div id="faceBox"><p class="small-note">Carregando...</p></div>
             </div>
           </div>
           <div class="extra-card">
@@ -2079,7 +2080,7 @@ let planInfo=null,weekInfo=null,profile={},dashboard={},sheets=[],exercises=[],m
 const put=(p,body,method='POST')=>api(p,{method,body});
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>$('toast').classList.remove('show'),4000)}
 function openModal(title,desc,body){$('modalTitle').textContent=title;$('modalDesc').textContent=desc;$('modalBody').innerHTML=body;$('modalBg').classList.add('show');icons()}
-function closeModal(){$('modalBg').classList.remove('show')}
+function closeModal(){$('modalBg').classList.remove('show');if(window._faceStop)window._faceStop()}
 function icons(){window.lucide?.createIcons()}
 function toggleMenu(){$('sidebar').classList.toggle('open');$('shade').classList.toggle('show')}
 function closeMenu(){$('sidebar').classList.remove('open');$('shade').classList.remove('show')}
@@ -2285,7 +2286,7 @@ $('planDemoV4').innerHTML=planSection(c);renderPlanAlert();renderNav();
 $('notifList').hidden=false;$('notifList').innerHTML=notices.map(n=>card(n.titulo,'<p>'+esc(n.mensagem)+'</p>'+row('Situação',n.lidaEm?'Lida':'Nova'))).join('')||'<p>Nenhuma notificação recebida.</p>';
 for(const [id,v] of Object.entries({profileFullName:profile.nome,profileEmail:profile.email,profilePhone:profile.celular,profileBirth:profile.dataNascimento}))$(id).value=v||'';$('profileEmail').readOnly=true;$('profileBirth').max=todayIso();icons()}
 function renderLibrary(){if(!$('libraryList'))return;if(!connected){demoLibrary();return;}const q=$('exerciseSearch').value.toLowerCase();$('libraryFilters').innerHTML='';$('libraryList').innerHTML=exercises.filter(e=>e.nome.toLowerCase().includes(q)).map(e=>card(e.nome,row('Grupo',e.grupoMuscular)+'<p>'+esc(e.instrucoes)+'</p>'+(e.midiaId?'<img loading="lazy" style="max-width:200px" src="/api/me/midias/'+encodeURIComponent(e.midiaId)+'" alt="Exercício">':''))).join('')||'<p>Nenhum exercício disponível.</p>'}
-async function refresh(){[profile,dashboard,planInfo,weekInfo,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),api('/me/plano').catch(()=>null),api('/me/treinos/semana').catch(()=>null),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render()}
+async function refresh(){[profile,dashboard,planInfo,weekInfo,sheets,exercises,models,contracts,charges,payments,plans,notices,requests,enrollments,loads]=await Promise.all([api('/me'),api('/me/dashboard'),api('/me/plano').catch(()=>null),api('/me/treinos/semana').catch(()=>null),...['/me/treinos','/me/exercicios','/me/modelos','/me/contratos','/me/cobrancas','/me/pagamentos','/public/planos','/me/notificacoes','/me/solicitacoes','/me/matriculas','/me/cargas'].map(list)]);sheets=await Promise.all(sheets.map(w=>api('/me/treinos/'+w.id)));render();renderFace()}
 let actionBusy=false;
 async function action(fn,okMsg){if(!connected){toast('Entre com uma conta de aluno para salvar alterações.');return;}if(actionBusy)return;actionBusy=true;document.body.classList.add('is-busy');toast('Salvando…');try{await fn();await refresh();toast(okMsg||'Alteração registrada no servidor.')}catch(e){toast(e.message)}finally{actionBusy=false;document.body.classList.remove('is-busy')}}
 function showBuilder(mode){$('trainingBuilder').hidden=false;$('trainingBuilder').style.display='';selected.clear();if(!connected){$('builderContent').innerHTML=mode==='templates'?['ABC · Hipertrofia','AB · Iniciante','Full body'].map(n=>card(n,'<button class="btn" onclick="toast(\'Modelo demonstrativo selecionado.\')">Selecionar modelo</button>')).join(''):'<input class="search" placeholder="Nome do treino">'+demoExercises.map(e=>'<label class="mini-row">'+esc(e[0])+'<input type="checkbox"></label>').join('')+'<button class="btn" onclick="toast(\'Ficha ilustrativa: nenhuma gravação realizada.\')">Salvar ficha</button>';return;}picks.clear();$('builderContent').innerHTML=mode==='templates'?models.map((m,i)=>{const has=sheets.some(w=>w.modeloId===m.id&&w.status==='APROVADO');return card(m.nome,(m.descricao?'<p class="muted">'+esc(m.descricao)+'</p>':'')+(has?'<button class="btn outline" disabled>Já está nos seus treinos</button>':'<button class="btn" onclick="useModel('+i+')">Usar este modelo</button>'))}).join('')||'<p>Nenhum modelo disponível.</p>':'<label class="small-note">Nome do treino</label><input id="newWorkoutName" class="search" placeholder="Ex.: Meu treino de pernas" maxlength="160"><input id="libSearch" class="search" style="margin-top:10px" placeholder="Buscar exercício ou músculo (ex.: glúteos)" oninput="filterLibrary()"><p class="small-note">Marque os exercícios e escolha o dia (A, B, C…), as séries e as repetições. Toque em Vídeo para ver a execução.</p><div id="libList">'+libraryPicker()+'</div><div class="actions" style="position:sticky;bottom:0;background:var(--panel,#151517);padding:12px 0"><span class="muted" id="pickCount">0 selecionado(s)</span><button class="btn" onclick="createWorkout()">Salvar meu treino</button></div>'}
@@ -2396,6 +2397,38 @@ function openDeleteAccount(){
  });
 }
 Object.assign(window,{openDeleteAccount});
+
+// ---- Rosto para a catraca: foto de frente pela câmera, o sistema guarda e a ponte leva ao leitor.
+let faceInfo=null,faceTimer=null;
+const FACE_LABEL={PENDENTE:['Enviando para a catraca','gold'],ENVIADO:['Cadastrado na catraca',''],ERRO:['Precisa de outra foto','red']};
+async function renderFace(){const box=$('faceBox');if(!box)return;
+ if(!connected){box.innerHTML='<span class="tag gray">Não cadastrado</span><p class="small-note" style="margin-top:13px">Na conta de verdade, você tira uma foto do rosto aqui e ela vai para o leitor da catraca.</p>';return}
+ try{faceInfo=await api('/me/rosto')}catch(e){box.innerHTML='<p class="small-note">Não consegui ver o cadastro do rosto agora.</p>';return}
+ const st=faceInfo.status,lab=FACE_LABEL[st]||['Não cadastrado','gray'],num=profile.idCatraca;
+ let txt='';
+ if(!st)txt='Cadastre seu rosto para entrar na academia só passando na frente do leitor.';
+ else if(st==='PENDENTE')txt='Sua foto chegou. Ela vai para o leitor da catraca assim que o computador da recepção estiver ligado.';
+ else if(st==='ENVIADO')txt='Pronto. É só passar o rosto no leitor da catraca'+(faceInfo.enviadoEm?' (cadastrado em '+fullDate(faceInfo.enviadoEm)+')':'')+'.';
+ else txt=faceInfo.erro||'O leitor não aceitou a foto. Tire outra.';
+ box.innerHTML='<span class="tag '+lab[1]+'">'+lab[0]+'</span><p class="small-note" style="margin-top:13px">'+esc(txt)+'</p>'+(num?'<p class="small-note">Seu número na catraca: <strong>'+esc(num)+'</strong></p>':'')+'<button class="btn '+(st==='ENVIADO'?'outline ':'')+'sm" type="button" onclick="openFaceCapture()">'+(st?'Tirar outra foto':'Cadastrar meu rosto')+'</button>';
+ clearTimeout(faceTimer);if(st==='PENDENTE')faceTimer=setTimeout(()=>{if(current==='perfil')renderFace()},8000)}
+function faceCanvas(src,w,h){const c=document.createElement('canvas');c.width=480;c.height=640;const g=c.getContext('2d');const r=480/640;let sw=w,sh=w/r;if(sh>h){sh=h;sw=h*r}g.drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,0,0,480,640);return c}
+function faceBright(c){const d=c.getContext('2d').getImageData(120,160,240,320).data;let t=0;for(let i=0;i<d.length;i+=16)t+=(d[i]+d[i+1]+d[i+2])/3;return t/(d.length/16)}
+async function openFaceCapture(){
+ openModal('Foto do rosto para a catraca','De frente, com o rosto dentro da moldura, boa luz, sem boné e sem óculos escuros.','<div id="faceStage" style="position:relative;max-width:300px;margin:0 auto;aspect-ratio:3/4;background:#000;border-radius:14px;overflow:hidden"><video id="faceVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video><img id="faceShot" alt="Sua foto" style="display:none;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:12% 18% 18%;border:3px dashed rgba(255,255,255,.85);border-radius:50%;pointer-events:none"></div></div><p class="small-note" id="faceMsg" style="text-align:center">Abrindo a câmera...</p><label class="small-note" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="faceOk"> <span>Concordo que a Império use esta foto só para me identificar na catraca. Posso pedir a exclusão quando quiser.</span></label><input type="file" id="faceFile" accept="image/*" capture="user" hidden><div class="actions" style="justify-content:center"><button class="btn" type="button" id="faceTake">Tirar foto</button><button class="btn outline" type="button" id="faceRetake" style="display:none">Tirar de novo</button><button class="btn" type="button" id="faceSend" style="display:none">Enviar</button></div>');
+ let stream=null,shot=null;const v=$('faceVideo'),msg=$('faceMsg');
+ window._faceStop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;window._faceStop=null};
+ const show=c=>{shot=c;$('faceShot').src=c.toDataURL('image/jpeg',0.9);$('faceShot').style.display='block';v.style.display='none';$('faceTake').style.display='none';$('faceRetake').style.display='';$('faceSend').style.display='';const b=faceBright(c);msg.textContent=b<55?'A foto ficou escura. Procure um lugar com mais luz e tire de novo.':b>225?'A foto ficou clara demais. Saia da frente da luz forte e tire de novo.':'Confira se o rosto está inteiro, de frente e nítido.'};
+ $('faceFile').onchange=ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{show(faceCanvas(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('sem camera');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:1280}},audio:false});v.srcObject=stream;msg.textContent='Encaixe o rosto na moldura e toque em Tirar foto.'}
+ catch(e){v.style.display='none';msg.textContent='Não consegui abrir a câmera aqui. Toque em Tirar foto para usar a câmera do celular.';$('faceTake').onclick=()=>$('faceFile').click()}
+ if(stream)$('faceTake').onclick=()=>{if(!v.videoWidth){msg.textContent='A câmera ainda está abrindo. Espere um instante.';return}show(faceCanvas(v,v.videoWidth,v.videoHeight))};
+ $('faceRetake').onclick=()=>{shot=null;$('faceShot').style.display='none';$('faceTake').style.display='';$('faceRetake').style.display='none';$('faceSend').style.display='none';if(stream){v.style.display='';msg.textContent='Encaixe o rosto na moldura e toque em Tirar foto.'}else $('faceFile').click()};
+ $('faceSend').onclick=async()=>{if(!shot)return;if(!$('faceOk').checked){msg.textContent='Marque a caixa de concordância para enviar.';return}$('faceSend').disabled=true;msg.textContent='Enviando...';
+  try{await api('/me/rosto',{method:'PUT',body:{foto:shot.toDataURL('image/jpeg',0.9),consentimento:true}});closeModal();toast('Foto enviada. Ela vai para a catraca em instantes.');renderFace()}
+  catch(e){$('faceSend').disabled=false;msg.textContent=e.message||'Não consegui enviar agora. Tente de novo.'}}
+}
+Object.assign(window,{openFaceCapture,renderFace});
 Object.assign(window,{navigate,toggleMenu,closeMenu,openModal,closeModal,renderLibrary,showBuilder,chooseExercise,createWorkout,useModel,submitSheet,saveProfile,addLoad,markRead,uploadPhoto,openAcademyWhatsApp,resetDemo});
 renderNav();
 let connected=false;

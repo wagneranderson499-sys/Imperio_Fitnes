@@ -72,6 +72,11 @@ class LeitorSimulado {
         this.usuarios.set(id, u);
         return responder({enrollid: msg.enrollid, aliasid: ''});
       }
+      case 'getuserinfo': {
+        const u = this.usuarios.get(String(msg.enrollid));
+        if (!u) return this.ws.send(JSON.stringify({ret: 'getuserinfo', sn: this.sn, enrollid: msg.enrollid, result: false, reason: 1, msg: 'have no data'}));
+        return responder({enrollid: u.enrollid, name: u.name, admin: u.admin || 0, backupnum: msg.backupnum, faceflag: u.dados[50] ? 1 : 0});
+      }
       case 'deleteuser':
         this.usuarios.delete(String(msg.enrollid));
         return responder({enrollid: msg.enrollid, aliasid: ''});

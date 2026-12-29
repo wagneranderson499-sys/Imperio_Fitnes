@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const {criarServidor, VERSAO} = require('./servidor');
 const {criarNucleo} = require('./nucleo');
+const {criarSincronizador} = require('./rostos');
 
 const DRIVERS = {
   simulador: () => require('./drivers/simulador'),
@@ -49,9 +50,13 @@ async function iniciar(pasta = path.join(__dirname, '..')) {
 
   const t1 = setInterval(() => nucleo.atualizarLista(), (config.atualizarListaMin || 5) * 60000);
   const t2 = setInterval(() => nucleo.enviarFila(), (config.enviarFilaSeg || 30) * 1000);
+  // Rostos cadastrados pelo portal/app vão para o leitor (só no driver do leitor facial).
+  const rostos = parar && parar.comandos && parar.comandos.enviarFoto ? criarSincronizador({servidor, comandos: parar.comandos, log}) : null;
+  const t3 = rostos ? setInterval(() => rostos.sincronizar(), (config.rostosSeg || 15) * 1000) : null;
   const sair = async () => {
     clearInterval(t1);
     clearInterval(t2);
+    if (t3) clearInterval(t3);
     await Promise.resolve(parar && parar());
     log('Ponte encerrada.');
     process.exit(0);
