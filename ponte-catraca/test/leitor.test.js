@@ -131,3 +131,12 @@ test('rosto do portal vai para o leitor de verdade (protocolo), e não sobrescre
   assert.deepStrictEqual(resultados.map(r => [r.alunoId, r.ok]), [['a1', true], ['a2', false]]);
   await desmontar(m);
 });
+
+test('aviso desconhecido do leitor (senduser) recebe resposta, e o reg pede nosenduser', async () => {
+  const m = await montar();
+  assert.strictEqual(m.reg.nosenduser, true);
+  const r = await m.leitor._pedir({cmd: 'senduser', sn: 'X', enrollid: 5, name: 'teste', backupnum: 50, record: 'abc'}, 'senduser');
+  assert.strictEqual(r.ret, 'senduser');
+  assert.strictEqual(r.result, true);
+  await desmontar(m);
+});

@@ -19,8 +19,14 @@ class Conexao extends EventEmitter {
     this.partes = [];
     this.aberta = true;
     socket.on('data', d => this._receber(d));
-    socket.on('close', () => this._fechou());
-    socket.on('error', () => this._fechou());
+    socket.on('close', () => {
+      this.motivoFechou = this.motivoFechou || 'o leitor fechou a conexão de rede';
+      this._fechou();
+    });
+    socket.on('error', e => {
+      this.motivoFechou = this.motivoFechou || 'erro de rede: ' + (e.code || e.message);
+      this._fechou();
+    });
   }
 
   enviar(texto) {
@@ -66,7 +72,10 @@ class Conexao extends EventEmitter {
         tam = alto * 2 ** 32 + this.buffer.readUInt32BE(6);
         pos = 10;
       }
-      if (tam > MAX_MENSAGEM) return this.fechar();
+      if (tam > MAX_MENSAGEM) {
+        this.motivoFechou = 'mensagem grande demais';
+        return this.fechar();
+      }
       const mascara = comMascara ? 4 : 0;
       if (this.buffer.length < pos + mascara + tam) return;
       let carga = this.buffer.subarray(pos + mascara, pos + mascara + tam);
@@ -77,7 +86,11 @@ class Conexao extends EventEmitter {
       }
       this.buffer = this.buffer.subarray(pos + mascara + tam);
 
-      if (op === 0x8) return this.fechar();
+      if (op === 0x8) {
+        const cod = carga.length >= 2 ? carga.readUInt16BE(0) : null;
+        this.motivoFechou = 'o leitor pediu para fechar' + (cod ? ' (código ' + cod + ')' : '');
+        return this.fechar();
+      }
       if (op === 0x9) {
         this.socket.write(quadro(0xa, carga));
         continue;

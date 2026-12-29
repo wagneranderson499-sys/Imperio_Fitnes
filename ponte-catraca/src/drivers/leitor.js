@@ -71,7 +71,10 @@ function iniciar({nucleo, config, log, agora = () => new Date()}) {
 
   function aoConectar(c) {
     let sn = null;
+    let ultimoAviso = null;
+    const desde = Date.now();
     c.on('message', async texto => {
+      c.ultimaMensagem = Date.now();
       let msg;
       try {
         msg = JSON.parse(texto);
@@ -86,9 +89,17 @@ function iniciar({nucleo, config, log, agora = () => new Date()}) {
           leitores.set(sn, {conexao: c, devinfo: msg.devinfo || {}, pendentes: anterior?.pendentes || new Map()});
           const i = msg.devinfo || {};
           log(`[leitor ${sn}] conectado: ${i.modelname || 'modelo ?'}, firmware ${i.firmware || '?'}, ${i.useduser ?? '?'} usuários, ${i.usedface ?? '?'} faces.`);
-          return responder(c, {ret: 'reg', result: true, cloudtime: agoraLocal(agora())});
+          // nosenduser: o leitor não precisa mandar para cá os cadastros feitos nele.
+          return responder(c, {ret: 'reg', result: true, cloudtime: agoraLocal(agora()), nosenduser: true});
         }
         if (msg.cmd === 'sendlog') return await aoSendlog(c, msg);
+        if (msg.cmd) {
+          // Qualquer outro aviso do leitor (senduser, heartbeat...) precisa de resposta; sem ela o
+          // leitor espera, desiste e derruba a conexão.
+          ultimoAviso = msg.cmd;
+          log(`[leitor ${sn || '?'}] aviso "${msg.cmd}" respondido.`);
+          return responder(c, {ret: msg.cmd, result: true, cloudtime: agoraLocal(agora())});
+        }
         if (msg.ret) {
           const fila = sn && leitores.get(sn)?.pendentes.get(msg.ret);
           const p = fila && fila.shift();
@@ -111,7 +122,9 @@ function iniciar({nucleo, config, log, agora = () => new Date()}) {
           p.falha(new Error('Leitor desconectou.'));
         }
         leitores.delete(sn);
-        log(`[leitor ${sn}] desconectou.`);
+        const seg = n => Math.round((Date.now() - n) / 1000);
+        log(`[leitor ${sn}] desconectou (${c.motivoFechou || 'motivo desconhecido'}; ficou ${seg(desde)} s conectado, ` +
+          `última mensagem há ${c.ultimaMensagem ? seg(c.ultimaMensagem) : '?'} s${ultimoAviso ? ', último aviso "' + ultimoAviso + '"' : ''}).`);
       }
     });
   }
