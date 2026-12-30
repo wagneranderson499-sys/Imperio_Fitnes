@@ -56,7 +56,7 @@ public class PlanAccess {
       open =
           sql.optional(
                   """
-                  SELECT b.id,b.competencia,b.vencimento,b.valor,
+                  SELECT b.id,b.competencia,b.vencimento,b.valor,b.desconto,b.desconto_motivo,
                   b.valor-coalesce((SELECT sum(p.valor) FROM pagamento p WHERE p.cobranca_id=b.id AND p.status='CONFIRMADO'),0) AS saldo
                   FROM cobranca b WHERE b.contrato_id=? AND b.status='ABERTA' ORDER BY b.vencimento,b.id LIMIT 1
                   """,

@@ -881,3 +881,12 @@ button.stat:hover,button.stat:focus-visible{border-color:var(--gold);transform:t
 @keyframes bar-sobe{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @media(max-width:600px){.bars{height:180px}.bar-v{font-size:.68rem}.bar-l{font-size:.68rem}}
 @media(prefers-reduced-motion:reduce){.bar-f{animation:none}}
+
+/* Explicação embaixo de cada número da Visão geral */
+.stat .stat-d{display:block;margin-top:6px;font-size:.78rem;line-height:1.35;color:var(--muted,#888);font-weight:400;text-align:left}
+/* Foto do exercício ao montar o treino */
+.exercise-row .ex-thumb{width:52px;height:52px;flex:0 0 52px;border-radius:10px;overflow:hidden;background:var(--line,#333);align-self:center;display:block}
+.exercise-row .ex-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.exercise-row .ex-thumb:empty{opacity:.35}
+.exercise-row{grid-template-columns:2fr 52px 1fr 1fr 1fr auto}
+@media(max-width:600px){.exercise-row{grid-template-columns:52px 1fr 1fr}.exercise-row .field:first-child{grid-column:1/-1}}
