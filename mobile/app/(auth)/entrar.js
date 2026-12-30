@@ -30,7 +30,7 @@ export default function Entrar() {
           setMsg({ tone: 'bad', text: e.status === 401 ? 'E-mail ou senha incorretos. Se acabou de se cadastrar, confirme o e-mail antes de entrar.' : e.message });
           break;
         }
-        setMsg({ tone: 'warn', text: 'O servidor estava em pausa e está acordando. Isso pode levar até 2 minutos. Fique nesta tela.' });
+        setMsg({ tone: 'warn', text: 'A conexão está lenta. Tentando de novo, fique nesta tela.' });
         await new Promise(r => setTimeout(r, 5000));
       }
     }

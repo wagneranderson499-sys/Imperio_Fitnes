@@ -42,14 +42,26 @@ function render(r) {
 <section class="v-card"><h2>Receita por mês</h2>${barras(meses, 'receita', curto)}</section>
 <div class="v-cols">
 <section class="v-card"><h2>Formas de pagamento no mês</h2>${formas(atual)}${rec ? `<p class="v-muted">Online (Mercado Pago): <strong>${money(online)}</strong> · Recepção: <strong>${money(rec - online)}</strong></p>` : ''}</section>
-<section class="v-card"><h2>Descontos dados</h2>${(r.descontosRecentes || []).length ? `<div class="v-list">${r.descontosRecentes.map(d => `<div class="v-item"><div><strong>${esc(d.nome)}</strong><small>${esc(d.descontoMotivo || 'Desconto')} · ${esc(data(d.descontoEm))}${d.dadoPor ? ' · por ' + esc(d.dadoPor) : ''}</small></div><span>− ${money(d.desconto)}</span></div>`).join('')}</div>` : '<p class="v-muted">Nenhum desconto dado ainda.</p>'}</section>
+<section class="v-card"><h2>Descontos dados</h2>${(r.descontosRecentes || []).length ? `<div class="v-list">${r.descontosRecentes.map(d => `<div class="v-item"><div><strong>${esc(d.nome || d.descontoMotivo || 'Desconto')}</strong><small>${d.nome ? esc(d.descontoMotivo || 'Desconto') + ' · ' : ''}${esc(data(d.descontoEm))}${d.dadoPor ? ' · por ' + esc(d.dadoPor) : ''}</small></div><span>− ${money(d.desconto)}</span></div>`).join('')}</div>` : '<p class="v-muted">Nenhum desconto dado ainda.</p>'}</section>
 </div>
 <section class="v-card"><h2>Mês a mês</h2><div class="v-table"><table><thead><tr><th>Mês</th><th>Receita</th><th>Pagamentos</th><th>PIX</th><th>Cartão</th><th>Dinheiro</th><th>Descontos</th></tr></thead><tbody>${[...meses].slice(Math.max(0, meses.findIndex(m => Number(m.receita) > 0 || Number(m.pagamentos) > 0))).reverse().map(m => `<tr><td>${esc(nomeMes(m.mes))}</td><td><strong>${money(m.receita)}</strong></td><td>${Number(m.pagamentos)}</td><td>${money(m.pix)}</td><td>${money(m.cartao)}</td><td>${money(m.dinheiro)}</td><td>${money(m.descontos)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
+// Link do celular da dona: a chave fica depois do # no endereço (não vai para o servidor no
+// endereço, só no cabeçalho da consulta). Sem chave, a página usa o login do painel.
+const chave = new URLSearchParams(location.hash.slice(1)).get('chave');
+if (chave) document.querySelector('.v-back')?.remove();
+
+async function porLink() {
+  const r = await fetch('/api/public/vendas', {headers: {'X-Vendas-Chave': chave}, cache: 'no-store'});
+  if (r.status === 401) throw Object.assign(new Error('Este link de vendas foi desativado. Peça um link novo.'), {status: 'link'});
+  if (!r.ok) throw new Error('Não consegui carregar as vendas agora. Tente de novo em instantes.');
+  return r.json();
+}
+
 (async () => {
   try {
-    render(await api('/admin/vendas/resumo?meses=12'));
+    render(chave ? await porLink() : await api('/admin/vendas/resumo?meses=12'));
   } catch (e) {
     if (e.status === 401) { location.href = '/admin-home.html'; return; }
     app.innerHTML = `<h1>Vendas</h1><p class="v-muted">${esc(e.status === 403 ? 'Esta página é só da dona da academia. Entre com a conta da Luciana para ver as vendas.' : e.message)}</p>`;

@@ -2516,7 +2516,7 @@ $('prefForm')?.addEventListener('submit',e=>{e.preventDefault();if(!connected){t
  put('/me/preferencias',{preferencias:PREF_CATS.map(c=>({categoria:c,canal:'PORTAL',habilitada:on}))},'PUT').then(()=>toast(on?'Preferência salva. Você vai receber os avisos da academia.':'Preferência salva. Os avisos da academia não vão mais aparecer para você.')).catch(err=>toast(err.message||'Não foi possível salvar agora.')).finally(()=>b.disabled=false)});
 
 // Abertura do portal. Sem ?demo=1 nunca mostra dados fictícios: sem login vai para o login;
-// com o servidor acordando (plano gratuito do Render), tenta de novo aqui mesmo a cada 5 segundos.
+// com a internet instável, tenta de novo aqui mesmo a cada 5 segundos.
 const demoMode=new URLSearchParams(location.search).get('demo')==='1';
 function bootMsg(title,sub,retry){const b=$('bootLoading');if(!b)return;b.querySelector('.boot-title').textContent=title;b.querySelector('.boot-sub').textContent=sub||'';b.querySelector('.boot-retry').hidden=!retry;b.querySelector('.boot-spin').style.display=retry?'none':''}
 const retryable=e=>Number(e?.status)>=500||(e instanceof TypeError&&/fetch|network|load failed/i.test(e.message||''));
@@ -2534,12 +2534,12 @@ async function boot(attempt=0){
   connected=false;
   if(!demoMode&&(e.status===401||e.status===403)){location.replace('/login.html?modo=login');return;}
   if(!demoMode&&e.message==='Use uma conta de aluno.'){location.replace('/admin/home');return;}
-  if(!demoMode&&retryable(e)&&attempt<60){bootMsg('Abrindo o seu painel…','O servidor estava em pausa e está acordando. Isso pode levar até 2 minutos. Esta tela atualiza sozinha.');setTimeout(()=>boot(attempt+1),5000);return;}
+  if(!demoMode&&retryable(e)&&attempt<60){bootMsg('Abrindo o seu painel…','A conexão está lenta. Esta tela tenta de novo sozinha.');setTimeout(()=>boot(attempt+1),5000);return;}
   if(!demoMode){console.error(e);bootMsg(retryable(e)?'Não foi possível conectar agora.':'Algo deu errado ao abrir o painel.','Verifique a internet e tente de novo em instantes.',true);return;}
   document.body.classList.add('demo');document.body.classList.remove('booting');fillDemo();const notice=document.createElement('div');notice.className='alert';notice.textContent='Modo apresentação: dados ilustrativos.';$('inicio').prepend(notice);renderNav();
  }
 }
-setTimeout(()=>{if(!booted&&document.body.classList.contains('booting'))bootMsg('Abrindo o seu painel…','Se o sistema ficou um tempo sem uso, o servidor leva até 2 minutos para acordar. Esta tela atualiza sozinha.')},4000);
+
 await boot();
 </script>
 </body></html>

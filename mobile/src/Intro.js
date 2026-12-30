@@ -59,7 +59,7 @@ export default function Intro({ waking, leaving, onGone }) {
         <View style={styles.track}>
           <Animated.View style={[styles.runner, barStyle]} />
         </View>
-        <Text style={styles.status}>{waking ? 'O servidor está acordando. Isso pode levar até 2 minutos.' : 'Preparando o seu treino…'}</Text>
+        <Text style={styles.status}>{waking ? 'A conexão está lenta. Tentando de novo…' : 'Preparando o seu treino…'}</Text>
         <Text style={styles.foot}>Seu espaço, sua evolução.</Text>
       </View>
     </Animated.View>

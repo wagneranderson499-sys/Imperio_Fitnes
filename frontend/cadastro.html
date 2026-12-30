@@ -290,7 +290,7 @@ form.addEventListener('submit',e=>{e.preventDefault();submit(form,async()=>{cons
 // O plano é escolhido depois, no Portal do Aluno (aba Planos).
 // Só vem preenchido quando a pessoa clicou em "Matricule-se" num plano da Home (?plano=<id>).
 function planoDaHome(){const id=new URLSearchParams(location.search).get('plano');return /^[0-9a-f-]{36}$/i.test(id||'')?id:null;}
-// Se o servidor estiver "acordando" (plano grátis do Render), tenta de novo por até 2 minutos.
+// Se a conexão falhar, tenta de novo por até 2 minutos.
 async function loadConfig(attempt=0){
  try{config=await api('/public/config');el('termos').textContent=config.versaoTermos||config.termsVersion||'';}
  catch(e){config=undefined;if(attempt<24)setTimeout(()=>loadConfig(attempt+1),5000);else msg('Não foi possível conectar ao servidor agora. Recarregue a página em instantes.');}

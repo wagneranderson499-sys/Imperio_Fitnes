@@ -137,6 +137,43 @@ public class ReportService {
     return out;
   }
 
+  /**
+   * Vendas pelo link do celular da dona (sem login). Só abre com a chave certa e não mostra o nome
+   * dos alunos, para o caso de o link cair em outras mãos.
+   */
+  @Transactional
+  public Optional<Map<String, Object>> salesByKey(String key) {
+    if (key == null || key.length() < 32 || key.length() > 200) return Optional.empty();
+    String hash;
+    try {
+      hash =
+          java.util.HexFormat.of()
+              .formatHex(
+                  java.security.MessageDigest.getInstance("SHA-256")
+                      .digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+    if (sql.update(
+            "UPDATE link_vendas SET ultimo_uso_em=now() WHERE chave_hash=? AND revogado_em IS NULL", hash)
+        == 0) return Optional.empty();
+    var out = sales(12);
+    @SuppressWarnings("unchecked")
+    var discounts = (List<Map<String, Object>>) out.get("descontosRecentes");
+    out.put(
+        "descontosRecentes",
+        discounts.stream()
+            .map(
+                d -> {
+                  var m = new LinkedHashMap<String, Object>(d);
+                  m.remove("nome");
+                  m.remove("dadoPor");
+                  return (Map<String, Object>) m;
+                })
+            .toList());
+    return Optional.of(out);
+  }
+
   private List<Map<String, Object>> birthdays(LocalDate today) {
     var rows =
         sql.list(

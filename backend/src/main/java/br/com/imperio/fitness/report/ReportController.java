@@ -34,4 +34,13 @@ public class ReportController {
       throw new ApiException(403, "Só a dona da academia pode ver as vendas.");
     return service.sales(meses);
   }
+
+  /** Vendas pelo link do celular da dona. A chave vem no cabeçalho, nunca no endereço. */
+  @GetMapping("/api/public/vendas")
+  public Map<String, Object> salesByLink(
+      @RequestHeader(value = "X-Vendas-Chave", required = false) String key) {
+    return service
+        .salesByKey(key)
+        .orElseThrow(() -> new ApiException(401, "Link de vendas inválido ou desativado."));
+  }
 }

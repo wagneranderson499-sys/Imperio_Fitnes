@@ -1002,6 +1002,28 @@ class ApiIT {
     staff.call("GET", "/api/admin/vendas/resumo", null, 403);
     staff.call("GET", "/api/admin/equipe", null, 403);
     staff.call("GET", "/api/admin/relatorios/resumo", null, 200);
+
+    // Link do celular da dona: abre sem login com a chave, sem nome de aluno.
+    String key = "chave-de-teste-com-mais-de-32-caracteres-123";
+    String hash =
+        java.util.HexFormat.of()
+            .formatHex(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    sql.update("INSERT INTO link_vendas(chave_hash) VALUES(?)", hash);
+    var byLink = salesLink(key);
+    assertThat(byLink.statusCode()).isEqualTo(200);
+    assertThat(byLink.body()).contains("descontosRecentes").doesNotContain("desconto@example.test").doesNotContain("\"nome\"");
+    assertThat(salesLink("chave-errada-com-mais-de-32-caracteres-xyz").statusCode()).isEqualTo(401);
+    assertThat(salesLink(null).statusCode()).isEqualTo(401);
+    sql.update("UPDATE link_vendas SET revogado_em=now()");
+    assertThat(salesLink(key).statusCode()).isEqualTo(401);
+  }
+
+  HttpResponse<String> salesLink(String key) throws Exception {
+    var b = HttpRequest.newBuilder(URI.create(base() + "/api/public/vendas")).timeout(Duration.ofSeconds(30));
+    if (key != null) b.header("X-Vendas-Chave", key);
+    return HttpClient.newHttpClient().send(b.GET().build(), HttpResponse.BodyHandlers.ofString());
   }
 
   @Test

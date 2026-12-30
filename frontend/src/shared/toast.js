@@ -51,21 +51,7 @@ export function toast(message, kind = 'ok', ms = 6000) {
   return {close: sair};
 }
 
-// Servidor do plano grátis do Render dorme: se a resposta demorar, avisa e tira o aviso quando chegar.
-let esperando = 0, aviso = null, timer = null;
-export function slowStart() {
-  esperando++;
-  if (!timer && !aviso)
-    timer = setTimeout(() => {
-      timer = null;
-      if (esperando) aviso = toast('O servidor está acordando. Isso pode levar até 2 minutos; não feche a página.', 'info', 0);
-    }, 4000);
-}
-export function slowEnd() {
-  esperando = Math.max(0, esperando - 1);
-  if (esperando) return;
-  clearTimeout(timer);
-  timer = null;
-  aviso?.close();
-  aviso = null;
-}
+// Antes o servidor dormia (plano grátis) e aqui aparecia um aviso de espera. Com o plano pago ele
+// responde na hora, então estas funções ficaram sem efeito e só existem para quem ainda as chama.
+export function slowStart() {}
+export function slowEnd() {}
