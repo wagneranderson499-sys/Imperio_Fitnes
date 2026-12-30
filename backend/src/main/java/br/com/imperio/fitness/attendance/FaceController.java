@@ -35,6 +35,30 @@ public class FaceController {
     return faces.save(students.student(a), body.foto(), body.consentimento());
   }
 
+  /** O aluno apaga a foto do rosto (direito previsto na LGPD). Sai também do leitor. */
+  @DeleteMapping("/api/me/rosto")
+  public Map<String, Object> delete(@AuthenticationPrincipal Actor a) {
+    faces.remove(students.student(a));
+    return faces.status(students.student(a));
+  }
+
+  @GetMapping("/api/ponte/rostos/remover")
+  public Map<String, Object> removals(
+      @RequestHeader(value = GateController.TOKEN_HEADER, required = false) String token,
+      @RequestHeader(value = GateController.VERSION_HEADER, required = false) String version) {
+    gate.authenticateBridge(token, version);
+    return Map.of("ids", faces.removals(10));
+  }
+
+  @PostMapping("/api/ponte/rostos/remover/{idCatraca}")
+  public Map<String, Object> removed(
+      @RequestHeader(value = GateController.TOKEN_HEADER, required = false) String token,
+      @RequestHeader(value = GateController.VERSION_HEADER, required = false) String version,
+      @PathVariable String idCatraca) {
+    gate.authenticateBridge(token, version);
+    return Map.of("gravado", faces.removed(idCatraca));
+  }
+
   @GetMapping("/api/ponte/rostos")
   public Map<String, Object> pending(
       @RequestHeader(value = GateController.TOKEN_HEADER, required = false) String token,

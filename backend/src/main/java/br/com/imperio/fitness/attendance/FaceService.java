@@ -85,6 +85,35 @@ public class FaceService {
     return out;
   }
 
+  /**
+   * O aluno pede para apagar a foto do rosto. Some do sistema na hora e, se já tinha ido para o
+   * leitor, entra na fila para a ponte apagar de lá também.
+   */
+  @Transactional
+  public boolean remove(UUID student) {
+    sql.update(
+        "INSERT INTO rosto_remover(id_catraca) SELECT a.id_catraca FROM aluno a JOIN rosto_catraca r ON r.aluno_id=a.id"
+            + " WHERE a.id=? AND a.id_catraca IS NOT NULL ON CONFLICT DO NOTHING",
+        student);
+    return sql.update("DELETE FROM rosto_catraca WHERE aluno_id=?", student) > 0;
+  }
+
+  /** Números que a ponte precisa apagar do leitor. */
+  public List<String> removals(int limit) {
+    return sql
+        .list(
+            "SELECT id_catraca FROM rosto_remover ORDER BY pedido_em LIMIT ?",
+            Math.max(1, Math.min(20, limit)))
+        .stream()
+        .map(r -> (String) r.get("idCatraca"))
+        .toList();
+  }
+
+  /** A ponte apagou do leitor (ou o número já não estava lá). */
+  public boolean removed(String idCatraca) {
+    return sql.update("DELETE FROM rosto_remover WHERE id_catraca=?", idCatraca) > 0;
+  }
+
   /** Resultado do envio ao leitor. Ignora se o aluno trocou a foto enquanto a ponte enviava. */
   public boolean result(UUID student, long version, boolean ok, String error) {
     String msg = error == null ? null : error.substring(0, Math.min(300, error.length()));

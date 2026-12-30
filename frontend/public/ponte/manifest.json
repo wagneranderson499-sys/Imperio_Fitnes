@@ -1,0 +1,46 @@
+{
+  "versao": "1.1.0",
+  "geradoEm": "2026-12-30T03:45:21.895Z",
+  "arquivos": [
+    {
+      "caminho": "package.json",
+      "sha256": "1eba267c3cf6536828b39c868e5d318f98361665559d8d2cc38a1bc951482794"
+    },
+    {
+      "caminho": "src/atualizar.js",
+      "sha256": "ef27278defdca1b424577c97e1925ce085083ebdc803a961c44e706d76dfae44"
+    },
+    {
+      "caminho": "src/drivers/inner.js",
+      "sha256": "c60e89f61390da3ecfcca445d054f13581c072132997532af3453d619d23f68c"
+    },
+    {
+      "caminho": "src/drivers/leitor.js",
+      "sha256": "a9c01f218da35bcd1460aa08544a5ba8fd6221160b2f1e96b68c67ae917ec18a"
+    },
+    {
+      "caminho": "src/drivers/simulador.js",
+      "sha256": "ecef823557c4f81b2b204fd04da74c4ab881d9116ac27c65153500003e197e01"
+    },
+    {
+      "caminho": "src/main.js",
+      "sha256": "c360761240dcac7575103962b69857645d5dab23f53d8fa17e76727e9042f8d7"
+    },
+    {
+      "caminho": "src/nucleo.js",
+      "sha256": "571ebf99786a0940a09cd38a6d6c2ad179dfc1baa7d9a93a3657409681bac4da"
+    },
+    {
+      "caminho": "src/rostos.js",
+      "sha256": "d0a4898b902a9d4260a4910051f2d28dfe48b1d2c5eb39ae895aadf1de137b91"
+    },
+    {
+      "caminho": "src/servidor.js",
+      "sha256": "e5b92a2ac804a97f5afd36d24c0e9689daea8afc5365c975ab2a375d771257ef"
+    },
+    {
+      "caminho": "src/websocket.js",
+      "sha256": "4ac178519b611f2529d29aca9f5872d26815c40e73d6fc5623b436947b0b240c"
+    }
+  ]
+}

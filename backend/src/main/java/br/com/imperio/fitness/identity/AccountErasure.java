@@ -54,6 +54,10 @@ public final class AccountErasure {
           "DELETE FROM usuario_foto WHERE usuario_id=?",
           "DELETE FROM envio_seguranca WHERE usuario_id=?",
           "DELETE FROM spring_session WHERE principal_name=CAST(? AS text)",
+          // A foto do rosto sai do sistema e entra na fila para a ponte apagar do leitor facial.
+          "INSERT INTO rosto_remover(id_catraca) SELECT a.id_catraca FROM aluno a JOIN rosto_catraca r ON r.aluno_id=a.id"
+              + " WHERE a.usuario_id=? AND a.id_catraca IS NOT NULL ON CONFLICT DO NOTHING",
+          "DELETE FROM rosto_catraca WHERE aluno_id=" + ALUNO,
           "UPDATE aluno SET celular='0000000000',data_nascimento=DATE '1900-01-01',objetivo=NULL,meta_mensal=0,revisao=revisao+1 WHERE usuario_id=?",
           "UPDATE usuario SET email='excluido-'||id||'@excluido.invalid',nome='Aluno excluído',senha_hash='!',ativo=false,"
               + "email_verificado_em=NULL,auth_version=auth_version+1,excluido_em=now(),atualizado_em=now() WHERE id=? AND papel='ALUNO'");

@@ -1,6 +1,6 @@
 {
   "name": "imperio-ponte-catraca",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Ponte entre a catraca Topdata da Império Fitness e o sistema da academia. Roda no computador da recepção.",
   "main": "src/main.js",

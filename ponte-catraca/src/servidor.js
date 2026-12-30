@@ -46,7 +46,11 @@ function criarServidor({servidor, token, tempoRespostaMs = 2500}, fetchImpl = gl
     rostos: () => chamar('GET', '/api/ponte/rostos', undefined, 30000),
     /** Diz ao sistema se o leitor aceitou o rosto. */
     resultadoRosto: (alunoId, versao, ok, erro) =>
-      chamar('POST', '/api/ponte/rostos/' + encodeURIComponent(alunoId), {versao, ok, erro: erro || null}, 15000)
+      chamar('POST', '/api/ponte/rostos/' + encodeURIComponent(alunoId), {versao, ok, erro: erro || null}, 15000),
+    /** Números que precisam sair do leitor (aluno apagou a foto ou excluiu a conta). */
+    remocoes: () => chamar('GET', '/api/ponte/rostos/remover', undefined, 30000),
+    /** Confirma que o número saiu do leitor. */
+    rostoRemovido: idCatraca => chamar('POST', '/api/ponte/rostos/remover/' + encodeURIComponent(idCatraca), undefined, 15000)
   };
 }
 

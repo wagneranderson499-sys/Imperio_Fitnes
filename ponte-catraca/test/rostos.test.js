@@ -74,3 +74,24 @@ test('sem leitor conectado não busca nada', async () => {
   await criarSincronizador({...f, log: () => {}}).sincronizar();
   assert.strictEqual(buscou, false);
 });
+
+test('apaga do leitor quem pediu para tirar a foto, inclusive quem já não estava lá', async () => {
+  const apagados = [], confirmados = [];
+  const servidor = {
+    rostos: async () => ({rostos: []}),
+    remocoes: async () => ({ids: ['482915', '730264', '111111']}),
+    rostoRemovido: async id => confirmados.push(id)
+  };
+  const comandos = {
+    conectados: () => [{sn: 'X'}],
+    apagar: async id => {
+      if (id === '730264') { const e = new Error('O leitor recusou a exclusão.'); e.recusado = true; throw e; }
+      if (id === '111111') throw new Error('O leitor não respondeu a deleteuser.');
+      apagados.push(id);
+    }
+  };
+  const n = await criarSincronizador({servidor, comandos, log: () => {}}).sincronizar();
+  assert.strictEqual(n, 2);
+  assert.deepStrictEqual(apagados, ['482915']);
+  assert.deepStrictEqual(confirmados, ['482915', '730264']);
+});

@@ -7,6 +7,7 @@ const path = require('path');
 const {criarServidor, VERSAO} = require('./servidor');
 const {criarNucleo} = require('./nucleo');
 const {criarSincronizador} = require('./rostos');
+const {criarAtualizador} = require('./atualizar');
 
 const DRIVERS = {
   simulador: () => require('./drivers/simulador'),
@@ -53,10 +54,19 @@ async function iniciar(pasta = path.join(__dirname, '..')) {
   // Rostos cadastrados pelo portal/app vão para o leitor (só no driver do leitor facial).
   const rostos = parar && parar.comandos && parar.comandos.enviarFoto ? criarSincronizador({servidor, comandos: parar.comandos, log}) : null;
   const t3 = rostos ? setInterval(() => rostos.sincronizar(), (config.rostosSeg || 15) * 1000) : null;
+  // Atualização automática: confere 1 minuto depois de ligar e depois a cada 30 minutos.
+  // "atualizacao": false no config.json desliga.
+  const atualizador = config.atualizacao === false ? null : criarAtualizador({
+    pasta, versao: VERSAO, url: config.atualizacao || undefined, log, sair: () => sair()
+  });
+  const t4 = atualizador ? setTimeout(() => atualizador.verificar(), 60000) : null;
+  const t5 = atualizador ? setInterval(() => atualizador.verificar(), 30 * 60000) : null;
   const sair = async () => {
     clearInterval(t1);
     clearInterval(t2);
     if (t3) clearInterval(t3);
+    if (t4) clearTimeout(t4);
+    if (t5) clearInterval(t5);
     await Promise.resolve(parar && parar());
     log('Ponte encerrada.');
     process.exit(0);
