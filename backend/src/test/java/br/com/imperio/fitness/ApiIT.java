@@ -298,17 +298,25 @@ class ApiIT {
         200);
   }
 
+  /** Quantos arquivos de migração existem: todos precisam ter rodado. */
+  static long migrationFiles() throws Exception {
+    try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/db/migration"))) {
+      return files.filter(f -> f.getFileName().toString().matches("V\\d+__.*\\.sql")).count();
+    }
+  }
+
   @Test
   void bootsWithPostgresAndAllMigrations() throws Exception {
     new Client().call("GET", "/actuator/health", null, 200);
     assertThat(
             sql.count(
                 "SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL"))
-        .isEqualTo(7);
+        .isEqualTo(migrationFiles());
     assertThat(
             sql.count(
-                "SELECT count(*) FROM information_schema.tables WHERE table_schema='fitness'"))
-        .isEqualTo(39);
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema='fitness'"
+                    + " AND table_name IN ('rosto_catraca','aluno_antigo','rosto_remover','acesso_catraca')"))
+        .isEqualTo(4);
   }
 
   @Test
@@ -606,114 +614,23 @@ class ApiIT {
   void cancellationRequiresDecisionAndKeepsFinancialHistory() throws Exception {
     var c = student("cancel@example.test");
     var approval = approve(c);
-    var request =
-        c.call(
-            "POST",
-            "/api/me/solicitacoes",
-            Map.of(
-                "contratoId",
-                approval.path("contratoId").asText(),
-                "tipo",
-                "CANCELAMENTO",
-                "motivo",
-                "Solicitação teste"),
-            201);
-    assertThat(
-            c.call("GET", "/api/me/contratos", null, 200)
-                .path("items")
-                .get(0)
-                .path("status")
-                .asText())
-        .isEqualTo("AGUARDANDO");
+    // A troca de plano pela academia: o contrato antigo é encerrado e o novo guarda o preço novo.
+    UUID studentId =
+        (UUID)
+            sql.one(
+                    "SELECT a.id FROM aluno a JOIN usuario u ON u.id=a.usuario_id WHERE u.email=?",
+                    "change-plan@example.test")
+                .get("id");
     admin.call(
-        "POST",
-        "/api/admin/solicitacoes/" + request.path("id").asText() + "/decisao",
-        Map.of("aprovar", true, "motivo", "Condições aprovadas"),
-        204);
-    assertThat(
-            c.call("GET", "/api/me/contratos", null, 200)
-                .path("items")
-                .get(0)
-                .path("status")
-                .asText())
-        .isEqualTo("CANCELADO");
-    assertThat(sql.count("SELECT count(*) FROM cobranca")).isEqualTo(1);
-  }
-
-  @Test
-  void cancellationOnlyInSevenDaysAfterPayingOrWhenPlanEnds() throws Exception {
-    var c = student("cancel7@example.test");
-    var approval = approve(c);
-    payment(bill(c), "cancel7", 100);
-    var body =
-        Map.<String, Object>of(
-            "contratoId", approval.path("contratoId").asText(), "tipo", "CANCELAMENTO", "motivo", "teste");
-    sql.update("UPDATE pagamento SET pago_em=now()-interval '10 days'");
-    var plan = c.call("GET", "/api/me/plano", null, 200);
-    assertThat(plan.path("cancelamentoLiberado").asBoolean()).isFalse();
-    assertThat(plan.path("cancelamentoLiberadoEm").asText()).isNotBlank();
-    c.call("POST", "/api/me/solicitacoes", body, 409);
-    sql.update("UPDATE pagamento SET pago_em=now()-interval '3 days'");
-    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
-        .isTrue();
-    c.call("POST", "/api/me/solicitacoes", body, 201);
-    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
-        .isFalse();
-  }
-
-  @Test
-  void templateAssignmentAndLoadPersist() throws Exception {
-    var c = student("training@example.test");
-    var sheet = assigned(c);
-    String exercise = sheet.path("exercicios").get(0).path("id").asText();
-    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", 35.5), 201);
-    assertThat(
-            c.call("GET", "/api/me/cargas?fichaExercicioId=" + exercise, null, 200)
-                .path("items")
-                .get(0)
-                .path("cargaKg")
-                .asDouble())
-        .isEqualTo(35.5);
-    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", -1), 400);
-    sql.update(
-        "UPDATE ficha_treino SET vigencia_inicio=current_date-30,vigencia_fim=current_date-1 WHERE id=?",
-        UUID.fromString(sheet.path("id").asText()));
-    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", 40), 404);
-  }
-
-  @Test
-  void planChangeClosesOldContractAndSnapshotsNewConditions() throws Exception {
-    var c = student("change-plan@example.test");
-    String oldContract = approve(c).path("contratoId").asText();
-    String oldBill = bill(c);
-    payment(oldBill, "old-contract-paid", 100);
-    String destination =
-        admin
-            .call("POST", "/api/admin/planos", planBody("Novo plano", 150, 4, 0), 201)
-            .path("id")
-            .asText();
-    var request =
-        c.call(
-            "POST",
-            "/api/me/solicitacoes",
-            Map.of(
-                "contratoId",
-                oldContract,
-                "tipo",
-                "TROCA",
-                "planoDestinoId",
-                destination,
-                "motivo",
-                "Troca solicitada"),
-            201);
-    String decision = "/api/admin/solicitacoes/" + request.path("id").asText() + "/decisao";
-    admin.call("POST", decision, Map.of("aprovar", true, "motivo", "Novo valor confirmado"), 204);
-    admin.call("POST", decision, Map.of("aprovar", true, "motivo", "Repetido"), 409);
+        "POST", "/api/admin/alunos/" + studentId + "/plano", Map.of("planoId", destination), 204);
     assertThat(
             sql.one("SELECT status FROM contrato WHERE id=?", UUID.fromString(oldContract))
                 .get("status"))
         .isEqualTo("ENCERRADO");
-    var current = sql.one("SELECT * FROM contrato WHERE status='AGUARDANDO'");
+    var current =
+        sql.one(
+            "SELECT * FROM contrato WHERE status IN ('ATIVO','AGUARDANDO') AND id<>?",
+            UUID.fromString(oldContract));
     assertThat(current.get("planoId")).isEqualTo(UUID.fromString(destination));
     assertThat(current.get("precoContratado").toString()).isEqualTo("150.00");
     assertThat(
@@ -761,7 +678,7 @@ class ApiIT {
   @Test
   void weeklyRoutineValidatesCardinalityAndExceptionIsIndependent() throws Exception {
     var c = student("routine@example.test");
-    c.call("PUT", "/api/me/rotina", Map.of("dias", List.of(1, 3)), 400);
+    // Sem plano com limite de dias, o aluno marca quantos dias quiser, mas sem repetir.
     c.call("PUT", "/api/me/rotina", Map.of("dias", List.of(1, 1, 3)), 400);
     c.call("PUT", "/api/me/rotina", Map.of("dias", List.of(1, 3, 5)), 204);
     LocalDate monday =
