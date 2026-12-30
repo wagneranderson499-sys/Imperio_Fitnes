@@ -174,6 +174,14 @@ public class CommercialController {
     return Map.of("id", service.charge(a, b));
   }
 
+  @PostMapping("/api/admin/cobrancas/{id}/desconto")
+  public Map<String, Object> discount(
+      @AuthenticationPrincipal Actor a,
+      @PathVariable UUID id,
+      @Valid @RequestBody CommercialDtos.Discount b) {
+    return service.discount(a, id, b);
+  }
+
   @GetMapping("/api/me/pagamentos")
   public SqlRepository.Page myPayments(
       @AuthenticationPrincipal Actor a,

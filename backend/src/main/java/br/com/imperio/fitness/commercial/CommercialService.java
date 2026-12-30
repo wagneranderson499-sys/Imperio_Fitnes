@@ -614,6 +614,53 @@ public class CommercialService {
           "Período inválido ou superior a cinco anos.");
   }
 
+  /**
+   * Desconto dado pela recepção numa mensalidade em aberto. A mensalidade passa a valer o valor
+   * com desconto, e o desconto fica guardado nela e na auditoria. O desconto não pode quitar a
+   * mensalidade inteira nem ficar maior do que o que falta pagar.
+   */
+  @Transactional
+  public Map<String, Object> discount(Actor actor, UUID chargeId, CommercialDtos.Discount input) {
+    UUID contractId =
+        (UUID)
+            sql.optional("SELECT contrato_id FROM cobranca WHERE id=?", chargeId)
+                .orElseThrow(() -> new ApiException(404, "Mensalidade não encontrada."))
+                .get("contratoId");
+    sql.one("SELECT id FROM contrato WHERE id=? FOR UPDATE", contractId);
+    var bill = sql.one("SELECT * FROM cobranca WHERE id=? FOR UPDATE", chargeId);
+    require("ABERTA".equals(bill.get("status")), "Só dá para dar desconto numa mensalidade em aberto.");
+    BigDecimal paid =
+        (BigDecimal)
+            sql.one(
+                    "SELECT coalesce(sum(valor),0) AS total FROM pagamento WHERE cobranca_id=? AND status='CONFIRMADO'",
+                    chargeId)
+                .get("total");
+    BigDecimal value = (BigDecimal) bill.get("valor");
+    BigDecimal balance = value.subtract(paid);
+    require(
+        input.valor().compareTo(balance) < 0,
+        "O desconto precisa ser menor do que o que falta pagar (" + balance.toPlainString() + ").");
+    BigDecimal before = (BigDecimal) bill.get("desconto");
+    sql.update(
+        "UPDATE cobranca SET valor=valor-?,desconto=desconto+?,desconto_motivo=?,desconto_por=?,desconto_em=now() WHERE id=?",
+        input.valor(),
+        input.valor(),
+        input.motivo().trim(),
+        actor.id(),
+        chargeId);
+    audit.record(
+        actor.id(),
+        "cobranca",
+        chargeId,
+        "DESCONTO",
+        Map.of("valor", value, "desconto", before),
+        Map.of(
+            "valor", value.subtract(input.valor()),
+            "desconto", before.add(input.valor()),
+            "motivo", input.motivo().trim()));
+    return sql.one("SELECT * FROM cobranca WHERE id=?", chargeId);
+  }
+
   @Transactional
   public UUID charge(Actor actor, CommercialDtos.Charge input) {
     var contract = sql.one("SELECT * FROM contrato WHERE id=? FOR UPDATE", input.contratoId());

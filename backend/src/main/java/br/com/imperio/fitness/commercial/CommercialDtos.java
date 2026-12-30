@@ -41,6 +41,11 @@ public final class CommercialDtos {
       @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valor,
       @NotNull LocalDate vencimento) {}
 
+  /** Desconto numa mensalidade em aberto. A recepção escolhe o valor e o motivo. */
+  public record Discount(
+      @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valor,
+      @NotBlank @Size(max = 160) String motivo) {}
+
   public record Payment(
       @NotNull UUID cobrancaId,
       @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal valor,
