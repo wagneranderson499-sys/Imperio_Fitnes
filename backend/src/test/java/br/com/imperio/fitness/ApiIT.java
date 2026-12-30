@@ -614,6 +614,92 @@ class ApiIT {
   void cancellationRequiresDecisionAndKeepsFinancialHistory() throws Exception {
     var c = student("cancel@example.test");
     var approval = approve(c);
+    var request =
+        c.call(
+            "POST",
+            "/api/me/solicitacoes",
+            Map.of(
+                "contratoId",
+                approval.path("contratoId").asText(),
+                "tipo",
+                "CANCELAMENTO",
+                "motivo",
+                "Solicitação teste"),
+            201);
+    assertThat(
+            c.call("GET", "/api/me/contratos", null, 200)
+                .path("items")
+                .get(0)
+                .path("status")
+                .asText())
+        .isEqualTo("AGUARDANDO");
+    admin.call(
+        "POST",
+        "/api/admin/solicitacoes/" + request.path("id").asText() + "/decisao",
+        Map.of("aprovar", true, "motivo", "Condições aprovadas"),
+        204);
+    assertThat(
+            c.call("GET", "/api/me/contratos", null, 200)
+                .path("items")
+                .get(0)
+                .path("status")
+                .asText())
+        .isEqualTo("CANCELADO");
+    assertThat(sql.count("SELECT count(*) FROM cobranca")).isEqualTo(1);
+  }
+
+  @Test
+  void cancellationOnlyInSevenDaysAfterPayingOrWhenPlanEnds() throws Exception {
+    var c = student("cancel7@example.test");
+    var approval = approve(c);
+    payment(bill(c), "cancel7", 100);
+    var body =
+        Map.<String, Object>of(
+            "contratoId", approval.path("contratoId").asText(), "tipo", "CANCELAMENTO", "motivo", "teste");
+    sql.update("UPDATE pagamento SET pago_em=now()-interval '10 days'");
+    var plan = c.call("GET", "/api/me/plano", null, 200);
+    assertThat(plan.path("cancelamentoLiberado").asBoolean()).isFalse();
+    assertThat(plan.path("cancelamentoLiberadoEm").asText()).isNotBlank();
+    c.call("POST", "/api/me/solicitacoes", body, 409);
+    sql.update("UPDATE pagamento SET pago_em=now()-interval '3 days'");
+    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
+        .isTrue();
+    c.call("POST", "/api/me/solicitacoes", body, 201);
+    assertThat(c.call("GET", "/api/me/plano", null, 200).path("cancelamentoLiberado").asBoolean())
+        .isFalse();
+  }
+
+  @Test
+  void templateAssignmentAndLoadPersist() throws Exception {
+    var c = student("training@example.test");
+    var sheet = assigned(c);
+    String exercise = sheet.path("exercicios").get(0).path("id").asText();
+    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", 35.5), 201);
+    assertThat(
+            c.call("GET", "/api/me/cargas?fichaExercicioId=" + exercise, null, 200)
+                .path("items")
+                .get(0)
+                .path("cargaKg")
+                .asDouble())
+        .isEqualTo(35.5);
+    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", -1), 400);
+    sql.update(
+        "UPDATE ficha_treino SET vigencia_inicio=current_date-30,vigencia_fim=current_date-1 WHERE id=?",
+        UUID.fromString(sheet.path("id").asText()));
+    c.call("POST", "/api/me/cargas", Map.of("fichaExercicioId", exercise, "cargaKg", 40), 404);
+  }
+
+  @Test
+  void planChangeClosesOldContractAndSnapshotsNewConditions() throws Exception {
+    var c = student("change-plan@example.test");
+    String oldContract = approve(c).path("contratoId").asText();
+    String oldBill = bill(c);
+    payment(oldBill, "old-contract-paid", 100);
+    String destination =
+        admin
+            .call("POST", "/api/admin/planos", planBody("Novo plano", 150, 4, 0), 201)
+            .path("id")
+            .asText();
     // A troca de plano pela academia: o contrato antigo é encerrado e o novo guarda o preço novo.
     UUID studentId =
         (UUID)
@@ -841,6 +927,81 @@ class ApiIT {
     assertThat(preview.path("problemas").size()).isGreaterThanOrEqualTo(2);
     admin.call("DELETE", "/api/admin/catraca/ponte", null, 200);
     assertThat(bridge(token, "GET", "/api/ponte/lista", null).statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void legacyStudentsEnterUntilTheirOldPlanEnds() throws Exception {
+    String token = admin.call("POST", "/api/admin/catraca/ponte", null, 200).path("token").asText();
+    String today = clock.today().toString();
+    String yesterday = clock.today().minusDays(1).toString();
+    var preview =
+        admin.call(
+            "POST",
+            "/api/admin/catraca/antigos/importar",
+            Map.of("linhas", "8871;Ana Antiga;" + today + "\n2317;Bia Vencida;" + yesterday + "\n0;x;hoje", "aplicar", false),
+            200);
+    assertThat(preview.path("validos").size()).isEqualTo(2);
+    assertThat(preview.path("problemas").size()).isEqualTo(1);
+    admin.call(
+        "POST",
+        "/api/admin/catraca/antigos/importar",
+        Map.of("linhas", "8871;Ana Antiga;" + today + "\n2317;Bia Vencida;" + yesterday, "aplicar", true),
+        200);
+    var ok =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "8871", "eventoId", "legado-0001")).body());
+    assertThat(ok.path("liberar").asBoolean()).as(ok.toString()).isTrue();
+    var expired =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "2317", "eventoId", "legado-0002")).body());
+    assertThat(expired.path("liberar").asBoolean()).isFalse();
+    assertThat(expired.path("motivo").asText()).isEqualTo("PLANO_ANTIGO_VENCIDO");
+    var list = json.readTree(bridge(token, "GET", "/api/ponte/lista", null).body()).path("alunos");
+    assertThat(list.toString()).contains("\"idCatraca\":\"8871\"");
+
+    // Ligado à conta nova, o número antigo segue o plano da conta (aqui sem plano: barra).
+    var c = student("legado@example.test");
+    UUID id = studentId(c);
+    admin.call("PUT", "/api/admin/catraca/antigos/8871", Map.of("validoAte", today, "alunoId", id.toString()), 200);
+    var linked =
+        json.readTree(
+            bridge(token, "POST", "/api/ponte/validar", Map.of("idCatraca", "8871", "eventoId", "legado-0003")).body());
+    assertThat(linked.path("liberar").asBoolean()).isFalse();
+    assertThat(admin.call("GET", "/api/admin/catraca/antigos", null, 200).path("itens").size()).isEqualTo(2);
+    admin.call("DELETE", "/api/admin/catraca/antigos/2317", null, 200);
+    admin.call("DELETE", "/api/admin/catraca/antigos/2317", null, 404);
+  }
+
+  @Test
+  void discountReportsSalesAndTeam() throws Exception {
+    var c = student("desconto@example.test");
+    approve(c);
+    String bill = bill(c);
+    admin.call("POST", "/api/admin/cobrancas/" + bill + "/desconto", Map.of("valor", 100, "motivo", "Tudo"), 400);
+    admin.call("POST", "/api/admin/cobrancas/" + bill + "/desconto", Map.of("valor", 10, "motivo", "Aniversário (10%)"), 200);
+    var plan = c.call("GET", "/api/me/plano", null, 200).path("mensalidade");
+    assertThat(plan.path("valor").decimalValue()).isEqualByComparingTo("90");
+    assertThat(plan.path("desconto").decimalValue()).isEqualByComparingTo("10");
+    assertThat(plan.path("descontoMotivo").asText()).isEqualTo("Aniversário (10%)");
+
+    var summary = admin.call("GET", "/api/admin/relatorios/resumo?meses=3", null, 200);
+    assertThat(summary.path("meses").size()).isEqualTo(3);
+    assertThat(summary.path("meses").get(0).has("receita")).isFalse();
+    assertThat(admin.call("GET", "/api/admin/eu", null, 200).path("dono").asBoolean()).isTrue();
+    var sales = admin.call("GET", "/api/admin/vendas/resumo?meses=2", null, 200);
+    assertThat(sales.path("meses").size()).isEqualTo(2);
+    assertThat(sales.path("descontosRecentes").get(0).path("desconto").decimalValue()).isEqualByComparingTo("10");
+    c.call("GET", "/api/admin/vendas/resumo", null, 403);
+
+    admin.call("POST", "/api/admin/equipe", Map.of("nome", "Recepção Teste", "email", "recepcao@example.test", "senha", "senha curta 1"), 201);
+    admin.call("POST", "/api/admin/equipe", Map.of("nome", "Recepção Teste", "email", "recepcao@example.test", "senha", "senha curta 1"), 409);
+    var staff = new Client();
+    staff.call("POST", "/api/auth/admin/login", Map.of("email", "recepcao@example.test", "senha", "senha curta 1"), 200);
+    staff.refresh();
+    assertThat(staff.call("GET", "/api/admin/eu", null, 200).path("dono").asBoolean()).isFalse();
+    staff.call("GET", "/api/admin/vendas/resumo", null, 403);
+    staff.call("GET", "/api/admin/equipe", null, 403);
+    staff.call("GET", "/api/admin/relatorios/resumo", null, 200);
   }
 
   @Test

@@ -69,7 +69,7 @@ public class BootstrapAdmin implements ApplicationRunner {
             throw new IllegalStateException("Administrator already exists; bootstrap refused");
           UUID id =
               sql.id(
-                  "INSERT INTO usuario(email,senha_hash,nome,papel,ativo,email_verificado_em) VALUES(?,?,?,'ADMIN',true,now()) RETURNING id",
+                  "INSERT INTO usuario(email,senha_hash,nome,papel,ativo,email_verificado_em,dono) VALUES(?,?,?,'ADMIN',true,now(),true) RETURNING id",
                   AuthService.normalizeEmail(email),
                   passwords.encode(password),
                   name.trim());
