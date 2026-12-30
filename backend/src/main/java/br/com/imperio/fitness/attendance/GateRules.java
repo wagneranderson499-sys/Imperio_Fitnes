@@ -78,6 +78,21 @@ public final class GateRules {
     return ascii(name).toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
   }
 
+  /** Número de um aluno do sistema antigo no leitor: de 1 a 5 dígitos, sem começar com 0. */
+  public static boolean validLegacyId(String id) {
+    return id != null && id.matches("[1-9][0-9]{0,4}");
+  }
+
+  /**
+   * Aluno do sistema antigo que ainda não passou para este: entra até a data de validade que a
+   * recepção anotou (o último dia do plano pago lá).
+   */
+  public static Decision legacy(java.time.LocalDate validUntil, java.time.LocalDate today, String firstName) {
+    if (validUntil.isBefore(today)) return deny("PLANO_ANTIGO_VENCIDO", "Renove pelo app Imperio");
+    String greeting = validUntil.equals(today) ? "Vence hoje " : "Bom treino ";
+    return new Decision(true, "LIBERADO", display(greeting + firstName));
+  }
+
   /** ID da academia no leitor facial: sempre 6 dígitos, sem começar com 0. */
   public static boolean validId(String id) {
     return id != null && id.matches("[1-9][0-9]{5}");

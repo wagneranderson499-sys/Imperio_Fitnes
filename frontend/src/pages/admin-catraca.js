@@ -1,6 +1,6 @@
 // Seção Catraca do painel: situação da ponte (o programa da recepção), acessos do dia e a
 // importação dos IDs que a academia já usa no leitor facial.
-import {api} from '../shared/api.js';
+import {api, list} from '../shared/api.js';
 import {ask} from '../shared/ask.js';
 import {toast} from '../shared/toast.js';
 
@@ -19,7 +19,8 @@ export const MOTIVOS = {
   LIMITE_SEMANA: 'Limite de dias da semana',
   BLOQUEADO_LISTA: 'Barrado pela lista guardada',
   SEM_LISTA: 'Ponte sem lista e sem internet',
-  SEM_LISTA_LIBERADO: 'Liberado sem conferir (sem internet)'
+  SEM_LISTA_LIBERADO: 'Liberado sem conferir (sem internet)',
+  PLANO_ANTIGO_VENCIDO: 'Plano do sistema antigo vencido'
 };
 
 let dia = hoje();
@@ -40,6 +41,10 @@ export function catracaHtml(isDemo = false) {
   return `<div class="heading"><h1>Catraca</h1><p>Quem passa na catraca, a ligação com o computador da recepção e o número de cada aluno no leitor facial.</p></div>
 <div class="card"><h2>Ligação com a catraca</h2><div id="gate-ponte"><p class="muted">Carregando…</p></div></div>
 <div class="card"><h2>Acessos</h2><div class="gate-bar"><label>Dia <input type="date" id="gate-dia" value="${esc(dia)}" max="${hoje()}"></label><span id="gate-resumo" class="muted"></span></div><div id="gate-acessos"><p class="muted">Carregando…</p></div></div>
+<div class="card"><h2>Alunos do sistema antigo</h2><p class="muted">Quem ainda tem plano pago no sistema antigo continua entrando com o rosto que já está no leitor, até a data de validade. Cole uma linha por aluno: o número que aparece no leitor, o nome e o último dia do plano pago, separados por ponto e vírgula. Exemplo: <code>8871;Ana Souza;15/01/2027</code>. Quando o aluno passar para o nosso sistema, ligue o número antigo à conta dele: o rosto antigo continua valendo e a catraca passa a olhar o plano novo.</p>
+<textarea id="gate-antigos-linhas" rows="6" placeholder="8871;Ana Souza;15/01/2027&#10;2317;Bruno Lima;20/01/2027"></textarea>
+<div class="gate-actions"><button type="button" class="btn" data-gate="antigos-conferir">Conferir lista</button></div><div id="gate-antigos-import"></div>
+<div class="toolbar" style="margin-top:14px"><input id="gate-antigos-busca" placeholder="Buscar nome ou número" autocomplete="off"></div><div id="gate-antigos-lista"><p class="muted">Carregando…</p></div></div>
 <div class="card"><h2>Importar IDs do leitor</h2><p class="muted">Cole uma linha por aluno, com o nome completo e o ID (a senha usada no leitor facial), separados por ponto e vírgula. Exemplo: <code>Ana Souza;482915</code>. Primeiro confira, depois aplique. O ID de um aluno também pode ser mudado em Gerenciar alunos, no Editar.</p>
 <textarea id="gate-linhas" rows="6" placeholder="Ana Souza;482915&#10;Bruno Lima;730264"></textarea>
 <div class="gate-actions"><button type="button" class="btn" data-gate="conferir">Conferir lista</button></div><div id="gate-import"></div></div>`;
@@ -77,6 +82,7 @@ export async function loadCatraca() {
   const n = (v, um, varios) => `${Number(v || 0)} ${Number(v || 0) === 1 ? um : varios}`;
   $('#gate-resumo').textContent = `${n(r.liberados, 'entrada', 'entradas')} · ${n(r.alunos, 'aluno', 'alunos')} · ${n(r.negados, 'barrado', 'barrados')}`;
   $('#gate-acessos').innerHTML = acessosHtml(dados.acessos || []);
+  loadAntigos();
 }
 
 function importHtml(res) {
@@ -100,6 +106,63 @@ async function importar(aplicar) {
   }
 }
 
+// Alunos do sistema antigo: número no leitor, nome, validade e (quando passa para cá) a conta ligada.
+let antigos = [], alunosLista = [], buscaAntigos = '';
+const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const dataBr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+function antigosHtml() {
+  const q = semAcento(buscaAntigos).trim();
+  const lista = antigos.filter(a => !q || semAcento(a.nome + ' ' + a.idCatraca + ' ' + (a.alunoNome || '')).includes(q));
+  if (!antigos.length) return '<p class="muted">Nenhum aluno do sistema antigo cadastrado ainda.</p>';
+  const vencidos = antigos.filter(a => !a.alunoId && String(a.validoAte) < hoje()).length;
+  return `<p class="muted">${antigos.length} ${antigos.length === 1 ? 'aluno' : 'alunos'} · ${antigos.filter(a => a.alunoId).length} já ligados a uma conta · ${vencidos} com o plano antigo vencido.</p>
+<datalist id="gate-alunos">${alunosLista.map(s => `<option value="${esc(s.nome)}"></option>`).join('')}</datalist>
+<div class="tablewrap"><table><thead><tr><th>Número</th><th>Nome</th><th>Válido até</th><th>Conta neste sistema</th><th></th></tr></thead><tbody>${lista.slice(0, 200).map(a => `<tr data-num="${esc(a.idCatraca)}"><td data-label="Número">${esc(a.idCatraca)}</td><td data-label="Nome">${esc(a.nome)}</td><td data-label="Válido até"><input type="date" name="validoAte" value="${esc(String(a.validoAte).slice(0, 10))}"></td><td data-label="Conta"><input name="aluno" list="gate-alunos" placeholder="Ainda não passou" value="${esc(a.alunoNome || '')}"></td><td><button type="button" class="btn" data-gate="antigo-salvar" data-num="${esc(a.idCatraca)}">Salvar</button> <button type="button" class="btn danger" data-gate="antigo-excluir" data-num="${esc(a.idCatraca)}">Remover</button></td></tr>`).join('')}</tbody></table></div>${lista.length > 200 ? '<p class="muted">Mostrando os 200 primeiros. Use a busca para achar os outros.</p>' : ''}`;
+}
+async function loadAntigos() {
+  const box = $('#gate-antigos-lista');
+  if (!box) return;
+  if (demo) { antigos = []; box.innerHTML = antigosHtml(); return; }
+  try {
+    const [r, alunos] = await Promise.all([api('/admin/catraca/antigos'), list('/admin/alunos')]);
+    antigos = r.itens || [];
+    alunosLista = alunos || [];
+    box.innerHTML = antigosHtml();
+  } catch (e) {
+    box.innerHTML = `<p class="muted">Não consegui carregar: ${esc(e.message)}</p>`;
+  }
+}
+function antigosImportHtml(res) {
+  const ok = res.validos || [], prob = res.problemas || [];
+  let h = `<p><strong>${ok.length}</strong> ${ok.length === 1 ? 'linha certa' : 'linhas certas'}${prob.length ? ` · <strong>${prob.length}</strong> ${prob.length === 1 ? 'linha com problema' : 'linhas com problema'}` : ''}.</p>`;
+  if (prob.length) h += `<div class="gate-list">${prob.map(p => `<div class="item gate-row no"><div><strong>Linha ${p.linha}: ${esc(p.texto)}</strong><small>${esc(p.motivo)}</small></div></div>`).join('')}</div>`;
+  if (res.aplicado) h += '<p class="muted">Lista gravada.</p>';
+  else if (ok.length) h += `<div class="gate-actions"><button type="button" class="btn primary" data-gate="antigos-aplicar">Gravar ${ok.length} ${ok.length === 1 ? 'aluno' : 'alunos'}</button></div><p class="muted">Quem já estava na lista tem o nome e a validade atualizados. As linhas com problema ficam de fora.</p>`;
+  return h;
+}
+async function importarAntigos(aplicar) {
+  const linhas = $('#gate-antigos-linhas').value;
+  if (!linhas.trim()) throw Error('Cole a lista antes de conferir.');
+  const res = await api('/admin/catraca/antigos/importar', {method: 'POST', body: {linhas, aplicar}});
+  $('#gate-antigos-import').innerHTML = antigosImportHtml(res);
+  if (aplicar) { toast('Alunos do sistema antigo gravados.', 'ok'); await loadAntigos(); }
+}
+async function salvarAntigo(num) {
+  const tr = document.querySelector(`tr[data-num="${CSS.escape(num)}"]`);
+  const validoAte = tr.querySelector('[name=validoAte]').value;
+  const nome = tr.querySelector('[name=aluno]').value.trim();
+  if (!validoAte) throw Error('Informe a data de validade.');
+  let alunoId = null;
+  if (nome) {
+    const achados = alunosLista.filter(s => semAcento(s.nome) === semAcento(nome));
+    if (achados.length !== 1) throw Error(achados.length ? 'Tem mais de um aluno com esse nome. Confira o cadastro.' : 'Escolha a conta na lista que aparece ao digitar.');
+    alunoId = achados[0].id;
+  }
+  await api('/admin/catraca/antigos/' + encodeURIComponent(num), {method: 'PUT', body: {validoAte, alunoId}});
+  toast('Salvo.', 'ok');
+  await loadAntigos();
+}
+
 async function gerarToken() {
   const existe = !!dados?.ponte;
   if (existe && !await ask('Gerar um código novo? O computador da recepção para de se comunicar até receber o código novo.', {ok: 'Gerar código'})) return;
@@ -116,6 +179,14 @@ document.addEventListener('click', async ev => {
   b.disabled = true;
   try {
     if (demo && acao !== 'copiar' && acao !== 'recarregar') throw Error('Modo apresentação: nenhuma alteração real é gravada.');
+    if (acao === 'antigos-conferir') await importarAntigos(false);
+    if (acao === 'antigos-aplicar') await importarAntigos(true);
+    if (acao === 'antigo-salvar') await salvarAntigo(b.dataset.num);
+    if (acao === 'antigo-excluir' && await ask('Remover o número ' + b.dataset.num + ' da lista? A pessoa deixa de entrar com o rosto antigo.', {ok: 'Remover'})) {
+      await api('/admin/catraca/antigos/' + encodeURIComponent(b.dataset.num), {method: 'DELETE'});
+      toast('Removido.', 'ok');
+      await loadAntigos();
+    }
     if (acao === 'conferir') await importar(false);
     if (acao === 'aplicar') await importar(true);
     if (acao === 'token') await gerarToken();
@@ -145,4 +216,11 @@ document.addEventListener('change', e => {
   if (e.target.id !== 'gate-dia') return;
   dia = e.target.value || hoje();
   loadCatraca();
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id !== 'gate-antigos-busca') return;
+  buscaAntigos = e.target.value;
+  const box = $('#gate-antigos-lista');
+  if (box) box.innerHTML = antigosHtml();
 });

@@ -61,14 +61,15 @@ public class GateService {
     var existing =
         sql.optional(
             "SELECT resultado,motivo FROM acesso_catraca WHERE evento_externo_id=?", externalId);
-    var student = findStudent(idCatraca);
+    var legacy = findLegacy(idCatraca);
+    var student = legacy.isPresent() ? linkedStudent(legacy.get()) : findStudent(idCatraca);
     GateRules.Decision decision;
     if (existing.isPresent()) {
       boolean allow = "PERMITIDO".equals(existing.get().get("resultado"));
       String reason = (String) existing.get().get("motivo");
       decision = new GateRules.Decision(allow, reason, allow ? "Bom treino" : "Procure a recepcao");
     } else {
-      decision = decide(student, idCatraca);
+      decision = legacy.isPresent() && student.isEmpty() ? decideLegacy(legacy.get()) : decide(student, idCatraca);
       sql.update(
           "INSERT INTO acesso_catraca(aluno_id,id_catraca,ocorrido_em,origem,evento_externo_id,resultado,motivo) VALUES(?,?,now(),'CATRACA',?,?,?)",
           student.map(s -> s.get("id")).orElse(null),
@@ -81,7 +82,13 @@ public class GateService {
     out.put("liberar", decision.allow());
     out.put("motivo", decision.reason());
     out.put("mensagem", decision.message());
-    out.put("nome", student.map(s -> GateRules.firstName((String) s.get("nome"))).orElse(null));
+    out.put(
+        "nome",
+        student
+            .map(s -> (String) s.get("nome"))
+            .or(() -> legacy.map(l -> (String) l.get("nome")))
+            .map(GateRules::firstName)
+            .orElse(null));
     return out;
   }
 
@@ -104,6 +111,16 @@ public class GateService {
       item.put("mensagem", d.message());
       out.add(item);
     }
+    for (var l : sql.list("SELECT * FROM aluno_antigo ORDER BY id_catraca")) {
+      var linked = linkedStudent(l);
+      var d = linked.isPresent() ? decide(linked, (String) l.get("idCatraca")) : decideLegacy(l);
+      var item = new LinkedHashMap<String, Object>();
+      item.put("idCatraca", l.get("idCatraca"));
+      item.put("nome", GateRules.firstName((String) linked.orElse(l).get("nome")));
+      item.put("liberado", d.allow());
+      item.put("mensagem", d.message());
+      out.add(item);
+    }
     return out;
   }
 
@@ -119,7 +136,8 @@ public class GateService {
       if (e.eventoId() == null || !e.eventoId().matches("[A-Za-z0-9-]{8,80}")) continue;
       if (e.ocorridoEm() == null || e.ocorridoEm().isAfter(Instant.now().plusSeconds(300)))
         continue;
-      var student = findStudent(e.idCatraca());
+      var legacy = findLegacy(e.idCatraca());
+      var student = legacy.isPresent() ? linkedStudent(legacy.get()) : findStudent(e.idCatraca());
       saved +=
           sql.update(
               "INSERT INTO acesso_catraca(aluno_id,id_catraca,ocorrido_em,origem,evento_externo_id,resultado,motivo)"
@@ -316,6 +334,150 @@ public class GateService {
       }
     }
     return Map.of("aplicado", apply, "associados", linked, "problemas", problems);
+  }
+
+  // ---------------------------------------------------------------- sistema antigo
+
+  private static final java.time.format.DateTimeFormatter BR =
+      java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu");
+
+  public List<Map<String, Object>> legacyList() {
+    return sql.list(
+        "SELECT l.id_catraca,l.nome,l.valido_ate,l.aluno_id,u.nome AS aluno_nome,l.atualizado_em"
+            + " FROM aluno_antigo l LEFT JOIN aluno a ON a.id=l.aluno_id LEFT JOIN usuario u ON u.id=a.usuario_id"
+            + " ORDER BY l.nome");
+  }
+
+  /**
+   * Lista colada pela recepção, uma pessoa por linha: número;nome;validade (dd/mm/aaaa). Sem
+   * aplicar, só confere. Aplicando, cria ou atualiza cada número (não apaga quem não veio).
+   */
+  @Transactional
+  public Map<String, Object> importLegacy(Actor actor, String lines, boolean apply) {
+    require(lines != null && lines.length() <= 200_000, "Lista muito grande.");
+    var ok = new ArrayList<Map<String, Object>>();
+    var problems = new ArrayList<Map<String, Object>>();
+    var seen = new HashSet<String>();
+    int lineNo = 0;
+    for (String raw : lines.split("\\R")) {
+      lineNo++;
+      String line = raw.trim();
+      if (line.isEmpty()) continue;
+      String[] p = line.split("[;\\t]");
+      if (p.length < 3) {
+        problems.add(problem(lineNo, line, "Use o formato número;nome;validade"));
+        continue;
+      }
+      String id = p[0].trim(), name = p[1].trim(), date = p[2].trim();
+      if (!GateRules.validLegacyId(id)) {
+        problems.add(problem(lineNo, line, "Número inválido (de 1 a 5 dígitos)"));
+        continue;
+      }
+      if (name.isEmpty() || name.length() > 120) {
+        problems.add(problem(lineNo, line, "Nome vazio ou grande demais"));
+        continue;
+      }
+      LocalDate until = parseDate(date);
+      if (until == null) {
+        problems.add(problem(lineNo, line, "Data inválida (use dd/mm/aaaa)"));
+        continue;
+      }
+      if (!seen.add(id)) {
+        problems.add(problem(lineNo, line, "Número repetido na lista"));
+        continue;
+      }
+      var item = new LinkedHashMap<String, Object>();
+      item.put("linha", lineNo);
+      item.put("idCatraca", id);
+      item.put("nome", name);
+      item.put("validoAte", until.toString());
+      ok.add(item);
+    }
+    if (apply) {
+      for (var i : ok) {
+        sql.update(
+            "INSERT INTO aluno_antigo(id_catraca,nome,valido_ate,atualizado_por) VALUES(?,?,?,?)"
+                + " ON CONFLICT (id_catraca) DO UPDATE SET nome=excluded.nome,valido_ate=excluded.valido_ate,"
+                + "atualizado_por=excluded.atualizado_por,atualizado_em=now()",
+            i.get("idCatraca"),
+            i.get("nome"),
+            LocalDate.parse((String) i.get("validoAte")),
+            actor.id());
+      }
+      audit.record(actor.id(), "aluno_antigo", actor.id(), "IMPORTAR", null, Map.of("quantidade", ok.size()));
+    }
+    return Map.of("aplicado", apply, "validos", ok, "problemas", problems);
+  }
+
+  /** Muda a validade ou liga o número antigo à conta do aluno neste sistema (ou desliga). */
+  @Transactional
+  public Map<String, Object> updateLegacy(Actor actor, String id, LocalDate until, UUID student) {
+    var row =
+        sql.optional("SELECT * FROM aluno_antigo WHERE id_catraca=? FOR UPDATE", id)
+            .orElseThrow(() -> new ApiException(404, "Número não encontrado."));
+    require(until != null, "Informe a validade.");
+    if (student != null)
+      require(
+          sql.count("SELECT count(*) FROM aluno a JOIN usuario u ON u.id=a.usuario_id WHERE a.id=? AND u.excluido_em IS NULL", student) == 1,
+          "Aluno não encontrado.");
+    sql.update(
+        "UPDATE aluno_antigo SET valido_ate=?,aluno_id=?,atualizado_por=?,atualizado_em=now() WHERE id_catraca=?",
+        until,
+        student,
+        actor.id(),
+        id);
+    var before = new HashMap<String, Object>();
+    before.put("validoAte", String.valueOf(row.get("validoAte")));
+    before.put("alunoId", row.get("alunoId"));
+    var after = new HashMap<String, Object>();
+    after.put("idCatraca", id);
+    after.put("validoAte", until.toString());
+    after.put("alunoId", student);
+    audit.record(actor.id(), "aluno_antigo", legacyKey(id), "ALTERAR", before, after);
+    return sql.one("SELECT * FROM aluno_antigo WHERE id_catraca=?", id);
+  }
+
+  @Transactional
+  public void deleteLegacy(Actor actor, String id) {
+    int n = sql.update("DELETE FROM aluno_antigo WHERE id_catraca=?", id);
+    if (n == 0) throw new ApiException(404, "Número não encontrado.");
+    audit.record(actor.id(), "aluno_antigo", legacyKey(id), "EXCLUIR", Map.of("idCatraca", id), null);
+  }
+
+  /** Chave fixa de um número antigo na auditoria. */
+  private static UUID legacyKey(String id) {
+    return UUID.nameUUIDFromBytes(("aluno_antigo:" + id).getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static LocalDate parseDate(String text) {
+    try {
+      return text.contains("/") ? LocalDate.parse(text, BR) : LocalDate.parse(text);
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  private Optional<Map<String, Object>> findLegacy(String idCatraca) {
+    String id = trimId(idCatraca);
+    if (!GateRules.validLegacyId(id)) return Optional.empty();
+    return sql.optional("SELECT * FROM aluno_antigo WHERE id_catraca=?", id);
+  }
+
+  /** Conta neste sistema ligada ao número antigo, se a recepção já ligou. */
+  private Optional<Map<String, Object>> linkedStudent(Map<String, Object> legacy) {
+    Object student = legacy.get("alunoId");
+    if (student == null) return Optional.empty();
+    return sql.optional(
+        "SELECT a.id,a.id_catraca,u.nome,u.ativo FROM aluno a JOIN usuario u ON u.id=a.usuario_id"
+            + " WHERE a.id=? AND u.excluido_em IS NULL",
+        student);
+  }
+
+  private GateRules.Decision decideLegacy(Map<String, Object> legacy) {
+    return GateRules.legacy(
+        (LocalDate) legacy.get("validoAte"),
+        clock.today(),
+        GateRules.firstName((String) legacy.get("nome")));
   }
 
   // ---------------------------------------------------------------- regra

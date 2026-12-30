@@ -27,6 +27,8 @@ public class GateController {
 
   public record Import(@NotNull @Size(max = 200_000) String linhas, boolean aplicar) {}
 
+  public record Legacy(@NotNull LocalDate validoAte, UUID alunoId) {}
+
   private final GateService service;
   private final BusinessClock clock;
 
@@ -86,6 +88,28 @@ public class GateController {
       @PathVariable UUID id,
       @Valid @RequestBody StudentId body) {
     return Collections.singletonMap("idCatraca", service.setStudentId(a, id, body.idCatraca()));
+  }
+
+  @GetMapping("/api/admin/catraca/antigos")
+  public Map<String, Object> legacyList() {
+    return Map.of("itens", service.legacyList());
+  }
+
+  @PostMapping("/api/admin/catraca/antigos/importar")
+  public Map<String, Object> importLegacy(
+      @AuthenticationPrincipal Actor a, @Valid @RequestBody Import body) {
+    return service.importLegacy(a, body.linhas(), body.aplicar());
+  }
+
+  @PutMapping("/api/admin/catraca/antigos/{id}")
+  public Map<String, Object> updateLegacy(
+      @AuthenticationPrincipal Actor a, @PathVariable String id, @Valid @RequestBody Legacy body) {
+    return service.updateLegacy(a, id, body.validoAte(), body.alunoId());
+  }
+
+  @DeleteMapping("/api/admin/catraca/antigos/{id}")
+  public void deleteLegacy(@AuthenticationPrincipal Actor a, @PathVariable String id) {
+    service.deleteLegacy(a, id);
   }
 
   @PostMapping("/api/admin/catraca/importar")
