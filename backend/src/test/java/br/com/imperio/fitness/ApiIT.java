@@ -85,7 +85,7 @@ class ApiIT {
             + " CASCADE");
     sql.update("INSERT INTO home_estado(id) VALUES(1)");
     sql.update(
-        "INSERT INTO usuario(email,senha_hash,nome,papel,ativo,email_verificado_em) VALUES(?,?,?,'ADMIN',true,now())",
+        "INSERT INTO usuario(email,senha_hash,nome,papel,ativo,email_verificado_em,dono) VALUES(?,?,?,'ADMIN',true,now(),true)",
         "admin@example.test",
         passwords.encode(PASSWORD),
         "Admin Teste");
